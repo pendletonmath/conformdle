@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CONFORMDLE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -55,21 +55,9 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
-    /* Full-bleed interactive canvas & desktop wrapper (no stacking context on desktop) */
-    #planeStage {
-      position: fixed;
-      inset: 0;
-    }
-
-    #canvasFrame {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
+    /* Full-bleed interactive canvas */
     #mainCanvas {
-      position: absolute;
+      position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
@@ -81,16 +69,6 @@
 
     #mainCanvas.grabbing {
       cursor: grabbing;
-    }
-
-    /* Desktop transparent row wrapper so header stays pixel-identical on > 900px */
-    #mastheadRow1 {
-      display: contents;
-    }
-
-    /* Mobile-only controls hidden on desktop */
-    .mobile-only {
-      display: none !important;
     }
 
     /* Crisp editorial pixel cards */
@@ -238,514 +216,102 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* =====================================================================
-     * MOBILE & NARROW TABLET RESPONSIVE LAYOUT (<= 900px)
-     * Desktop (> 900px) remains 100% untouched above.
-     * ===================================================================== */
-    @media (max-width: 900px) {
-      html, body {
-        height: 100dvh;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .desktop-only {
-        display: none !important;
-      }
-
-      .mobile-only {
-        display: inline-flex !important;
-      }
-
-      /* 1. Two-row mobile masthead with safe-area padding */
-      #masthead {
-        position: relative !important;
-        top: auto !important;
-        left: auto !important;
-        right: auto !important;
-        width: 100%;
-        flex: 0 0 auto;
-        z-index: 30;
-        pointer-events: auto !important;
-        display: flex !important;
-        flex-direction: column;
-        align-items: stretch !important;
-        gap: 6px;
-        background: var(--parchment-card);
-        border-bottom: 2px solid var(--ink);
-        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
-      }
-
-      #mastheadRow1 {
-        display: flex !important;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        width: 100%;
-      }
-
-      #brandCard {
-        border: none !important;
-        box-shadow: none !important;
-        background: transparent !important;
-        padding: 0 !important;
-        backdrop-filter: none !important;
-        gap: 8px !important;
-        min-width: 0;
-      }
-
-      #triadTabs {
-        display: none !important;
-      }
-
-      #headerActions {
-        gap: 6px !important;
-        flex-shrink: 0;
-      }
-
-      #headerActions .atlas-btn {
-        min-height: 40px;
-        padding: 6px 10px !important;
-        font-size: 10px !important;
-      }
-
-      #mobileTriadBar {
-        display: flex !important;
-        position: static !important;
-        width: 100%;
-        gap: 6px;
-      }
-
-      #mobileTriadBar .triad-tab {
-        flex: 1 1 0;
-        min-height: 40px;
-        padding: 6px 8px !important;
-        font-size: 10px !important;
-      }
-
-      /* 2. Docked collapsible puzzle brief strip */
-      #briefCard {
-        position: relative !important;
-        top: auto !important;
-        left: auto !important;
-        right: auto !important;
-        width: 100% !important;
-        max-width: none !important;
-        flex: 0 0 auto;
-        z-index: 25;
-        border-radius: 0 !important;
-        border-left: 0 !important;
-        border-right: 0 !important;
-        border-top: 0 !important;
-        box-shadow: none !important;
-        background: var(--parchment-card);
-        padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)) !important;
-      }
-
-      #btnBriefCollapse {
-        display: none !important;
-      }
-
-      #btnMobileBriefToggle {
-        min-height: 36px;
-        padding: 6px 10px !important;
-        font-size: 9px !important;
-        flex-shrink: 0;
-      }
-
-      #briefTitle {
-        font-size: 16px !important;
-      }
-
-      #briefBody {
-        display: block !important;
-        margin-top: 6px !important;
-      }
-
-      #briefFormulaBox {
-        padding: 6px 8px !important;
-      }
-
-      #briefExtra {
-        display: none;
-        max-height: 34dvh;
-        overflow-y: auto;
-        padding-top: 2px;
-      }
-
-      #briefCard.mobile-expanded #briefExtra {
-        display: block;
-      }
-
-      #briefExtra .atlas-btn {
-        min-height: 40px;
-        padding: 6px 12px !important;
-        font-size: 10px !important;
-      }
-
-      /* 3. Unobstructed touch-first complex plane stage */
-      #planeStage {
-        position: relative !important;
-        inset: auto !important;
-        flex: 1 1 auto;
-        min-height: 36dvh;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-
-      #canvasFrame {
-        position: relative !important;
-        inset: auto !important;
-        flex: 1 1 auto;
-        width: 100%;
-        min-height: 0;
-        overflow: hidden;
-      }
-
-      #mobileCanvasTools {
-        display: flex !important;
-        flex-direction: column;
-        gap: 6px;
-        position: absolute;
-        top: 8px;
-        right: max(8px, env(safe-area-inset-right));
-        z-index: 15;
-        pointer-events: auto;
-      }
-
-      #mobileCanvasTools .atlas-btn {
-        width: 40px;
-        height: 40px;
-        padding: 0 !important;
-        font-size: 13px !important;
-      }
-
-      #mobileInspectBadge {
-        display: none !important;
-        position: absolute;
-        left: max(8px, env(safe-area-inset-left));
-        bottom: 8px;
-        z-index: 15;
-        max-width: calc(100% - 64px);
-        align-items: center;
-        gap: 8px;
-        padding: 5px 8px;
-      }
-
-      #mobileInspectBadge.has-point {
-        display: flex !important;
-      }
-
-      /* Collapsible D0 inset cartouche inside canvas on mobile */
-      #insetCard {
-        display: none !important;
-        position: absolute !important;
-        top: 8px !important;
-        left: max(8px, env(safe-area-inset-left)) !important;
-        bottom: auto !important;
-        width: 164px !important;
-        padding: 6px !important;
-        z-index: 18;
-      }
-
-      #insetCard.mobile-open {
-        display: block !important;
-      }
-
-      #insetCanvasBox {
-        height: 112px !important;
-      }
-
-      #btnMobileInsetClose {
-        display: inline-flex !important;
-        width: 24px;
-        height: 24px;
-        padding: 0 !important;
-        font-size: 10px !important;
-      }
-
-      /* Full-width docked verification status bar at bottom of canvas */
-      #verifyPill {
-        position: relative !important;
-        bottom: auto !important;
-        left: auto !important;
-        transform: none !important;
-        width: 100%;
-        max-width: none !important;
-        flex: 0 0 auto;
-        z-index: 16;
-        border-radius: 0 !important;
-        border-left: 0 !important;
-        border-right: 0 !important;
-        border-top: 2px solid var(--ink) !important;
-        border-bottom: 2px solid var(--ink) !important;
-        box-shadow: none !important;
-        background: rgba(250, 247, 240, 0.98) !important;
-        padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)) !important;
-      }
-
-      /* 4. Spacious bottom map dock / expandable drawer */
+    /* Mobile dock collapse */
+    @media (max-width: 860px) {
       #dockPanel {
-        position: relative !important;
+        width: calc(100vw - 20px) !important;
+        max-height: 52vh !important;
+        right: 10px !important;
+        bottom: 10px !important;
         top: auto !important;
-        right: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        width: 100% !important;
-        flex: 0 0 auto;
-        height: 34dvh;
-        min-height: 215px;
-        max-height: 42dvh;
-        z-index: 25;
-        border-radius: 0 !important;
-        border: 0 !important;
-        box-shadow: none !important;
-        transition: height 0.2s ease, max-height 0.2s ease;
       }
-
-      #dockPanel.mobile-expanded {
-        height: 65dvh;
-        max-height: 68dvh;
+      #briefCard {
+        width: calc(100vw - 20px) !important;
+        max-width: none !important;
+        left: 10px !important;
+        top: 58px !important;
       }
-
-      #dockHeader {
-        padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)) !important;
+      #insetCard {
+        display: none;
       }
-
-      #dockHeader .atlas-btn {
-        min-height: 38px;
-        padding: 6px 10px !important;
-        font-size: 9px !important;
-      }
-
-      #pipelineList {
-        padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)) !important;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      .step-card {
-        padding: 10px !important;
-      }
-
-      .step-card .step-act-btn {
-        min-width: 38px;
-        min-height: 38px;
-        padding: 4px !important;
-        font-size: 11px !important;
-      }
-
-      .step-card .power-preset-btn {
-        min-height: 40px;
-        min-width: 46px;
-        padding: 6px 10px !important;
-        font-size: 13px !important;
-      }
-
-      /* Prevent iOS Safari auto-zoom on input focus & provide generous touch targets */
-      .atlas-input {
-        font-size: 16px !important;
-        padding: 10px 12px !important;
-        min-height: 44px;
-      }
-
-      .mobius-grid {
-        gap: 8px !important;
-      }
-
-      #mapPalette {
-        padding: 8px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
-      }
-
-      #mapPaletteGrid {
-        gap: 8px !important;
-      }
-
-      #mapPaletteGrid .add-map-btn {
-        min-height: 44px;
-        padding: 8px 10px !important;
-        font-size: 11px !important;
-        gap: 8px !important;
-      }
-
-      /* 5. Mobile bottom-sheet modals */
-      .atlas-modal-backdrop {
-        align-items: flex-end !important;
-        padding: 0 !important;
-      }
-
-      .atlas-modal-sheet {
-        width: 100% !important;
-        max-width: 100% !important;
-        max-height: 88dvh !important;
-        border-radius: 10px 10px 0 0 !important;
-        border-left: 0 !important;
-        border-right: 0 !important;
-        border-bottom: 0 !important;
-        box-shadow: 0 -3px 0 var(--ink) !important;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-
-      .atlas-modal-header {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        background: var(--parchment-deep);
-        padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)) !important;
-      }
-
-      .atlas-modal-close {
-        min-width: 44px !important;
-        min-height: 44px !important;
-        padding: 0 !important;
-        font-size: 15px !important;
-      }
-
-      .atlas-modal-body {
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
-      }
-
-      .atlas-modal-sheet .atlas-btn {
-        min-height: 42px;
-      }
-
-      #toast {
-        top: max(108px, calc(env(safe-area-inset-top) + 102px));
-        max-width: calc(100vw - 24px);
-        text-align: center;
-      }
-    }
-
-    /* Extra-narrow phone refinements (<= 540px) */
-    @media (max-width: 540px) {
-      #brandWordmark {
-        font-size: 12px !important;
-      }
-
-      #editionMeta {
-        display: none !important;
-      }
-
-      #editionMetaShort {
-        display: inline-block !important;
-      }
-
-      #headerActions .atlas-btn {
-        padding: 6px 8px !important;
-        font-size: 9px !important;
-      }
-
       #verifyPill {
-        font-size: 10px;
+        bottom: auto !important;
+        top: 58px !important;
+        display: none;
       }
-    }
-
-    /* Landscape phone support: switch to smooth vertical page scroll with fixed canvas height */
-    @media (max-height: 520px) and (max-width: 900px) {
-      html, body {
-        height: auto;
-        min-height: 100dvh;
-        overflow-y: auto;
-      }
-
-      #planeStage {
-        flex: 0 0 300px;
-        height: 300px;
-        min-height: 300px;
-      }
-
-      #dockPanel,
-      #dockPanel.mobile-expanded {
-        height: auto;
-        min-height: 240px;
-        max-height: none;
-        overflow: visible;
-      }
-
-      #pipelineList {
-        overflow: visible;
-        max-height: none;
+      #dockPanel.mobile-hidden {
+        display: none !important;
       }
     }
   </style>
 </head>
 <body>
+  <!-- Full-bleed Complex Plane Canvas -->
+  <canvas id="mainCanvas"></canvas>
+
   <!-- Toast Banner -->
   <div id="toast" class="atlas-card px-3 py-1.5 font-pixel text-[11px] text-[#2B343B]"></div>
 
   <!-- Top Editorial Masthead -->
-  <header id="masthead" class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <div id="mastheadRow1">
-      <!-- Brand & Edition -->
-      <div id="brandCard" class="atlas-card px-3 py-1.5 flex items-center gap-3 pointer-events-auto">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-6 h-6 border-2 border-[#2B343B] bg-[#165E70] flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 16 16" class="w-4 h-4" fill="none">
-              <path d="M2 13 C5 13, 6 4, 14 3" stroke="#FAF7F0" stroke-width="2" />
-              <path d="M2 8 L14 8" stroke="#E4DDD0" stroke-width="1" stroke-dasharray="2 2" />
-              <circle cx="8" cy="8" r="2" fill="#C85A3A" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <div id="brandWordmark" class="font-pixel text-[13px] leading-none tracking-tight text-[#2B343B]">CONFORMDLE</div>
-              <span id="editionMetaShort" class="hidden font-pixel text-[9px] px-1 py-0.5 border border-[#2B343B] bg-[#EAE3D2] text-[#2B343B] leading-none">#15</span>
-            </div>
-            <div id="editionMeta" class="font-retro text-[11px] leading-tight text-[#626C73] truncate">Daily Atlas #15</div>
-          </div>
+  <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand & Edition -->
+    <div class="atlas-card px-3 py-1.5 flex items-center gap-3 pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 border-2 border-[#2B343B] bg-[#165E70] flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 16 16" class="w-4 h-4" fill="none">
+            <path d="M2 13 C5 13, 6 4, 14 3" stroke="#FAF7F0" stroke-width="2" />
+            <path d="M2 8 L14 8" stroke="#E4DDD0" stroke-width="1" stroke-dasharray="2 2" />
+            <circle cx="8" cy="8" r="2" fill="#C85A3A" />
+          </svg>
         </div>
-
-        <!-- Daily Triad Tabs (Desktop) -->
-        <div id="triadTabs" class="hidden sm:flex items-center gap-1 pl-2 border-l-2 border-[#E4DDD0]">
-          <button data-diff="easy" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
-            <span class="pip" id="pip-easy"></span>
-            <span>EASY</span>
-          </button>
-          <button data-diff="medium" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
-            <span class="pip" id="pip-medium"></span>
-            <span>MED</span>
-          </button>
-          <button data-diff="hard" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
-            <span class="pip" id="pip-hard"></span>
-            <span>HARD</span>
-          </button>
+        <div>
+          <div class="font-pixel text-[13px] leading-none tracking-tight text-[#2B343B]">CONFORMDLE</div>
+          <div id="editionMeta" class="font-retro text-[11px] leading-tight text-[#626C73]">Daily Atlas #15</div>
         </div>
       </div>
 
-      <!-- Right Header Actions -->
-      <div id="headerActions" class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnTargetToggle" class="desktop-only atlas-btn active !px-2.5 !py-1.5" title="Toggle target domain overlay">
-          <span class="pip terracotta" style="background:#C85A3A"></span>
-          <span class="hidden md:inline">TARGET</span>
+      <!-- Daily Triad Tabs -->
+      <div id="triadTabs" class="hidden sm:flex items-center gap-1 pl-2 border-l-2 border-[#E4DDD0]">
+        <button data-diff="easy" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
+          <span class="pip" id="pip-easy"></span>
+          <span>EASY</span>
         </button>
-        <button id="btnResetView" class="desktop-only atlas-btn !px-2.5 !py-1.5" title="Reset camera viewport">VIEW</button>
-        <button id="btnSoundToggle" class="atlas-btn !px-2 !py-1.5" title="Toggle retro sound effects">
-          <span id="pipSound" class="pip ok"></span>
-          <span>SFX</span>
+        <button data-diff="medium" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
+          <span class="pip" id="pip-medium"></span>
+          <span>MED</span>
         </button>
-        <button id="btnScorecard" class="atlas-btn !px-2.5 !py-1.5">
-          <span class="hidden sm:inline">SCORECARD</span>
-          <span class="sm:hidden">SCORE</span>
+        <button data-diff="hard" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
+          <span class="pip" id="pip-hard"></span>
+          <span>HARD</span>
         </button>
-        <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
       </div>
     </div>
 
-    <!-- Mobile Row 2: Full-Width Triad Segmented Bar -->
-    <div id="mobileTriadBar" class="hidden items-center justify-between gap-1.5 pointer-events-auto">
-      <button data-diff="easy" class="triad-tab atlas-btn"><span class="pip" id="mpip-easy"></span><span>EASY</span></button>
-      <button data-diff="medium" class="triad-tab atlas-btn"><span class="pip" id="mpip-medium"></span><span>MED</span></button>
-      <button data-diff="hard" class="triad-tab atlas-btn"><span class="pip" id="mpip-hard"></span><span>HARD</span></button>
+    <!-- Right Header Actions -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btnMobileDock" class="atlas-btn sm:hidden !px-2.5 !py-1.5">MAPS</button>
+      <button id="btnTargetToggle" class="atlas-btn active !px-2.5 !py-1.5" title="Toggle target domain overlay">
+        <span class="pip terracotta" style="background:#C85A3A"></span>
+        <span class="hidden md:inline">TARGET</span>
+      </button>
+      <button id="btnResetView" class="atlas-btn !px-2.5 !py-1.5" title="Reset camera viewport">VIEW</button>
+      <button id="btnSoundToggle" class="atlas-btn !px-2 !py-1.5" title="Toggle retro sound effects">
+        <span id="pipSound" class="pip ok"></span>
+        <span class="hidden md:inline">SFX</span>
+      </button>
+      <button id="btnScorecard" class="atlas-btn !px-2.5 !py-1.5">SCORECARD</button>
+      <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
     </div>
   </header>
 
-  <!-- Floating Top-Left Puzzle Brief Card (Docked Collapsible Strip on Mobile) -->
+  <!-- Mobile Triad Switcher -->
+  <div id="mobileTriadBar" class="fixed top-[54px] left-2.5 right-2.5 z-20 flex sm:hidden items-center justify-between gap-1 pointer-events-auto">
+    <button data-diff="easy" class="triad-tab atlas-btn flex-1 !py-1 !text-[9px]"><span class="pip" id="mpip-easy"></span>EASY</button>
+    <button data-diff="medium" class="triad-tab atlas-btn flex-1 !py-1 !text-[9px]"><span class="pip" id="mpip-medium"></span>MED</button>
+    <button data-diff="hard" class="triad-tab atlas-btn flex-1 !py-1 !text-[9px]"><span class="pip" id="mpip-hard"></span>HARD</button>
+  </div>
+
+  <!-- Floating Top-Left Puzzle Brief Card -->
   <section id="briefCard" class="atlas-card fixed top-[64px] left-2.5 z-20 w-[308px] max-w-[calc(100vw-20px)] p-3 pointer-events-auto">
     <div class="flex items-start justify-between gap-2">
       <div class="min-w-0">
@@ -756,12 +322,11 @@
         <h1 id="briefTitle" class="font-retro font-bold text-[18px] leading-tight text-[#2B343B]">First Quadrant</h1>
       </div>
       <button id="btnBriefCollapse" class="atlas-btn !px-1.5 !py-0.5 !text-[9px]" title="Toggle brief">–</button>
-      <button id="btnMobileBriefToggle" class="mobile-only atlas-btn !px-2 !py-1 !text-[9px]" aria-expanded="false">INFO / HINT</button>
     </div>
 
     <div id="briefBody" class="mt-2 space-y-2">
       <!-- Domain -> Target formula -->
-      <div id="briefFormulaBox" class="bg-[#F5F1E8] border border-[#2B343B] rounded-[2px] p-2 space-y-1">
+      <div class="bg-[#F5F1E8] border border-[#2B343B] rounded-[2px] p-2 space-y-1">
         <div class="flex items-baseline gap-1.5 text-[11px]">
           <span class="font-pixel text-[9px] text-[#165E70] shrink-0">FROM</span>
           <span id="briefStartDesc" class="font-math text-[11px] text-[#2B343B] break-words"></span>
@@ -772,7 +337,19 @@
         </div>
       </div>
 
-      <!-- Solved Celebration Banner (Always visible immediately when solved) -->
+      <!-- Hint Box -->
+      <div id="hintBox" class="hidden bg-[#FDF8EC] border border-dashed border-[#C98A2C] p-2 text-[12px] leading-snug text-[#2B343B]"></div>
+
+      <!-- Revealed Par Solution Box -->
+      <div id="revealBox" class="hidden bg-[#FDF3EE] border-2 border-[#C85A3A] p-2 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-pixel text-[9px] text-[#C85A3A]">PAR SOLUTION</span>
+          <button id="btnLoadPar" class="atlas-btn terracotta !py-0.5 !px-2 !text-[9px]">LOAD</button>
+        </div>
+        <div id="revealStepsText" class="font-math text-[11px] text-[#2B343B] space-y-0.5"></div>
+      </div>
+
+      <!-- Solved Celebration Banner -->
       <div id="solvedBanner" class="hidden bg-[#EDF7F0] border-2 border-[#387D55] p-2 flex items-center justify-between gap-2">
         <div>
           <div id="solvedTitle" class="font-pixel text-[10px] text-[#387D55]">DOMAIN MAPPED!</div>
@@ -781,110 +358,66 @@
         <button id="btnNextPuzzle" class="atlas-btn primary !py-1 !px-2.5 !text-[9px]">NEXT →</button>
       </div>
 
-      <!-- Expandable Info/Hint/Give-Up Section (Always visible on desktop, toggled via INFO/HINT on mobile) -->
-      <div id="briefExtra" class="space-y-2">
-        <!-- Hint Box -->
-        <div id="hintBox" class="hidden bg-[#FDF8EC] border border-dashed border-[#C98A2C] p-2 text-[12px] leading-snug text-[#2B343B]"></div>
-
-        <!-- Revealed Par Solution Box -->
-        <div id="revealBox" class="hidden bg-[#FDF3EE] border-2 border-[#C85A3A] p-2 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-pixel text-[9px] text-[#C85A3A]">PAR SOLUTION</span>
-            <button id="btnLoadPar" class="atlas-btn terracotta !py-0.5 !px-2 !text-[9px]">LOAD</button>
-          </div>
-          <div id="revealStepsText" class="font-math text-[11px] text-[#2B343B] space-y-0.5"></div>
+      <!-- Brief Action Row -->
+      <div class="flex items-center justify-between gap-1.5 pt-0.5">
+        <button id="btnHint" class="atlas-btn !py-1 !px-2 !text-[9px]">HINT</button>
+        <div id="giveUpWrap" class="flex items-center gap-1">
+          <button id="btnGiveUp" class="atlas-btn !py-1 !px-2 !text-[9px]">GIVE UP</button>
         </div>
-
-        <!-- Brief Action Row -->
-        <div class="flex items-center justify-between gap-1.5 pt-0.5">
-          <button id="btnHint" class="atlas-btn !py-1 !px-2 !text-[9px]">HINT</button>
-          <div id="giveUpWrap" class="flex items-center gap-1">
-            <button id="btnGiveUp" class="atlas-btn !py-1 !px-2 !text-[9px]">GIVE UP</button>
-          </div>
-          <div id="giveUpConfirmWrap" class="hidden flex items-center gap-1">
-            <span class="font-pixel text-[8px] text-[#C85A3A]">SURE?</span>
-            <button id="btnGiveUpYes" class="atlas-btn terracotta !py-1 !px-2 !text-[9px]">YES</button>
-            <button id="btnGiveUpNo" class="atlas-btn !py-1 !px-2 !text-[9px]">NO</button>
-          </div>
+        <div id="giveUpConfirmWrap" class="hidden flex items-center gap-1">
+          <span class="font-pixel text-[8px] text-[#C85A3A]">SURE?</span>
+          <button id="btnGiveUpYes" class="atlas-btn terracotta !py-1 !px-2 !text-[9px]">YES</button>
+          <button id="btnGiveUpNo" class="atlas-btn !py-1 !px-2 !text-[9px]">NO</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Plane Stage (Full-bleed fixed wrapper on desktop; flexible unobstructed stage on mobile) -->
-  <div id="planeStage">
-    <div id="canvasFrame">
-      <canvas id="mainCanvas"></canvas>
-
-      <!-- Mobile Corner Canvas Toolbar (Hidden on desktop) -->
-      <div id="mobileCanvasTools" class="hidden">
-        <button id="btnMobileTarget" class="atlas-btn active" title="Toggle target overlay" aria-label="Toggle target overlay">
-          <span class="pip" style="background:#C85A3A"></span>
-        </button>
-        <button id="btnMobileInset" class="atlas-btn font-math font-bold" title="Toggle start domain inset" aria-label="Toggle start domain inset">D₀</button>
-        <button id="btnMobileZoomIn" class="atlas-btn font-math font-bold" title="Zoom in" aria-label="Zoom in">+</button>
-        <button id="btnMobileZoomOut" class="atlas-btn font-math font-bold" title="Zoom out" aria-label="Zoom out">−</button>
-        <button id="btnMobileResetView" class="atlas-btn font-math font-bold" title="Reset view" aria-label="Reset view">⌖</button>
-      </div>
-
-      <!-- Mobile Tap-to-Inspect Coordinate Pill -->
-      <div id="mobileInspectBadge" class="atlas-card">
-        <div id="mobileInspectText" class="font-math text-[11px] text-[#2B343B] truncate">w = —</div>
-        <button id="btnMobileInspectClear" class="atlas-btn !px-1.5 !py-0.5 !text-[9px]" aria-label="Clear inspect pin">✕</button>
-      </div>
-
-      <!-- Floating Bottom-Left Start Domain (D₀) Cartouche Inset (Toggleable Overlay on Mobile) -->
-      <section id="insetCard" class="atlas-card fixed bottom-3 left-2.5 z-20 w-[212px] p-2 pointer-events-auto">
-        <div class="flex items-center justify-between gap-1 mb-1">
-          <span class="font-pixel text-[9px] text-[#165E70]">START DOMAIN D₀</span>
-          <div class="flex items-center gap-1 min-w-0">
-            <span id="hoverCoordReadout" class="desktop-only font-math text-[10px] text-[#626C73] truncate">w = —</span>
-            <button id="btnMobileInsetClose" class="hidden atlas-btn" aria-label="Close start domain inset">✕</button>
-          </div>
-        </div>
-        <div id="insetCanvasBox" class="relative w-full h-[148px] border-2 border-[#2B343B] bg-[#F5F1E8] overflow-hidden">
-          <canvas id="insetCanvas" class="w-full h-full block"></canvas>
-        </div>
-        <div id="preimageReadout" class="mt-1 font-math text-[10px] text-[#626C73] truncate">Hover plane to trace z₀</div>
-      </section>
+  <!-- Floating Bottom-Left Start Domain (D₀) Cartouche Inset -->
+  <section id="insetCard" class="atlas-card fixed bottom-3 left-2.5 z-20 w-[212px] p-2 pointer-events-auto">
+    <div class="flex items-center justify-between mb-1">
+      <span class="font-pixel text-[9px] text-[#165E70]">START DOMAIN D₀</span>
+      <span id="hoverCoordReadout" class="font-math text-[10px] text-[#626C73]">w = —</span>
     </div>
+    <div class="relative w-full h-[148px] border-2 border-[#2B343B] bg-[#F5F1E8] overflow-hidden">
+      <canvas id="insetCanvas" class="w-full h-full block"></canvas>
+    </div>
+    <div id="preimageReadout" class="mt-1 font-math text-[10px] text-[#626C73] truncate">Hover plane to trace z₀</div>
+  </section>
 
-    <!-- Floating Bottom-Center Live Verification Pill (Full-Width Bar Below Canvas on Mobile) -->
-    <section id="verifyPill" class="atlas-card fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 pointer-events-auto flex flex-col items-center gap-1 max-w-[460px]">
-      <div class="flex items-center gap-3 flex-wrap justify-center">
-        <div class="flex items-center gap-1.5" title="No poles or branch cuts inside D₀">
-          <span id="pipHolo" class="pip"></span>
-          <span class="font-pixel text-[9px]">HOLO</span>
-        </div>
-        <div class="flex items-center gap-1.5" title="One-to-one (no folds or overlaps)">
-          <span id="pipInj" class="pip"></span>
-          <span class="font-pixel text-[9px]">1-TO-1</span>
-        </div>
-        <div class="flex items-center gap-1.5" title="Surjective onto target (no omitted slits)">
-          <span id="pipOnto" class="pip"></span>
-          <span class="font-pixel text-[9px]">ONTO</span>
-        </div>
-        <div class="h-3 w-[2px] bg-[#E4DDD0]"></div>
-        <div class="flex items-center gap-1.5">
-          <span class="font-pixel text-[9px] text-[#626C73]">MATCH</span>
-          <span id="matchPctText" class="font-math font-bold text-[12px] text-[#2B343B]">0%</span>
-        </div>
+  <!-- Floating Bottom-Center Live Verification Pill -->
+  <section id="verifyPill" class="atlas-card fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 pointer-events-auto flex flex-col items-center gap-1 max-w-[460px]">
+    <div class="flex items-center gap-3 flex-wrap justify-center">
+      <div class="flex items-center gap-1.5" title="No poles or branch cuts inside D₀">
+        <span id="pipHolo" class="pip"></span>
+        <span class="font-pixel text-[9px]">HOLO</span>
       </div>
-      <div id="verifyNote" class="hidden font-retro text-[11px] text-[#B83535] text-center leading-tight"></div>
-    </section>
-  </div>
+      <div class="flex items-center gap-1.5" title="One-to-one (no folds or overlaps)">
+        <span id="pipInj" class="pip"></span>
+        <span class="font-pixel text-[9px]">1-TO-1</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Surjective onto target (no omitted slits)">
+        <span id="pipOnto" class="pip"></span>
+        <span class="font-pixel text-[9px]">ONTO</span>
+      </div>
+      <div class="h-3 w-[2px] bg-[#E4DDD0]"></div>
+      <div class="flex items-center gap-1.5">
+        <span class="font-pixel text-[9px] text-[#626C73]">MATCH</span>
+        <span id="matchPctText" class="font-math font-bold text-[12px] text-[#2B343B]">0%</span>
+      </div>
+    </div>
+    <div id="verifyNote" class="hidden font-retro text-[11px] text-[#B83535] text-center leading-tight"></div>
+  </section>
 
-  <!-- Floating Right-Side Map Composition Dock (Expandable Bottom Drawer on Mobile) -->
+  <!-- Floating Right-Side Map Composition Dock -->
   <aside id="dockPanel" class="atlas-card fixed top-[64px] right-2.5 bottom-3 z-20 w-[332px] flex flex-col pointer-events-auto overflow-hidden">
     <!-- Dock Header -->
-    <div id="dockHeader" class="px-3 py-2 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="desktop-only font-pixel text-[10px] text-[#2B343B]">MAP PIPELINE</span>
-        <span id="stepCountBadge" class="desktop-only font-math text-[11px] font-bold px-1.5 py-0.2 border border-[#2B343B] bg-[#FAF7F0]">0 steps</span>
-        <span id="mobileDockTitle" class="mobile-only font-pixel text-[10px] text-[#2B343B] truncate">MAPS (0) · PAR 2</span>
+    <div class="px-3 py-2 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-pixel text-[10px] text-[#2B343B]">MAP PIPELINE</span>
+        <span id="stepCountBadge" class="font-math text-[11px] font-bold px-1.5 py-0.2 border border-[#2B343B] bg-[#FAF7F0]">0 steps</span>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnMobileDockExpand" class="mobile-only atlas-btn !py-0.5 !px-2 !text-[8px]" aria-expanded="false">EXPAND ▲</button>
+      <div class="flex items-center gap-1">
         <button id="btnInspectFinal" class="hidden atlas-btn primary !py-0.5 !px-2 !text-[8px]">SHOW FINAL</button>
         <button id="btnClearSteps" class="atlas-btn !py-0.5 !px-2 !text-[8px]" title="Clear all maps">CLEAR</button>
       </div>
@@ -896,12 +429,12 @@
     </div>
 
     <!-- Elementary Map Palette -->
-    <div id="mapPalette" class="p-2.5 border-t-2 border-[#2B343B] bg-[#FAF7F0]">
+    <div class="p-2.5 border-t-2 border-[#2B343B] bg-[#FAF7F0]">
       <div class="flex items-center justify-between mb-1.5">
         <span class="font-pixel text-[9px] text-[#626C73]">APPEND CONFORMAL MAP</span>
-        <span id="inspectHint" class="font-retro text-[11px] text-[#626C73]">Tap step to inspect</span>
+        <span id="inspectHint" class="font-retro text-[11px] text-[#626C73]">Click step to inspect</span>
       </div>
-      <div id="mapPaletteGrid" class="grid grid-cols-2 gap-1.5">
+      <div class="grid grid-cols-2 gap-1.5">
         <button data-add="mobius" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
           <span class="font-math font-bold text-[#165E70]">M</span>
           <span>MÖBIUS</span>
@@ -934,69 +467,67 @@
     </div>
   </aside>
 
-  <!-- Zoom Controls (Desktop: bottom right of plane, left of dock) -->
-  <div class="desktop-only fixed bottom-3 right-[346px] z-20 hidden lg:flex flex-col gap-1 pointer-events-auto">
+  <!-- Zoom Controls (bottom right of plane, left of dock) -->
+  <div class="fixed bottom-3 right-[346px] z-20 hidden lg:flex flex-col gap-1 pointer-events-auto">
     <button id="btnZoomIn" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">+</button>
     <button id="btnZoomOut" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">−</button>
   </div>
 
-  <!-- Daily Scorecard Modal (Bottom Sheet on Mobile) -->
-  <div id="scorecardModal" class="atlas-modal-backdrop hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="atlas-modal-sheet atlas-card w-full max-w-[440px] bg-[#FAF7F0] overflow-hidden">
-      <div class="atlas-modal-header px-4 py-3 flex items-start justify-between border-b-2 border-[#2B343B] bg-[#EAE3D2]">
+  <!-- Daily Scorecard Modal -->
+  <div id="scorecardModal" class="hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="atlas-card w-full max-w-[440px] p-4 space-y-3 bg-[#FAF7F0]">
+      <div class="flex items-start justify-between border-b-2 border-[#2B343B] pb-2">
         <div>
           <div class="font-pixel text-[14px] text-[#2B343B]">CONFORMDLE SCORECARD</div>
           <div id="scEdition" class="font-retro text-[13px] text-[#626C73]">Daily Atlas #15 · 2026-11-29</div>
         </div>
-        <button id="btnCloseScorecard" class="atlas-modal-close atlas-btn !px-2 !py-1" aria-label="Close scorecard">✕</button>
+        <button id="btnCloseScorecard" class="atlas-btn !px-2 !py-1">✕</button>
       </div>
 
-      <div class="atlas-modal-body p-4 space-y-3">
-        <!-- Triad Breakdown -->
-        <div id="scRows" class="space-y-2"></div>
+      <!-- Triad Breakdown -->
+      <div id="scRows" class="space-y-2"></div>
 
-        <!-- Stats Strip -->
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
-            <div id="scTotalScore" class="font-pixel text-[15px] text-[#165E70]">—</div>
-            <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">VS PAR</div>
-          </div>
-          <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
-            <div id="scStreak" class="font-pixel text-[15px] text-[#2B343B]">0</div>
-            <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">STREAK</div>
-          </div>
-          <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
-            <div id="scSolvedCount" class="font-pixel text-[15px] text-[#387D55]">0/3</div>
-            <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">MAPPED</div>
-          </div>
+      <!-- Stats Strip -->
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
+          <div id="scTotalScore" class="font-pixel text-[15px] text-[#165E70]">—</div>
+          <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">VS PAR</div>
         </div>
-
-        <!-- Preview of Share Card -->
-        <pre id="sharePreview" class="font-math text-[11px] bg-[#F5F1E8] border-2 border-[#2B343B] p-2.5 whitespace-pre-wrap leading-relaxed text-[#2B343B]"></pre>
-
-        <div class="flex items-center justify-end gap-2">
-          <button id="btnCopyShare" class="atlas-btn primary !px-3 !py-2 w-full sm:w-auto">COPY SHARE CARD</button>
+        <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
+          <div id="scStreak" class="font-pixel text-[15px] text-[#2B343B]">0</div>
+          <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">STREAK</div>
         </div>
+        <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
+          <div id="scSolvedCount" class="font-pixel text-[15px] text-[#387D55]">0/3</div>
+          <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">MAPPED</div>
+        </div>
+      </div>
+
+      <!-- Preview of Share Card -->
+      <pre id="sharePreview" class="font-math text-[11px] bg-[#F5F1E8] border-2 border-[#2B343B] p-2.5 whitespace-pre-wrap leading-relaxed text-[#2B343B]"></pre>
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnCopyShare" class="atlas-btn primary !px-3 !py-2">COPY SHARE CARD</button>
       </div>
     </div>
   </div>
 
-  <!-- Archive & Classic Backlog Modal (Bottom Sheet on Mobile) -->
-  <div id="archiveModal" class="atlas-modal-backdrop hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="atlas-modal-sheet atlas-card w-full max-w-[560px] max-h-[82vh] flex flex-col bg-[#FAF7F0] overflow-hidden">
-      <div class="atlas-modal-header px-4 py-3 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between">
+  <!-- Archive & Classic Backlog Modal -->
+  <div id="archiveModal" class="hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="atlas-card w-full max-w-[560px] max-h-[82vh] flex flex-col bg-[#FAF7F0] overflow-hidden">
+      <div class="px-4 py-3 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between">
         <div class="font-pixel text-[13px] text-[#2B343B]">ATLAS ARCHIVE &amp; BACKLOG</div>
-        <button id="btnCloseArchive" class="atlas-modal-close atlas-btn !px-2 !py-1" aria-label="Close archive">✕</button>
+        <button id="btnCloseArchive" class="atlas-btn !px-2 !py-1">✕</button>
       </div>
 
       <!-- Modal Tabs -->
-      <div class="flex border-b-2 border-[#2B343B] bg-[#F5F1E8] px-4 pt-2 gap-2 shrink-0">
-        <button id="tabDailyArchive" class="atlas-btn active !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">14-DAY ARCHIVE</button>
-        <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">CLASSIC BACKLOG (15)</button>
+      <div class="flex border-b-2 border-[#2B343B] bg-[#F5F1E8] px-4 pt-2 gap-2">
+        <button id="tabDailyArchive" class="atlas-btn active !border-b-0 !rounded-b-none !shadow-none !py-1.5">14-DAY ARCHIVE</button>
+        <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5">CLASSIC BACKLOG (15)</button>
       </div>
 
       <!-- Modal Content -->
-      <div id="archiveContent" class="atlas-modal-body flex-1 overflow-y-auto atlas-scroll p-3 space-y-2 bg-[#FAF7F0]"></div>
+      <div id="archiveContent" class="flex-1 overflow-y-auto atlas-scroll p-3 space-y-2 bg-[#FAF7F0]"></div>
     </div>
   </div>
 
@@ -1051,7 +582,7 @@
           return Number.isFinite(raw) ? [raw, 0] : null;
         }
         if (typeof raw !== 'string') return null;
-        const src = raw.trim().replace(/π/g, 'pi').replace(/−/g, '-').replace(/×/g, '*').replace(/°/g, '*deg');
+        const src = raw.trim().replace(/π/g, 'pi').replace(/−/g, '-').replace(/×/g, '*');
         if (!src) return null;
 
         const tokens = [];
@@ -1085,14 +616,14 @@
           return null;
         }
 
-        // Insert implicit multiplication (e.g. 2i, 2pi, 2(1+i), )(, i pi, 90deg)
+        // Insert implicit multiplication (e.g. 2i, 2pi, 2(1+i), )(, i pi)
         const expanded = [];
         for (let i = 0; i < tokens.length; i++) {
           const cur = tokens[i];
           if (expanded.length > 0) {
             const prev = expanded[expanded.length - 1];
             const prevCanMul = prev.t === 'num' || (prev.t === 'op' && prev.v === ')') ||
-              (prev.t === 'id' && (prev.v === 'i' || prev.v === 'pi' || prev.v === 'e' || prev.v === 'deg'));
+              (prev.t === 'id' && (prev.v === 'i' || prev.v === 'pi' || prev.v === 'e'));
             const curCanMul = cur.t === 'num' || cur.t === 'id' || (cur.t === 'op' && cur.v === '(');
             if (prevCanMul && curCanMul) {
               expanded.push({ t: 'op', v: '*' });
@@ -1160,7 +691,6 @@
             if (tok.v === 'i') return [0, 1];
             if (tok.v === 'pi') return [Math.PI, 0];
             if (tok.v === 'e') return [Math.E, 0];
-            if (tok.v === 'deg') return [Math.PI / 180, 0];
             if (peek() && peek().t === 'op' && peek().v === '(') {
               consume();
               const arg = parseExpr();
@@ -3931,8 +3461,8 @@
       function renderMainCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const rect = mainCanvas.getBoundingClientRect();
-        const cssW = Math.floor(rect.width);
-        const cssH = Math.floor(rect.height);
+        const cssW = Math.floor(rect.width || window.innerWidth || 0);
+        const cssH = Math.floor(rect.height || window.innerHeight || 0);
         const pixW = Math.floor(cssW * dpr);
         const pixH = Math.floor(cssH * dpr);
 
@@ -3996,29 +3526,6 @@
           mainCtx.fill();
           mainCtx.stroke();
         }
-
-        updateMobileInspectBadge();
-      }
-
-      function updateMobileInspectBadge() {
-        const badge = document.getElementById('mobileInspectBadge');
-        const txt = document.getElementById('mobileInspectText');
-        if (!badge || !txt) return;
-        if (!state.hoverWorld || !state.puzzle || window.innerWidth > 900) {
-          badge.classList.remove('has-point');
-          return;
-        }
-        const activeSteps = getRenderedSteps();
-        const compiled = compilePipeline(activeSteps);
-        const hits = compiled.every(function (c) { return c.valid; })
-          ? collectStartPreimages(state.puzzle, compiled, state.hoverWorld[0], state.hoverWorld[1], 4)
-          : [];
-        const wStr = 'w=' + fmtComplex(state.hoverWorld[0], state.hoverWorld[1]);
-        const zStr = hits.length === 0
-          ? 'outside'
-          : (hits.length === 1 ? 'z₀=' + fmtComplex(hits[0][0], hits[0][1]) : hits.length + '× overlap');
-        txt.textContent = wStr + ' · ' + zStr;
-        badge.classList.add('has-point');
       }
 
       function renderInsetCanvas() {
@@ -4159,12 +3666,6 @@
         document.getElementById('editionMeta').textContent = state.mode === 'daily'
           ? 'Daily Atlas #' + ed + ' · ' + state.activeIso
           : 'Classic Backlog · #' + (state.activeClassicIdx + 1) + ' of ' + CLASSIC_BACKLOG.length;
-        const shortMeta = document.getElementById('editionMetaShort');
-        if (shortMeta) {
-          shortMeta.textContent = state.mode === 'daily'
-            ? '#' + ed
-            : 'C#' + (state.activeClassicIdx + 1);
-        }
 
         document.getElementById('briefBadge').textContent = state.mode === 'daily'
           ? 'DAILY · ' + state.activeDiff.toUpperCase()
@@ -4173,11 +3674,6 @@
         document.getElementById('briefTitle').textContent = p.title;
         document.getElementById('briefStartDesc').textContent = p.startDesc;
         document.getElementById('briefTargetDesc').textContent = p.targetDesc;
-
-        const mobileDockTitle = document.getElementById('mobileDockTitle');
-        if (mobileDockTitle) {
-          mobileDockTitle.textContent = 'MAPS (' + state.steps.length + ') · PAR ' + p.par;
-        }
 
         const hintBox = document.getElementById('hintBox');
         hintBox.textContent = p.hint;
@@ -4195,7 +3691,6 @@
           document.getElementById('revealStepsText').innerHTML = p.parSteps.map(function (st, idx) {
             return '<div>' + (idx + 1) + '. ' + describeStepHuman(st) + '</div>';
           }).join('');
-          setMobileBriefExpanded(true);
         } else {
           revealBox.classList.add('hidden');
         }
@@ -4218,10 +3713,6 @@
         const finalBtn = document.getElementById('btnInspectFinal');
 
         countBadge.textContent = state.steps.length + ' step' + (state.steps.length === 1 ? '' : 's');
-        const mobileDockTitle = document.getElementById('mobileDockTitle');
-        if (mobileDockTitle && state.puzzle) {
-          mobileDockTitle.textContent = 'MAPS (' + state.steps.length + ') · PAR ' + state.puzzle.par;
-        }
         finalBtn.classList.toggle('hidden', state.inspectStage === null);
 
         if (state.steps.length === 0) {
@@ -4253,9 +3744,9 @@
               '<span class="font-math text-[10px] text-[#626C73]">' + meta.formula + '</span>' +
             '</div>' +
             '<div class="flex items-center gap-1 shrink-0">' +
-              (i > 0 ? '<button data-act="up" class="step-act-btn atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move up">↑</button>' : '') +
-              (i < state.steps.length - 1 ? '<button data-act="down" class="step-act-btn atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move down">↓</button>' : '') +
-              '<button data-act="del" class="step-act-btn atlas-btn !px-1.5 !py-0.5 !text-[8px]" title="Remove step">✕</button>' +
+              (i > 0 ? '<button data-act="up" class="atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move up">↑</button>' : '') +
+              (i < state.steps.length - 1 ? '<button data-act="down" class="atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move down">↓</button>' : '') +
+              '<button data-act="del" class="atlas-btn !px-1.5 !py-0.5 !text-[8px]" title="Remove step">✕</button>' +
             '</div>';
 
           head.addEventListener('click', function (ev) {
@@ -4318,32 +3809,11 @@
 
           if (step.type === 'mobius') {
             const grid = document.createElement('div');
-            grid.className = 'mobius-grid grid grid-cols-2 gap-1.5';
+            grid.className = 'grid grid-cols-2 gap-1.5';
             grid.appendChild(makeField('a=', 'a', '1'));
             grid.appendChild(makeField('b=', 'b', '0'));
             grid.appendChild(makeField('c=', 'c', '0'));
             grid.appendChild(makeField('d=', 'd', '1'));
-            body.appendChild(grid);
-          } else if (step.type === 'power') {
-            body.appendChild(makeField('α=', 'alpha', 'e.g. 2, 1/2, 3/2'));
-            const quickRow = document.createElement('div');
-            quickRow.className = 'flex flex-wrap gap-1.5 pt-0.5';
-            ['1/2', '2/3', '3/2', '2', '3', '4', '-1'].forEach(function (val) {
-              const b = document.createElement('button');
-              b.className = 'power-preset-btn atlas-btn !py-0.5 !px-1.5 !text-[9px] font-math';
-              b.textContent = val;
-              b.addEventListener('click', function () {
-                step.alpha = val;
-                onPipelineChanged(true);
-              });
-              quickRow.appendChild(b);
-            });
-            body.appendChild(quickRow);
-          } else if (step.type === 'rotscale') {
-            const grid = document.createElement('div');
-            grid.className = 'grid grid-cols-2 gap-1.5';
-            grid.appendChild(makeField('r=', 'scale', '1'));
-            grid.appendChild(makeField('θ=', 'angle', 'pi/2 or 90deg'));
             body.appendChild(grid);
           } else if (step.type === 'power') {
             body.appendChild(makeField('α=', 'alpha', 'e.g. 2, 1/2, 3/2'));
@@ -4484,22 +3954,7 @@
       function resetViewportToPuzzle() {
         if (!state.puzzle) return;
         const tvp = state.puzzle.targetViewport;
-        const rect = mainCanvas.getBoundingClientRect();
-        const minDim = Math.min(rect.width || window.innerWidth, rect.height || window.innerHeight);
-        const scaleAdj = window.innerWidth <= 900 && minDim > 0 && minDim < 460
-          ? Math.max(0.58, minDim / 460)
-          : 1;
-        state.viewport = { cx: tvp.cx, cy: tvp.cy, scale: tvp.scale * scaleAdj };
-        scheduleRender(true, false);
-      }
-
-      function setMobileBriefExpanded(expanded) {
-        const card = document.getElementById('briefCard');
-        const btn = document.getElementById('btnMobileBriefToggle');
-        if (!card || !btn) return;
-        card.classList.toggle('mobile-expanded', expanded);
-        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        btn.textContent = expanded ? 'HIDE ▲' : 'INFO / HINT';
+        state.viewport = { cx: tvp.cx, cy: tvp.cy, scale: tvp.scale };
         scheduleRender(true, false);
       }
 
@@ -4511,25 +3966,7 @@
         state.puzzle = state.triad[diff];
         state.steps = [];
         state.inspectStage = null;
-        state.hoverWorld = null;
         state.lastVerify = null;
-        setMobileBriefExpanded(false);
-        resetViewportToPuzzle();
-        updateBriefUI();
-        renderPipelineUI();
-        scheduleRender(true, true);
-        runVerifyNow();
-      }
-
-      function loadClassic(idx) {
-        state.mode = 'classic';
-        state.activeClassicIdx = idx;
-        state.puzzle = CLASSIC_BACKLOG[idx];
-        state.steps = [];
-        state.inspectStage = null;
-        state.hoverWorld = null;
-        state.lastVerify = null;
-        setMobileBriefExpanded(false);
         resetViewportToPuzzle();
         updateBriefUI();
         renderPipelineUI();
@@ -4787,167 +4224,83 @@
         zoomAround(factor, e.clientX, e.clientY);
       }, { passive: false });
 
-      let lastPinch = null;
-      let touchStartMeta = null;
-
+      let lastTouchDist = null;
       mainCanvas.addEventListener('touchstart', function (e) {
         if (e.touches.length === 1) {
-          const t = e.touches[0];
           state.dragging = true;
           state.dragStart = {
-            x: t.clientX, y: t.clientY,
+            x: e.touches[0].clientX, y: e.touches[0].clientY,
             cx: state.viewport.cx, cy: state.viewport.cy
           };
-          touchStartMeta = { x: t.clientX, y: t.clientY, time: Date.now(), moved: false };
-          lastPinch = null;
+          lastTouchDist = null;
         } else if (e.touches.length === 2) {
           state.dragging = false;
-          touchStartMeta = null;
-          const t0 = e.touches[0];
-          const t1 = e.touches[1];
-          lastPinch = {
-            dist: Math.max(1, Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY)),
-            midX: (t0.clientX + t1.clientX) * 0.5,
-            midY: (t0.clientY + t1.clientY) * 0.5
-          };
+          lastTouchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
         }
       }, { passive: true });
 
       mainCanvas.addEventListener('touchmove', function (e) {
-        e.preventDefault();
         if (e.touches.length === 1 && state.dragging && state.dragStart) {
-          const t = e.touches[0];
-          const dx = t.clientX - state.dragStart.x;
-          const dy = t.clientY - state.dragStart.y;
-          if (touchStartMeta && Math.hypot(dx, dy) > 8) {
-            touchStartMeta.moved = true;
-          }
+          const dx = e.touches[0].clientX - state.dragStart.x;
+          const dy = e.touches[0].clientY - state.dragStart.y;
           state.viewport.cx = state.dragStart.cx - dx / state.viewport.scale;
           state.viewport.cy = state.dragStart.cy + dy / state.viewport.scale;
           scheduleRender(true, false);
-        } else if (e.touches.length === 2 && lastPinch) {
-          const t0 = e.touches[0];
-          const t1 = e.touches[1];
-          const dist = Math.max(1, Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY));
-          const midX = (t0.clientX + t1.clientX) * 0.5;
-          const midY = (t0.clientY + t1.clientY) * 0.5;
-          // Pan smoothly with pinch midpoint, then zoom anchored to that midpoint
-          state.viewport.cx -= (midX - lastPinch.midX) / state.viewport.scale;
-          state.viewport.cy += (midY - lastPinch.midY) / state.viewport.scale;
-          zoomAround(dist / lastPinch.dist, midX, midY);
-          lastPinch = { dist, midX, midY };
+        } else if (e.touches.length === 2 && lastTouchDist) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+          zoomAround(dist / lastTouchDist, midX, midY);
+          lastTouchDist = dist;
         }
-      }, { passive: false });
+      }, { passive: true });
 
-      mainCanvas.addEventListener('touchend', function (e) {
-        if (e.touches.length === 1) {
-          const t = e.touches[0];
-          state.dragging = true;
-          state.dragStart = {
-            x: t.clientX, y: t.clientY,
-            cx: state.viewport.cx, cy: state.viewport.cy
-          };
-          touchStartMeta = { x: t.clientX, y: t.clientY, time: Date.now(), moved: true };
-          lastPinch = null;
-          return;
-        }
-        if (touchStartMeta && !touchStartMeta.moved && (Date.now() - touchStartMeta.time) < 350) {
-          const rect = mainCanvas.getBoundingClientRect();
-          const tf = makeTransform(state.viewport, rect.width, rect.height);
-          const wx = tf.toWorldX(touchStartMeta.x - rect.left);
-          const wy = tf.toWorldY(touchStartMeta.y - rect.top);
-          state.hoverWorld = [wx, wy];
-          document.getElementById('hoverCoordReadout').textContent = 'w = ' + fmtComplex(wx, wy);
-          state.dragging = false;
-          touchStartMeta = null;
-          lastPinch = null;
-          scheduleRender(false, false);
-          return;
-        }
+      mainCanvas.addEventListener('touchend', function () {
         if (state.dragging) {
           state.dragging = false;
           scheduleRender(true, false);
         }
-        touchStartMeta = null;
-        lastPinch = null;
+        lastTouchDist = null;
       });
 
-      mainCanvas.addEventListener('touchcancel', function () {
-        state.dragging = false;
-        touchStartMeta = null;
-        lastPinch = null;
+      document.querySelectorAll('.triad-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          loadDaily(state.activeIso, btn.dataset.diff);
+        });
+      });
+
+      document.querySelectorAll('.add-map-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.steps.push(createDefaultStep(btn.dataset.add));
+          state.inspectStage = null;
+          onPipelineChanged(true);
+          const list = document.getElementById('pipelineList');
+          list.scrollTop = list.scrollHeight;
+        });
+      });
+
+      document.getElementById('btnClearSteps').addEventListener('click', function () {
+        state.steps = [];
+        state.inspectStage = null;
+        onPipelineChanged(true);
+      });
+
+      document.getElementById('btnInspectFinal').addEventListener('click', function () {
+        state.inspectStage = null;
+        renderPipelineUI();
         scheduleRender(true, false);
       });
-      function syncTargetToggleUI() {
-        const dt = document.getElementById('btnTargetToggle');
-        const mt = document.getElementById('btnMobileTarget');
-        if (dt) dt.classList.toggle('active', state.showTarget);
-        if (mt) mt.classList.toggle('active', state.showTarget);
-      }
 
-      document.getElementById('btnTargetToggle').addEventListener('click', function () {
+      document.getElementById('btnTargetToggle').addEventListener('click', function (e) {
         state.showTarget = !state.showTarget;
-        syncTargetToggleUI();
+        e.currentTarget.classList.toggle('active', state.showTarget);
         scheduleRender(true, false);
-      });
-
-      document.getElementById('btnMobileTarget').addEventListener('click', function () {
-        state.showTarget = !state.showTarget;
-        syncTargetToggleUI();
-        scheduleRender(true, false);
-      });
-
-      document.getElementById('btnResetView').addEventListener('click', resetViewportToPuzzle);
-      document.getElementById('btnMobileResetView').addEventListener('click', resetViewportToPuzzle);
-
-      function zoomCenter(factor) {
-        const r = mainCanvas.getBoundingClientRect();
-        zoomAround(factor, r.left + r.width * 0.5, r.top + r.height * 0.5);
-      }
-
-      document.getElementById('btnZoomIn').addEventListener('click', function () { zoomCenter(1.25); });
-      document.getElementById('btnZoomOut').addEventListener('click', function () { zoomCenter(0.8); });
-      document.getElementById('btnMobileZoomIn').addEventListener('click', function () { zoomCenter(1.25); });
-      document.getElementById('btnMobileZoomOut').addEventListener('click', function () { zoomCenter(0.8); });
-
-      document.getElementById('btnMobileInset').addEventListener('click', function (e) {
-        const inset = document.getElementById('insetCard');
-        const open = inset.classList.toggle('mobile-open');
-        e.currentTarget.classList.toggle('active', open);
-        if (open) {
-          insetRasterDirty = true;
-          scheduleRender(false, true);
-        }
-      });
-
-      document.getElementById('btnMobileInsetClose').addEventListener('click', function () {
-        document.getElementById('insetCard').classList.remove('mobile-open');
-        document.getElementById('btnMobileInset').classList.remove('active');
-      });
-
-      document.getElementById('btnMobileInspectClear').addEventListener('click', function () {
-        state.hoverWorld = null;
-        document.getElementById('hoverCoordReadout').textContent = 'w = —';
-        scheduleRender(false, false);
-      });
-
-      document.getElementById('btnBriefCollapse').addEventListener('click', function (e) {
-        const body = document.getElementById('briefBody');
-        const hidden = body.classList.toggle('hidden');
-        e.currentTarget.textContent = hidden ? '+' : '–';
-      });
-
-      document.getElementById('btnMobileBriefToggle').addEventListener('click', function () {
-        const card = document.getElementById('briefCard');
-        setMobileBriefExpanded(!card.classList.contains('mobile-expanded'));
-      });
-
-      document.getElementById('btnMobileDockExpand').addEventListener('click', function (e) {
-        const dock = document.getElementById('dockPanel');
-        const expanded = dock.classList.toggle('mobile-expanded');
-        e.currentTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        e.currentTarget.textContent = expanded ? 'COMPACT ▼' : 'EXPAND ▲';
-        setTimeout(function () { scheduleRender(true, false); }, 210);
       });
 
       document.getElementById('btnResetView').addEventListener('click', resetViewportToPuzzle);
@@ -5025,11 +4378,7 @@
           btn.classList.contains('triad-tab') ||
           btn.id === 'tabDailyArchive' ||
           btn.id === 'tabClassicBacklog' ||
-          btn.id === 'btnTargetToggle' ||
-          btn.id === 'btnMobileTarget' ||
-          btn.id === 'btnMobileInset' ||
-          btn.id === 'btnMobileBriefToggle' ||
-          btn.id === 'btnMobileDockExpand'
+          btn.id === 'btnTargetToggle'
         ) {
           SoundFX.playTab();
         } else if (btn.classList.contains('atlas-btn')) {
@@ -5055,6 +4404,10 @@
         } else {
           loadClassic((state.activeClassicIdx + 1) % CLASSIC_BACKLOG.length);
         }
+      });
+
+      document.getElementById('btnMobileDock').addEventListener('click', function () {
+        document.getElementById('dockPanel').classList.toggle('mobile-hidden');
       });
 
       document.getElementById('btnScorecard').addEventListener('click', openScorecard);
@@ -5121,14 +4474,12 @@
         const ro = new ResizeObserver(function () {
           scheduleRender(true, true);
         });
-        const frame = document.getElementById('canvasFrame');
-        ro.observe(frame || mainCanvas);
+        ro.observe(mainCanvas);
         if (insetCanvas.parentElement) ro.observe(insetCanvas.parentElement);
       }
 
       window.addEventListener('load', function () {
         syncSoundToggleUI();
-        syncTargetToggleUI();
         loadDaily(state.todayIso, 'easy');
       });
     })();
