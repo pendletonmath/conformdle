@@ -523,7 +523,7 @@
       <!-- Modal Tabs -->
       <div class="flex border-b-2 border-[#2B343B] bg-[#F5F1E8] px-4 pt-2 gap-2">
         <button id="tabDailyArchive" class="atlas-btn active !border-b-0 !rounded-b-none !shadow-none !py-1.5">14-DAY ARCHIVE</button>
-        <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5">CLASSIC BACKLOG (12)</button>
+        <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5">CLASSIC BACKLOG (15)</button>
       </div>
 
       <!-- Modal Content -->
@@ -1170,6 +1170,16 @@
         ];
       }
 
+      function vecSlitAnnulus(rIn, rOut) {
+        const eps = 1e-5;
+        return [
+          makeArcCurve(0, 0, rOut, -Math.PI + 1e-4, Math.PI - 1e-4),
+          makeArcCurve(0, 0, rIn, -Math.PI + 1e-4, Math.PI - 1e-4),
+          makeSegCurve(-rOut, eps, -rIn, eps, true),
+          makeSegCurve(-rOut, -eps, -rIn, -eps, true)
+        ];
+      }
+
       /* =========================================================================
        * 4. TARGET DOMAIN TEMPLATES
        * ========================================================================= */
@@ -1239,6 +1249,68 @@
             { cx: 0, cy: Math.PI * 0.5, halfW: 8.0, halfH: 6.0, n: 16 }
           ],
           curves: [makeLineCurve(0, 0, 1, 0), makeLineCurve(0, Math.PI, 1, 0)]
+        },
+        annulusHalf: {
+          desc: 'A(1/2, 1) = {w : 1/2 < |w| < 1}',
+          inTarget: function (x, y) {
+            const r2 = x * x + y * y;
+            return r2 > 0.25 && r2 < 1;
+          },
+          inTargetStrict: function (x, y) {
+            const r2 = x * x + y * y;
+            return r2 > 0.295 && r2 < 0.91;
+          },
+          viewport: { cx: 0, cy: 0, scale: 145 },
+          evalBoxes: [
+            { cx: 0, cy: 0, halfW: 1.45, halfH: 1.45, n: 28 },
+            { cx: 0, cy: 0, halfW: 4.5, halfH: 4.5, n: 16 }
+          ],
+          curves: [
+            makeArcCurve(0, 0, 1, 0, Math.PI * 2),
+            makeArcCurve(0, 0, 0.5, 0, Math.PI * 2)
+          ]
+        },
+        annulusThird: {
+          desc: 'A(1/3, 1) = {w : 1/3 < |w| < 1}',
+          inTarget: function (x, y) {
+            const r2 = x * x + y * y;
+            return r2 > (1 / 9) && r2 < 1;
+          },
+          inTargetStrict: function (x, y) {
+            const r2 = x * x + y * y;
+            return r2 > 0.145 && r2 < 0.91;
+          },
+          viewport: { cx: 0, cy: 0, scale: 145 },
+          evalBoxes: [
+            { cx: 0, cy: 0, halfW: 1.45, halfH: 1.45, n: 28 },
+            { cx: 0, cy: 0, halfW: 4.5, halfH: 4.5, n: 16 }
+          ],
+          curves: [
+            makeArcCurve(0, 0, 1, 0, Math.PI * 2),
+            makeArcCurve(0, 0, 1 / 3, 0, Math.PI * 2)
+          ]
+        },
+        upperHalfAnnulus: {
+          desc: '{w : 1/2 < |w| < 1, Im(w) > 0}',
+          inTarget: function (x, y) {
+            const r2 = x * x + y * y;
+            return r2 > 0.25 && r2 < 1 && y > 0;
+          },
+          inTargetStrict: function (x, y) {
+            const r2 = x * x + y * y;
+            return r2 > 0.295 && r2 < 0.91 && y > 0.045;
+          },
+          viewport: { cx: 0, cy: 0.48, scale: 165 },
+          evalBoxes: [
+            { cx: 0, cy: 0.42, halfW: 1.35, halfH: 0.95, n: 28 },
+            { cx: 0, cy: 0.4, halfW: 4.2, halfH: 3.6, n: 16 }
+          ],
+          curves: [
+            makeArcCurve(0, 0, 1, 0, Math.PI),
+            makeArcCurve(0, 0, 0.5, 0, Math.PI),
+            makeSegCurve(0.5, 0, 1, 0),
+            makeSegCurve(-1, 0, -0.5, 0)
+          ]
         }
       };
 
@@ -1969,8 +2041,238 @@
         };
       }
 
+      function buildConcentricAnnulusPuzzle(id, title, diff, cx, cy, rIn, rOut, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const isShifted = cx !== 0 || cy !== 0;
+        let parSteps;
+        if (!isShifted) {
+          parSteps = [{ type: 'rotscale', scale: '1/' + rOut, angle: '0' }];
+        } else {
+          const bStr = cy === 0
+            ? String(-cx)
+            : (cx === 0 ? (-cy === 1 ? 'i' : (-cy === -1 ? '-i' : (-cy) + '*i')) : (-cx) + (-cy > 0 ? '+' : '') + (Math.abs(cy) === 1 ? (-cy > 0 ? 'i' : '-i') : (-cy) + '*i'));
+          parSteps = [{ type: 'mobius', a: '1', b: bStr, c: '0', d: String(rOut) }];
+        }
+
+        const cLabel = cy === 0
+          ? String(cx)
+          : (cx === 0 ? (cy === 1 ? 'i' : (cy === -1 ? '-i' : cy + 'i')) : cx + (cy > 0 ? '+' : '') + (Math.abs(cy) === 1 ? (cy > 0 ? 'i' : '-i') : cy + 'i'));
+        const zTerm = isShifted ? '|z - (' + cLabel + ')|' : '|z|';
+
+        return {
+          id, family: 'annulus', title, diff, par: parSteps.length,
+          startDesc: '{z : ' + rIn + ' < ' + zTerm + ' < ' + rOut + '}',
+          targetDesc: tgt.desc,
+          hint: isShifted
+            ? 'Recenter the annulus at the origin and scale by 1/' + rOut + ' (or combine both in a single linear Möbius map).'
+            : 'Scale by 1/' + rOut + ' — or invert with 1/z when r·R matches the target modulus!',
+          parSteps,
+          inStart: function (x, y) {
+            const dx = x - cx;
+            const dy = y - cy;
+            const d2 = dx * dx + dy * dy;
+            return d2 > rIn * rIn && d2 < rOut * rOut;
+          },
+          startCurves: [
+            makeArcCurve(cx, cy, rOut, 0, Math.PI * 2),
+            makeArcCurve(cx, cy, rIn, 0, Math.PI * 2)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx, cy, scale: 52 / Math.max(1, rOut * 0.65) },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildEccentricAnnulusPuzzle(id, title, diff, variant) {
+        const specs = [
+          {
+            rOut: 1, icx: 0.4, icy: 0, rIn: 0.4, tgtKey: 'annulusHalf',
+            startDesc: '{z : |z| < 1 and |z - 2/5| > 2/5}',
+            hint: 'Use a disk automorphism (z - α)/(1 - αz) with real α ∈ (0, 1) sending the real diameter endpoints 0 and 4/5 to symmetric points ±1/2.',
+            parSteps: [{ type: 'mobius', a: '2', b: '-1', c: '-1', d: '2' }]
+          },
+          {
+            rOut: 1, icx: -0.4, icy: 0, rIn: 0.4, tgtKey: 'annulusHalf',
+            startDesc: '{z : |z| < 1 and |z + 2/5| > 2/5}',
+            hint: 'Find a disk automorphism (z + α)/(1 + αz) that sends −4/5 and 0 to opposite points ±1/2.',
+            parSteps: [{ type: 'mobius', a: '2', b: '1', c: '1', d: '2' }]
+          },
+          {
+            rOut: 1, icx: 0, icy: 0.4, rIn: 0.4, tgtKey: 'annulusHalf',
+            startDesc: '{z : |z| < 1 and |z - 2i/5| > 2/5}',
+            hint: 'Use a disk automorphism (z - α)/(1 - ᾱz) with purely imaginary α = i/2 to center the inner circle at 0.',
+            parSteps: [{ type: 'mobius', a: '2', b: '-i', c: 'i', d: '2' }]
+          },
+          {
+            rOut: 1, icx: 0.3, icy: 0, rIn: 0.3, tgtKey: 'annulusThird',
+            startDesc: '{z : |z| < 1 and |z - 3/10| > 3/10}',
+            hint: 'Solve T(0) + T(3/5) = 0 for a disk automorphism T(z) = (z - α)/(1 - αz); α = 1/3 centers the inner circle at radius 1/3.',
+            parSteps: [{ type: 'mobius', a: '3', b: '-1', c: '-1', d: '3' }]
+          },
+          {
+            rOut: 2, icx: 0.8, icy: 0, rIn: 0.8, tgtKey: 'annulusHalf',
+            startDesc: '{z : |z| < 2 and |z - 4/5| > 4/5}',
+            hint: 'Rescale the outer disk of radius 2 into 𝔻 and apply the disk automorphism for α = 1/2 — both combine into one Möbius map.',
+            parSteps: [{ type: 'mobius', a: '2', b: '-2', c: '-1', d: '4' }]
+          }
+        ];
+        const sp = specs[variant % specs.length];
+        const tgt = TARGETS[sp.tgtKey];
+
+        return {
+          id, family: 'eccentric', title, diff, par: sp.parSteps.length,
+          startDesc: sp.startDesc, targetDesc: tgt.desc,
+          hint: sp.hint,
+          parSteps: sp.parSteps,
+          inStart: function (x, y) {
+            const out2 = x * x + y * y;
+            const dx = x - sp.icx;
+            const dy = y - sp.icy;
+            return out2 < sp.rOut * sp.rOut && (dx * dx + dy * dy) > sp.rIn * sp.rIn;
+          },
+          startCurves: [
+            makeArcCurve(0, 0, sp.rOut, 0, Math.PI * 2),
+            makeArcCurve(sp.icx, sp.icy, sp.rIn, 0, Math.PI * 2)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: 0, cy: 0, scale: 56 / sp.rOut },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildHalfPlaneMinusDiskPuzzle(id, title, diff, variant) {
+        const specs = [
+          {
+            half: 'uhp', cx: 0, cy: 5 / 3, R: 4 / 3, tgtKey: 'annulusHalf',
+            startDesc: '{z : Im(z) > 0 and |z - 5i/3| > 4/3}',
+            hint: 'Find the common symmetric points ±ia of ℝ and the circle (a = √(1/3 · 3) = 1); the Cayley map (z - i)/(z + i) centers the inner circle at radius 1/2.',
+            parSteps: [{ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' }]
+          },
+          {
+            half: 'rhp', cx: 5 / 3, cy: 0, R: 4 / 3, tgtKey: 'annulusHalf',
+            startDesc: '{z : Re(z) > 0 and |z - 5/3| > 4/3}',
+            hint: 'Both iℝ and the circle share the symmetric points ±1 (since 1/3 · 3 = 1); apply (z - 1)/(z + 1).',
+            parSteps: [{ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' }]
+          },
+          {
+            half: 'uhp', cx: 0, cy: 1.25, R: 0.75, tgtKey: 'annulusThird',
+            startDesc: '{z : Im(z) > 0 and |z - 5i/4| > 3/4}',
+            hint: 'The circle crosses iℝ at i/2 and 2i, whose geometric mean is i; the Cayley map (z - i)/(z + i) sends it straight to |w| = 1/3.',
+            parSteps: [{ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' }]
+          },
+          {
+            half: 'rhp', cx: 1.25, cy: 0, R: 0.75, tgtKey: 'annulusThird',
+            startDesc: '{z : Re(z) > 0 and |z - 5/4| > 3/4}',
+            hint: 'The circle crosses ℝ at 1/2 and 2, whose geometric mean is 1; apply (z - 1)/(z + 1) to get A(1/3, 1).',
+            parSteps: [{ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' }]
+          }
+        ];
+        const sp = specs[variant % specs.length];
+        const tgt = TARGETS[sp.tgtKey];
+
+        return {
+          id, family: 'halfplanedisk', title, diff, par: sp.parSteps.length,
+          startDesc: sp.startDesc, targetDesc: tgt.desc,
+          hint: sp.hint,
+          parSteps: sp.parSteps,
+          inStart: function (x, y) {
+            const inHalf = sp.half === 'uhp' ? y > 0 : x > 0;
+            if (!inHalf) return false;
+            const dx = x - sp.cx;
+            const dy = y - sp.cy;
+            return dx * dx + dy * dy > sp.R * sp.R;
+          },
+          startCurves: [
+            sp.half === 'uhp' ? makeLineCurve(0, 0, 1, 0) : makeLineCurve(0, 0, 0, 1),
+            makeArcCurve(sp.cx, sp.cy, sp.R, 0, Math.PI * 2)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: sp.half === 'uhp' ? { cx: 0, cy: 1.5, scale: 34 } : { cx: 1.5, cy: 0, scale: 34 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildSlitAnnulusPuzzle(id, title, diff) {
+        const tgt = TARGETS.upperHalfAnnulus;
+        const parSteps = [
+          { type: 'power', alpha: '1/2' },
+          { type: 'rotscale', scale: '1', angle: 'pi/2' }
+        ];
+
+        return {
+          id, family: 'slitannulus', title, diff, par: parSteps.length,
+          startDesc: 'A(1/4, 1) \\ (-1, -1/4)',
+          targetDesc: tgt.desc,
+          hint: 'Apply the principal square root z^(1/2) to unfold the slit annulus into the right half-annulus A(1/2, 1), then rotate by π/2.',
+          parSteps,
+          inStart: function (x, y) {
+            const r2 = x * x + y * y;
+            if (r2 <= 0.0625 || r2 >= 1) return false;
+            return !(x <= 0 && Math.abs(y) < 1e-6);
+          },
+          inStartStrict: function (x, y) {
+            const r2 = x * x + y * y;
+            if (r2 <= 0.066 || r2 >= 0.992) return false;
+            return !(x <= 3e-3 && Math.abs(y) < 3e-3);
+          },
+          startCurves: vecSlitAnnulus(0.25, 1),
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: 0, cy: 0, scale: 62 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildRectToHalfAnnulusPuzzle(id, title, diff, shifted) {
+        const tgt = TARGETS.upperHalfAnnulus;
+        const ln2 = Math.LN2;
+        const x0 = shifted ? 0 : -ln2;
+        const x1 = shifted ? ln2 : 0;
+        const parSteps = shifted
+          ? [{ type: 'exp', k: '1' }, { type: 'rotscale', scale: '1/2', angle: '0' }]
+          : [{ type: 'exp', k: '1' }];
+
+        return {
+          id, family: 'rectannulus', title, diff, par: parSteps.length,
+          startDesc: shifted
+            ? '{z : 0 < Re(z) < ln(2), 0 < Im(z) < π}'
+            : '{z : -ln(2) < Re(z) < 0, 0 < Im(z) < π}',
+          targetDesc: tgt.desc,
+          hint: shifted
+            ? 'The exponential e^z curls the rectangle into the upper half-annulus A(1, 2); then scale by 1/2 (or shift left by -log(2) first).'
+            : 'The exponential map e^z sends vertical lines Re(z) = c to circles of radius e^c and horizontal lines to rays.',
+          parSteps,
+          inStart: function (x, y) {
+            return x > x0 && x < x1 && y > 0 && y < Math.PI;
+          },
+          startCurves: [
+            makeSegCurve(x0, 0, x1, 0),
+            makeSegCurve(x1, 0, x1, Math.PI),
+            makeSegCurve(x1, Math.PI, x0, Math.PI),
+            makeSegCurve(x0, Math.PI, x0, 0)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: (x0 + x1) * 0.5, cy: Math.PI * 0.5, scale: 34 },
+          targetViewport: tgt.viewport
+        };
+      }
+
       /* =========================================================================
-       * 6. SELF-VERIFYING DAILY TRIAD GENERATOR & 12-PUZZLE CLASSIC BACKLOG
+       * 6. SELF-VERIFYING DAILY TRIAD GENERATOR & 15-PUZZLE CLASSIC BACKLOG
        * ========================================================================= */
       const EPOCH_UTC_MS = Date.UTC(2026, 10, 15); // Nov 15, 2026 -> Edition #1
       const dailyTriadCache = {};
@@ -2130,6 +2432,24 @@
               const tip = pick(rng, [[0, 0], [1, 0], [-1, 0]]);
               return buildSlitPlanePuzzle('d_' + iso + '_e', (tip[0] ? 'Offset ' : '') + 'Slit Plane', 'easy', tip[0], tip[1], 'rhp');
             }
+          },
+          {
+            family: 'annulus',
+            build: function () {
+              const spec = pick(rng, [
+                { cx: 0, cy: 0, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Scaled Annulus' },
+                { cx: 0, cy: 0, rIn: 1, rOut: 3, tgt: 'annulusThird', name: 'Wide Annulus' },
+                { cx: 1, cy: 0, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Shifted Annulus' },
+                { cx: 0, cy: 1, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Upper Annulus' }
+              ]);
+              return buildConcentricAnnulusPuzzle('d_' + iso + '_e', spec.name, 'easy', spec.cx, spec.cy, spec.rIn, spec.rOut, spec.tgt);
+            }
+          },
+          {
+            family: 'rectannulus',
+            build: function () {
+              return buildRectToHalfAnnulusPuzzle('d_' + iso + '_e', 'Rectangle to Half-Annulus', 'easy', false);
+            }
           }
         ];
 
@@ -2198,6 +2518,25 @@
                 { h: 2, lbl: '2', ex: '2' }
               ]);
               return buildHalfStripPuzzle('d_' + iso + '_m', 'Right Half-Strip', 'medium', hSpec.h, hSpec.lbl, hSpec.ex, 'right', 'uhp');
+            }
+          },
+          {
+            family: 'halfplanedisk',
+            build: function () {
+              const v = pick(rng, [0, 1, 2, 3]);
+              return buildHalfPlaneMinusDiskPuzzle('d_' + iso + '_m', v % 2 === 0 ? 'Half-Plane Minus Disk' : 'Right Half-Plane Minus Disk', 'medium', v);
+            }
+          },
+          {
+            family: 'slitannulus',
+            build: function () {
+              return buildSlitAnnulusPuzzle('d_' + iso + '_m', 'Slit Annulus', 'medium');
+            }
+          },
+          {
+            family: 'rectannulus',
+            build: function () {
+              return buildRectToHalfAnnulusPuzzle('d_' + iso + '_m', 'Shifted Rectangle to Half-Annulus', 'medium', true);
             }
           }
         ];
@@ -2269,6 +2608,20 @@
             build: function () {
               return buildSectorDiskPuzzle('d_' + iso + '_h', '120° Sector to Disk', 'hard', 2, 3, 'disk');
             }
+          },
+          {
+            family: 'eccentric',
+            build: function () {
+              const v = pick(rng, [0, 1, 2, 3, 4]);
+              const names = [
+                'Eccentric Annulus',
+                'Left Eccentric Annulus',
+                'Vertical Eccentric Annulus',
+                'Off-Center Annulus (1/3)',
+                'Wide Eccentric Annulus'
+              ];
+              return buildEccentricAnnulusPuzzle('d_' + iso + '_h', names[v], 'hard', v);
+            }
           }
         ];
 
@@ -2305,7 +2658,10 @@
         buildAirfoilPuzzle('c_9', 'Airfoil Bump', 'classic', 0, 'uhp'),
         buildHalfStripPuzzle('c_10', 'Left Half-Strip to 𝔻', 'classic', Math.PI, 'π', 'pi', 'left', 'disk'),
         buildTangentCrescentPuzzle('c_11', 'Tangent Crescent', 'classic', 0, 'uhp'),
-        buildSlitHalfPlanePuzzle('c_12', 'Slit Half-Plane', 'classic', 1, false, 'uhp')
+        buildSlitHalfPlanePuzzle('c_12', 'Slit Half-Plane', 'classic', 1, false, 'uhp'),
+        buildEccentricAnnulusPuzzle('c_13', 'Eccentric Annulus', 'classic', 0),
+        buildHalfPlaneMinusDiskPuzzle('c_14', 'Half-Plane Minus Disk', 'classic', 0),
+        buildSlitAnnulusPuzzle('c_15', 'Slit Annulus', 'classic')
       ];
 
       /* =========================================================================
