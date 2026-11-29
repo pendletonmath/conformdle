@@ -295,6 +295,10 @@
         <span class="hidden md:inline">TARGET</span>
       </button>
       <button id="btnResetView" class="atlas-btn !px-2.5 !py-1.5" title="Reset camera viewport">VIEW</button>
+      <button id="btnSoundToggle" class="atlas-btn !px-2 !py-1.5" title="Toggle retro sound effects">
+        <span id="pipSound" class="pip ok"></span>
+        <span class="hidden md:inline">SFX</span>
+      </button>
       <button id="btnScorecard" class="atlas-btn !px-2.5 !py-1.5">SCORECARD</button>
       <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
     </div>
@@ -2325,6 +2329,187 @@
 
       const store = loadStorage();
 
+      /* =========================================================================
+       * 7B. LIGHT RETRO WEB AUDIO SYNTHESIZER (CHIPTUNE UI & FANFARES)
+       * ========================================================================= */
+      const SoundFX = (function () {
+        let ctx = null;
+        let muted = !!store.muted;
+
+        function getCtx() {
+          if (muted) return null;
+          try {
+            if (!ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return null;
+              ctx = new AC();
+            }
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(function () {});
+            }
+            return ctx;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        /**
+         * Plays a single soft-filtered retro note with a gentle envelope.
+         */
+        function playTone(c, freq, startOffset, duration, opts) {
+          const o = opts || {};
+          const t0 = c.currentTime + startOffset;
+          const osc = c.createOscillator();
+          const filter = c.createBiquadFilter();
+          const gain = c.createGain();
+
+          osc.type = o.wave || 'triangle';
+          osc.frequency.setValueAtTime(freq, t0);
+          if (o.slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(o.slideTo, t0 + duration);
+          }
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(o.cutoff || 2600, t0);
+
+          const peak = o.vol || 0.06;
+          const attack = Math.min(o.attack || 0.006, duration * 0.3);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(peak, t0 + attack);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+
+          osc.start(t0);
+          osc.stop(t0 + duration + 0.02);
+        }
+
+        function isMuted() {
+          return muted;
+        }
+
+        function setMuted(val) {
+          muted = !!val;
+          store.muted = muted;
+          saveStorage(store);
+        }
+
+        // Subtle crisp retro tick for general buttons
+        function playClick() {
+          const c = getCtx();
+          if (!c) return;
+          try {
+            playTone(c, 520, 0.002, 0.032, { wave: 'triangle', slideTo: 690, vol: 0.045, cutoff: 2200 });
+          } catch (e) { /* ignore */ }
+        }
+
+        // Light wooden/pixel switch tick for tabs & toggles
+        function playTab() {
+          const c = getCtx();
+          if (!c) return;
+          try {
+            playTone(c, 440, 0.002, 0.026, { wave: 'square', slideTo: 560, vol: 0.028, cutoff: 1700 });
+          } catch (e) { /* ignore */ }
+        }
+
+        // Soft ascending 2-note pop when appending a conformal map
+        function playAddMap() {
+          const c = getCtx();
+          if (!c) return;
+          try {
+            playTone(c, 587.33, 0.002, 0.045, { wave: 'triangle', vol: 0.055, cutoff: 2600 });
+            playTone(c, 783.99, 0.042, 0.065, { wave: 'triangle', vol: 0.055, cutoff: 2800 });
+          } catch (e) { /* ignore */ }
+        }
+
+        // Soft descending blip when removing or clearing steps
+        function playRemove() {
+          const c = getCtx();
+          if (!c) return;
+          try {
+            playTone(c, 466.16, 0.002, 0.04, { wave: 'triangle', slideTo: 349.23, vol: 0.048, cutoff: 1900 });
+          } catch (e) { /* ignore */ }
+        }
+
+        // Gentle descending sigh when giving up / revealing par
+        function playReveal() {
+          const c = getCtx();
+          if (!c) return;
+          try {
+            playTone(c, 493.88, 0.004, 0.09, { wave: 'triangle', vol: 0.055, cutoff: 1800 });
+            playTone(c, 440.00, 0.085, 0.09, { wave: 'triangle', vol: 0.05, cutoff: 1700 });
+            playTone(c, 392.00, 0.17, 0.18, { wave: 'triangle', vol: 0.05, cutoff: 1500 });
+          } catch (e) { /* ignore */ }
+        }
+
+        // Bright, cozy retro arpeggio when completing a single stage for the first time
+        function playStageWin() {
+          const c = getCtx();
+          if (!c) return;
+          try {
+            const notes = [
+              { f: 523.25, t: 0.01, d: 0.11 }, // C5
+              { f: 659.25, t: 0.08, d: 0.11 }, // E5
+              { f: 783.99, t: 0.15, d: 0.12 }, // G5
+              { f: 1046.5, t: 0.23, d: 0.34 }  // C6
+            ];
+            for (let i = 0; i < notes.length; i++) {
+              const n = notes[i];
+              playTone(c, n.f, n.t, n.d, { wave: 'square', vol: 0.052, cutoff: 2300 });
+              playTone(c, n.f * 0.5, n.t, n.d + 0.04, { wave: 'triangle', vol: 0.065, cutoff: 1800 });
+            }
+            // Soft sparkle harmonic on final C6
+            playTone(c, 1318.51, 0.26, 0.30, { wave: 'triangle', vol: 0.04, cutoff: 3200 });
+          } catch (e) { /* ignore */ }
+        }
+
+        // Triumphant 8-bit atlas fanfare when completing the final puzzle of the daily triad
+        function playTriadWin() {
+          const c = getCtx();
+          if (!c) return;
+          try {
+            // Crisp ascending pickup + heroic resolution
+            const lead = [
+              { f: 523.25, t: 0.01, d: 0.085 }, // C5
+              { f: 659.25, t: 0.085, d: 0.085 }, // E5
+              { f: 783.99, t: 0.16, d: 0.085 }, // G5
+              { f: 1046.5, t: 0.24, d: 0.17 },  // C6
+              { f: 880.00, t: 0.40, d: 0.09 },  // A5
+              { f: 987.77, t: 0.48, d: 0.09 },  // B5
+              { f: 1046.5, t: 0.57, d: 0.56 }   // C6 (triumphant hold)
+            ];
+            for (let i = 0; i < lead.length; i++) {
+              const n = lead[i];
+              playTone(c, n.f, n.t, n.d, { wave: 'square', vol: 0.06, cutoff: 2500 });
+            }
+            // Warm triangle bassline
+            playTone(c, 261.63, 0.01, 0.22, { wave: 'triangle', vol: 0.08, cutoff: 1400 }); // C4
+            playTone(c, 329.63, 0.24, 0.16, { wave: 'triangle', vol: 0.08, cutoff: 1400 }); // E4
+            playTone(c, 392.00, 0.40, 0.16, { wave: 'triangle', vol: 0.08, cutoff: 1400 }); // G4
+            playTone(c, 261.63, 0.57, 0.58, { wave: 'triangle', vol: 0.09, cutoff: 1500 }); // C4
+            // Final radiant C-major retro chord shimmer
+            playTone(c, 659.25, 0.58, 0.54, { wave: 'triangle', vol: 0.06, cutoff: 2600 }); // E5
+            playTone(c, 783.99, 0.59, 0.54, { wave: 'square', vol: 0.036, cutoff: 2200 });  // G5
+            playTone(c, 1318.51, 0.61, 0.50, { wave: 'triangle', vol: 0.048, cutoff: 3400 }); // E6
+            playTone(c, 1567.98, 0.65, 0.46, { wave: 'triangle', vol: 0.036, cutoff: 3600 }); // G6
+          } catch (e) { /* ignore */ }
+        }
+
+        return {
+          isMuted,
+          setMuted,
+          playClick,
+          playTab,
+          playAddMap,
+          playRemove,
+          playReveal,
+          playStageWin,
+          playTriadWin
+        };
+      })();
+
       const state = {
         todayIso: getTodayIso(),
         mode: 'daily', // 'daily' | 'classic'
@@ -3365,6 +3550,7 @@
         const existing = getCurrentRecord();
 
         if (!existing || (existing.status === 'solved' && stepsCount < existing.stepsCount)) {
+          const isFirstTime = !existing;
           const rec = { status: 'solved', stepsCount, par: p.par, emojis };
           if (state.mode === 'daily') {
             setDailyRecord(state.activeIso, state.activeDiff, rec);
@@ -3374,12 +3560,27 @@
           updateBriefUI();
           showToast('MAPPED IN ' + stepsCount + ' STEP' + (stepsCount === 1 ? '' : 'S') + '!');
 
-          if (state.mode === 'daily' && !existing) {
-            const allDone = ['easy', 'medium', 'hard'].every(function (d) {
-              return !!getDailyRecord(state.activeIso, d);
-            });
-            if (allDone) {
-              setTimeout(openScorecard, 700);
+          if (isFirstTime) {
+            if (state.mode === 'daily') {
+              const allDone = ['easy', 'medium', 'hard'].every(function (d) {
+                return !!getDailyRecord(state.activeIso, d);
+              });
+              const allSolved = ['easy', 'medium', 'hard'].every(function (d) {
+                const r = getDailyRecord(state.activeIso, d);
+                return r && r.status === 'solved';
+              });
+              if (allSolved && !store.daily[state.activeIso]._triadCelebrated) {
+                store.daily[state.activeIso]._triadCelebrated = true;
+                saveStorage(store);
+                SoundFX.playTriadWin();
+              } else {
+                SoundFX.playStageWin();
+              }
+              if (allDone) {
+                setTimeout(openScorecard, 780);
+              }
+            } else {
+              SoundFX.playStageWin();
             }
           }
         }
@@ -3789,7 +3990,44 @@
           }
         }
         updateBriefUI();
+        SoundFX.playReveal();
         showToast('PAR SOLUTION REVEALED');
+      });
+
+      function syncSoundToggleUI() {
+        const pip = document.getElementById('pipSound');
+        const btn = document.getElementById('btnSoundToggle');
+        const on = !SoundFX.isMuted();
+        if (pip) pip.className = 'pip ' + (on ? 'ok' : '');
+        if (btn) btn.title = on ? 'Mute retro sound effects' : 'Enable retro sound effects';
+      }
+
+      document.getElementById('btnSoundToggle').addEventListener('click', function () {
+        const nextMuted = !SoundFX.isMuted();
+        SoundFX.setMuted(nextMuted);
+        syncSoundToggleUI();
+        if (!nextMuted) SoundFX.playClick();
+      });
+
+      // Delegated subtle retro UI clicks for buttons
+      document.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('button');
+        if (!btn) return;
+        if (btn.id === 'btnSoundToggle' || btn.id === 'btnGiveUpYes') return;
+        if (btn.classList.contains('add-map-btn')) {
+          SoundFX.playAddMap();
+        } else if (btn.id === 'btnClearSteps' || btn.dataset.act === 'del') {
+          SoundFX.playRemove();
+        } else if (
+          btn.classList.contains('triad-tab') ||
+          btn.id === 'tabDailyArchive' ||
+          btn.id === 'tabClassicBacklog' ||
+          btn.id === 'btnTargetToggle'
+        ) {
+          SoundFX.playTab();
+        } else if (btn.classList.contains('atlas-btn')) {
+          SoundFX.playClick();
+        }
       });
 
       document.getElementById('btnLoadPar').addEventListener('click', function () {
@@ -3885,6 +4123,7 @@
       }
 
       window.addEventListener('load', function () {
+        syncSoundToggleUI();
         loadDaily(state.todayIso, 'easy');
       });
     })();
