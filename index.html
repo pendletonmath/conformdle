@@ -1,0 +1,3395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CONFORMDLE — Daily Atlas of the Complex Plane</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --parchment: #F5F1E8;
+      --parchment-card: #FAF7F0;
+      --parchment-deep: #EAE3D2;
+      --grid-line: #E4DDD0;
+      --ink: #2B343B;
+      --ink-muted: #626C73;
+      --teal: #165E70;
+      --teal-soft: rgba(22, 94, 112, 0.24);
+      --terracotta: #C85A3A;
+      --ochre: #C98A2C;
+      --sage: #387D55;
+      --crimson: #B83535;
+      --shadow-hard: 3px 3px 0px #2B343B;
+      --shadow-soft: 2px 2px 0px #2B343B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--parchment);
+      color: var(--ink);
+      font-family: 'Pixelify Sans', system-ui, sans-serif;
+    }
+
+    .font-pixel {
+      font-family: 'Silkscreen', monospace;
+      letter-spacing: -0.02em;
+    }
+
+    .font-retro {
+      font-family: 'Pixelify Sans', system-ui, sans-serif;
+    }
+
+    .font-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Full-bleed interactive canvas */
+    #mainCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+      background: var(--parchment);
+    }
+
+    #mainCanvas.grabbing {
+      cursor: grabbing;
+    }
+
+    /* Crisp editorial pixel cards */
+    .atlas-card {
+      background: rgba(250, 247, 240, 0.94);
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow-hard);
+      border-radius: 4px;
+      backdrop-filter: blur(4px);
+    }
+
+    .atlas-btn {
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      line-height: 1.2;
+      padding: 6px 10px;
+      border: 2px solid var(--ink);
+      background: var(--parchment-card);
+      color: var(--ink);
+      box-shadow: var(--shadow-soft);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .atlas-btn:hover {
+      background: #FFFDF8;
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .atlas-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .atlas-btn.primary {
+      background: var(--teal);
+      color: #FAF7F0;
+    }
+
+    .atlas-btn.primary:hover {
+      background: #1C7287;
+    }
+
+    .atlas-btn.terracotta {
+      background: var(--terracotta);
+      color: #FAF7F0;
+    }
+
+    .atlas-btn.terracotta:hover {
+      background: #D96543;
+    }
+
+    .atlas-btn.active {
+      background: var(--ink);
+      color: var(--parchment);
+    }
+
+    .atlas-input {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      background: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      padding: 4px 6px;
+      color: var(--ink);
+      width: 100%;
+      outline: none;
+    }
+
+    .atlas-input:focus {
+      border-color: var(--teal);
+      background: #F4FBFD;
+    }
+
+    .atlas-input.invalid {
+      border-color: var(--crimson);
+      background: #FDF2F2;
+    }
+
+    /* Square pixel status pips */
+    .pip {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border: 1.5px solid var(--ink);
+      background: var(--parchment-deep);
+      flex-shrink: 0;
+    }
+    .pip.ok { background: var(--sage); }
+    .pip.warn { background: var(--ochre); }
+    .pip.bad { background: var(--crimson); }
+    .pip.teal { background: var(--teal); }
+    .pip.skip { background: var(--terracotta); }
+
+    /* Custom subtle scrollbars */
+    .atlas-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .atlas-scroll::-webkit-scrollbar-track {
+      background: var(--parchment-deep);
+    }
+    .atlas-scroll::-webkit-scrollbar-thumb {
+      background: var(--ink);
+      border-radius: 2px;
+    }
+
+    /* Step card selection */
+    .step-card {
+      background: #FFFDF8;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      box-shadow: 2px 2px 0px var(--ink);
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .step-card.inspecting {
+      border-color: var(--teal);
+      background: #EDF7F9;
+      box-shadow: 2px 2px 0px var(--teal);
+    }
+    .step-card.dimmed {
+      opacity: 0.52;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 80;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile dock collapse */
+    @media (max-width: 860px) {
+      #dockPanel {
+        width: calc(100vw - 20px) !important;
+        max-height: 52vh !important;
+        right: 10px !important;
+        bottom: 10px !important;
+        top: auto !important;
+      }
+      #briefCard {
+        width: calc(100vw - 20px) !important;
+        max-width: none !important;
+        left: 10px !important;
+        top: 58px !important;
+      }
+      #insetCard {
+        display: none;
+      }
+      #verifyPill {
+        bottom: auto !important;
+        top: 58px !important;
+        display: none;
+      }
+      #dockPanel.mobile-hidden {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-bleed Complex Plane Canvas -->
+  <canvas id="mainCanvas"></canvas>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="atlas-card px-3 py-1.5 font-pixel text-[11px] text-[#2B343B]"></div>
+
+  <!-- Top Editorial Masthead -->
+  <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand & Edition -->
+    <div class="atlas-card px-3 py-1.5 flex items-center gap-3 pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 border-2 border-[#2B343B] bg-[#165E70] flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 16 16" class="w-4 h-4" fill="none">
+            <path d="M2 13 C5 13, 6 4, 14 3" stroke="#FAF7F0" stroke-width="2" />
+            <path d="M2 8 L14 8" stroke="#E4DDD0" stroke-width="1" stroke-dasharray="2 2" />
+            <circle cx="8" cy="8" r="2" fill="#C85A3A" />
+          </svg>
+        </div>
+        <div>
+          <div class="font-pixel text-[13px] leading-none tracking-tight text-[#2B343B]">CONFORMDLE</div>
+          <div id="editionMeta" class="font-retro text-[11px] leading-tight text-[#626C73]">Daily Atlas #15</div>
+        </div>
+      </div>
+
+      <!-- Daily Triad Tabs -->
+      <div id="triadTabs" class="hidden sm:flex items-center gap-1 pl-2 border-l-2 border-[#E4DDD0]">
+        <button data-diff="easy" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
+          <span class="pip" id="pip-easy"></span>
+          <span>EASY</span>
+        </button>
+        <button data-diff="medium" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
+          <span class="pip" id="pip-medium"></span>
+          <span>MED</span>
+        </button>
+        <button data-diff="hard" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]">
+          <span class="pip" id="pip-hard"></span>
+          <span>HARD</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Header Actions -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btnMobileDock" class="atlas-btn sm:hidden !px-2.5 !py-1.5">MAPS</button>
+      <button id="btnTargetToggle" class="atlas-btn active !px-2.5 !py-1.5" title="Toggle target domain overlay">
+        <span class="pip terracotta" style="background:#C85A3A"></span>
+        <span class="hidden md:inline">TARGET</span>
+      </button>
+      <button id="btnResetView" class="atlas-btn !px-2.5 !py-1.5" title="Reset camera viewport">VIEW</button>
+      <button id="btnScorecard" class="atlas-btn !px-2.5 !py-1.5">SCORECARD</button>
+      <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
+    </div>
+  </header>
+
+  <!-- Mobile Triad Switcher -->
+  <div id="mobileTriadBar" class="fixed top-[54px] left-2.5 right-2.5 z-20 flex sm:hidden items-center justify-between gap-1 pointer-events-auto">
+    <button data-diff="easy" class="triad-tab atlas-btn flex-1 !py-1 !text-[9px]"><span class="pip" id="mpip-easy"></span>EASY</button>
+    <button data-diff="medium" class="triad-tab atlas-btn flex-1 !py-1 !text-[9px]"><span class="pip" id="mpip-medium"></span>MED</button>
+    <button data-diff="hard" class="triad-tab atlas-btn flex-1 !py-1 !text-[9px]"><span class="pip" id="mpip-hard"></span>HARD</button>
+  </div>
+
+  <!-- Floating Top-Left Puzzle Brief Card -->
+  <section id="briefCard" class="atlas-card fixed top-[64px] left-2.5 z-20 w-[308px] max-w-[calc(100vw-20px)] p-3 pointer-events-auto">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 mb-1">
+          <span id="briefBadge" class="font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#EAE3D2] text-[#2B343B]">DAILY · EASY</span>
+          <span id="briefPar" class="font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#165E70] text-[#FAF7F0]">PAR 2</span>
+        </div>
+        <h1 id="briefTitle" class="font-retro font-bold text-[18px] leading-tight text-[#2B343B]">First Quadrant</h1>
+      </div>
+      <button id="btnBriefCollapse" class="atlas-btn !px-1.5 !py-0.5 !text-[9px]" title="Toggle brief">–</button>
+    </div>
+
+    <div id="briefBody" class="mt-2 space-y-2">
+      <!-- Domain -> Target formula -->
+      <div class="bg-[#F5F1E8] border border-[#2B343B] rounded-[2px] p-2 space-y-1">
+        <div class="flex items-baseline gap-1.5 text-[11px]">
+          <span class="font-pixel text-[9px] text-[#165E70] shrink-0">FROM</span>
+          <span id="briefStartDesc" class="font-math text-[11px] text-[#2B343B] break-words"></span>
+        </div>
+        <div class="flex items-baseline gap-1.5 text-[11px]">
+          <span class="font-pixel text-[9px] text-[#C85A3A] shrink-0">TO  </span>
+          <span id="briefTargetDesc" class="font-math text-[11px] text-[#2B343B] break-words"></span>
+        </div>
+      </div>
+
+      <!-- Hint Box -->
+      <div id="hintBox" class="hidden bg-[#FDF8EC] border border-dashed border-[#C98A2C] p-2 text-[12px] leading-snug text-[#2B343B]"></div>
+
+      <!-- Revealed Par Solution Box -->
+      <div id="revealBox" class="hidden bg-[#FDF3EE] border-2 border-[#C85A3A] p-2 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-pixel text-[9px] text-[#C85A3A]">PAR SOLUTION</span>
+          <button id="btnLoadPar" class="atlas-btn terracotta !py-0.5 !px-2 !text-[9px]">LOAD</button>
+        </div>
+        <div id="revealStepsText" class="font-math text-[11px] text-[#2B343B] space-y-0.5"></div>
+      </div>
+
+      <!-- Solved Celebration Banner -->
+      <div id="solvedBanner" class="hidden bg-[#EDF7F0] border-2 border-[#387D55] p-2 flex items-center justify-between gap-2">
+        <div>
+          <div id="solvedTitle" class="font-pixel text-[10px] text-[#387D55]">DOMAIN MAPPED!</div>
+          <div id="solvedSub" class="font-retro text-[12px] text-[#2B343B]">2 steps · Even Par</div>
+        </div>
+        <button id="btnNextPuzzle" class="atlas-btn primary !py-1 !px-2.5 !text-[9px]">NEXT →</button>
+      </div>
+
+      <!-- Brief Action Row -->
+      <div class="flex items-center justify-between gap-1.5 pt-0.5">
+        <button id="btnHint" class="atlas-btn !py-1 !px-2 !text-[9px]">HINT</button>
+        <div id="giveUpWrap" class="flex items-center gap-1">
+          <button id="btnGiveUp" class="atlas-btn !py-1 !px-2 !text-[9px]">GIVE UP</button>
+        </div>
+        <div id="giveUpConfirmWrap" class="hidden flex items-center gap-1">
+          <span class="font-pixel text-[8px] text-[#C85A3A]">SURE?</span>
+          <button id="btnGiveUpYes" class="atlas-btn terracotta !py-1 !px-2 !text-[9px]">YES</button>
+          <button id="btnGiveUpNo" class="atlas-btn !py-1 !px-2 !text-[9px]">NO</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Bottom-Left Start Domain (D₀) Cartouche Inset -->
+  <section id="insetCard" class="atlas-card fixed bottom-3 left-2.5 z-20 w-[212px] p-2 pointer-events-auto">
+    <div class="flex items-center justify-between mb-1">
+      <span class="font-pixel text-[9px] text-[#165E70]">START DOMAIN D₀</span>
+      <span id="hoverCoordReadout" class="font-math text-[10px] text-[#626C73]">w = —</span>
+    </div>
+    <div class="relative w-full h-[148px] border-2 border-[#2B343B] bg-[#F5F1E8] overflow-hidden">
+      <canvas id="insetCanvas" class="w-full h-full block"></canvas>
+    </div>
+    <div id="preimageReadout" class="mt-1 font-math text-[10px] text-[#626C73] truncate">Hover plane to trace z₀</div>
+  </section>
+
+  <!-- Floating Bottom-Center Live Verification Pill -->
+  <section id="verifyPill" class="atlas-card fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 pointer-events-auto flex flex-col items-center gap-1 max-w-[460px]">
+    <div class="flex items-center gap-3 flex-wrap justify-center">
+      <div class="flex items-center gap-1.5" title="No poles or branch cuts inside D₀">
+        <span id="pipHolo" class="pip"></span>
+        <span class="font-pixel text-[9px]">HOLO</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="One-to-one (no folds or overlaps)">
+        <span id="pipInj" class="pip"></span>
+        <span class="font-pixel text-[9px]">1-TO-1</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Surjective onto target (no omitted slits)">
+        <span id="pipOnto" class="pip"></span>
+        <span class="font-pixel text-[9px]">ONTO</span>
+      </div>
+      <div class="h-3 w-[2px] bg-[#E4DDD0]"></div>
+      <div class="flex items-center gap-1.5">
+        <span class="font-pixel text-[9px] text-[#626C73]">MATCH</span>
+        <span id="matchPctText" class="font-math font-bold text-[12px] text-[#2B343B]">0%</span>
+      </div>
+    </div>
+    <div id="verifyNote" class="hidden font-retro text-[11px] text-[#B83535] text-center leading-tight"></div>
+  </section>
+
+  <!-- Floating Right-Side Map Composition Dock -->
+  <aside id="dockPanel" class="atlas-card fixed top-[64px] right-2.5 bottom-3 z-20 w-[332px] flex flex-col pointer-events-auto overflow-hidden">
+    <!-- Dock Header -->
+    <div class="px-3 py-2 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-pixel text-[10px] text-[#2B343B]">MAP PIPELINE</span>
+        <span id="stepCountBadge" class="font-math text-[11px] font-bold px-1.5 py-0.2 border border-[#2B343B] bg-[#FAF7F0]">0 steps</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btnInspectFinal" class="hidden atlas-btn primary !py-0.5 !px-2 !text-[8px]">SHOW FINAL</button>
+        <button id="btnClearSteps" class="atlas-btn !py-0.5 !px-2 !text-[8px]" title="Clear all maps">CLEAR</button>
+      </div>
+    </div>
+
+    <!-- Active Pipeline List -->
+    <div id="pipelineList" class="flex-1 overflow-y-auto atlas-scroll p-2.5 space-y-2 bg-[#F5F1E8]">
+      <!-- Rendered dynamically -->
+    </div>
+
+    <!-- Elementary Map Palette -->
+    <div class="p-2.5 border-t-2 border-[#2B343B] bg-[#FAF7F0]">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="font-pixel text-[9px] text-[#626C73]">APPEND CONFORMAL MAP</span>
+        <span id="inspectHint" class="font-retro text-[11px] text-[#626C73]">Click step to inspect</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button data-add="mobius" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+          <span class="font-math font-bold text-[#165E70]">M</span>
+          <span>MÖBIUS</span>
+        </button>
+        <button data-add="power" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+          <span class="font-math font-bold text-[#165E70]">zᵅ</span>
+          <span>POWER</span>
+        </button>
+        <button data-add="rotscale" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+          <span class="font-math font-bold text-[#165E70]">reⁱᶿ</span>
+          <span>ROT/SCALE</span>
+        </button>
+        <button data-add="translate" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+          <span class="font-math font-bold text-[#165E70]">+b</span>
+          <span>SHIFT</span>
+        </button>
+        <button data-add="exp" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+          <span class="font-math font-bold text-[#165E70]">eᵏᶻ</span>
+          <span>EXP</span>
+        </button>
+        <button data-add="log" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+          <span class="font-math font-bold text-[#165E70]">Log</span>
+          <span>LOG</span>
+        </button>
+        <button data-add="joukowsky" class="add-map-btn atlas-btn col-span-2 !justify-center !px-2 !py-1.5">
+          <span class="font-math font-bold text-[#165E70]">½(z+1/z)</span>
+          <span>JOUKOWSKY</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Zoom Controls (bottom right of plane, left of dock) -->
+  <div class="fixed bottom-3 right-[346px] z-20 hidden lg:flex flex-col gap-1 pointer-events-auto">
+    <button id="btnZoomIn" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">+</button>
+    <button id="btnZoomOut" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">−</button>
+  </div>
+
+  <!-- Daily Scorecard Modal -->
+  <div id="scorecardModal" class="hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="atlas-card w-full max-w-[440px] p-4 space-y-3 bg-[#FAF7F0]">
+      <div class="flex items-start justify-between border-b-2 border-[#2B343B] pb-2">
+        <div>
+          <div class="font-pixel text-[14px] text-[#2B343B]">CONFORMDLE SCORECARD</div>
+          <div id="scEdition" class="font-retro text-[13px] text-[#626C73]">Daily Atlas #15 · 2026-11-29</div>
+        </div>
+        <button id="btnCloseScorecard" class="atlas-btn !px-2 !py-1">✕</button>
+      </div>
+
+      <!-- Triad Breakdown -->
+      <div id="scRows" class="space-y-2"></div>
+
+      <!-- Stats Strip -->
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
+          <div id="scTotalScore" class="font-pixel text-[15px] text-[#165E70]">—</div>
+          <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">VS PAR</div>
+        </div>
+        <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
+          <div id="scStreak" class="font-pixel text-[15px] text-[#2B343B]">0</div>
+          <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">STREAK</div>
+        </div>
+        <div class="border-2 border-[#2B343B] bg-[#F5F1E8] p-2 text-center">
+          <div id="scSolvedCount" class="font-pixel text-[15px] text-[#387D55]">0/3</div>
+          <div class="font-pixel text-[8px] text-[#626C73] mt-0.5">MAPPED</div>
+        </div>
+      </div>
+
+      <!-- Preview of Share Card -->
+      <pre id="sharePreview" class="font-math text-[11px] bg-[#F5F1E8] border-2 border-[#2B343B] p-2.5 whitespace-pre-wrap leading-relaxed text-[#2B343B]"></pre>
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnCopyShare" class="atlas-btn primary !px-3 !py-2">COPY SHARE CARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Archive & Classic Backlog Modal -->
+  <div id="archiveModal" class="hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="atlas-card w-full max-w-[560px] max-h-[82vh] flex flex-col bg-[#FAF7F0] overflow-hidden">
+      <div class="px-4 py-3 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between">
+        <div class="font-pixel text-[13px] text-[#2B343B]">ATLAS ARCHIVE &amp; BACKLOG</div>
+        <button id="btnCloseArchive" class="atlas-btn !px-2 !py-1">✕</button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex border-b-2 border-[#2B343B] bg-[#F5F1E8] px-4 pt-2 gap-2">
+        <button id="tabDailyArchive" class="atlas-btn active !border-b-0 !rounded-b-none !shadow-none !py-1.5">14-DAY ARCHIVE</button>
+        <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5">CLASSIC BACKLOG (12)</button>
+      </div>
+
+      <!-- Modal Content -->
+      <div id="archiveContent" class="flex-1 overflow-y-auto atlas-scroll p-3 space-y-2 bg-[#FAF7F0]"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       * 1. COMPLEX ARITHMETIC & RECURSIVE-DESCENT EXPRESSION PARSER
+       * ========================================================================= */
+      const EPS = 1e-9;
+
+      function cAdd(ar, ai, br, bi) { return [ar + br, ai + bi]; }
+      function cSub(ar, ai, br, bi) { return [ar - br, ai - bi]; }
+      function cMul(ar, ai, br, bi) { return [ar * br - ai * bi, ar * bi + ai * br]; }
+      function cDiv(ar, ai, br, bi) {
+        const d = br * br + bi * bi;
+        if (d < 1e-24) return [NaN, NaN];
+        return [(ar * br + ai * bi) / d, (ai * br - ar * bi) / d];
+      }
+      function cExp(r, i) {
+        if (r > 60) return [NaN, NaN];
+        if (r < -60) return [0, 0];
+        const m = Math.exp(r);
+        return [m * Math.cos(i), m * Math.sin(i)];
+      }
+      function cLog(r, i) {
+        const m = Math.hypot(r, i);
+        if (m < 1e-18) return [NaN, NaN];
+        return [Math.log(m), Math.atan2(i, r)];
+      }
+      function cSqrt(r, i) {
+        const m = Math.hypot(r, i);
+        const a = Math.atan2(i, r) * 0.5;
+        const sm = Math.sqrt(m);
+        return [sm * Math.cos(a), sm * Math.sin(a)];
+      }
+      function cPow(ar, ai, br, bi) {
+        if (ar === 0 && ai === 0) {
+          if (br > 0 && bi === 0) return [0, 0];
+          return [NaN, NaN];
+        }
+        const lg = cLog(ar, ai);
+        const p = cMul(lg[0], lg[1], br, bi);
+        return cExp(p[0], p[1]);
+      }
+
+      /**
+       * Recursive-descent parser for complex expressions such as:
+       * "1+i", "-2*pi*i", "sqrt(2)/2", "exp(i*pi/4)", "3/2", "-1-i"
+       */
+      function parseComplexExpr(raw) {
+        if (typeof raw === 'number') {
+          return Number.isFinite(raw) ? [raw, 0] : null;
+        }
+        if (typeof raw !== 'string') return null;
+        const src = raw.trim().replace(/π/g, 'pi').replace(/−/g, '-').replace(/×/g, '*');
+        if (!src) return null;
+
+        // Tokenize
+        const tokens = [];
+        let idx = 0;
+        while (idx < src.length) {
+          const ch = src[idx];
+          if (/\s/.test(ch)) { idx++; continue; }
+          if (/[0-9.]/.test(ch)) {
+            let start = idx;
+            let dotSeen = false;
+            while (idx < src.length && (/[0-9]/.test(src[idx]) || (!dotSeen && src[idx] === '.'))) {
+              if (src[idx] === '.') dotSeen = true;
+              idx++;
+            }
+            const num = parseFloat(src.slice(start, idx));
+            if (Number.isNaN(num)) return null;
+            tokens.push({ t: 'num', v: num });
+            continue;
+          }
+          if (/[a-zA-Z]/.test(ch)) {
+            let start = idx;
+            while (idx < src.length && /[a-zA-Z]/.test(src[idx])) idx++;
+            tokens.push({ t: 'id', v: src.slice(start, idx).toLowerCase() });
+            continue;
+          }
+          if ('+-*/^()'.indexOf(ch) !== -1) {
+            tokens.push({ t: 'op', v: ch });
+            idx++;
+            continue;
+          }
+          return null;
+        }
+
+        // Insert implicit multiplication (e.g. 2i, 2pi, 2(1+i), )(, i pi)
+        const expanded = [];
+        for (let i = 0; i < tokens.length; i++) {
+          const cur = tokens[i];
+          if (expanded.length > 0) {
+            const prev = expanded[expanded.length - 1];
+            const prevCanMul = prev.t === 'num' || (prev.t === 'op' && prev.v === ')') ||
+              (prev.t === 'id' && (prev.v === 'i' || prev.v === 'pi' || prev.v === 'e'));
+            const curCanMul = cur.t === 'num' || cur.t === 'id' || (cur.t === 'op' && cur.v === '(');
+            if (prevCanMul && curCanMul) {
+              expanded.push({ t: 'op', v: '*' });
+            }
+          }
+          expanded.push(cur);
+        }
+
+        let pos = 0;
+        function peek() { return expanded[pos] || null; }
+        function consume() { return expanded[pos++]; }
+
+        function parseExpr() {
+          let left = parseTerm();
+          if (!left) return null;
+          while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+            const op = consume().v;
+            const right = parseTerm();
+            if (!right) return null;
+            left = op === '+' ? cAdd(left[0], left[1], right[0], right[1]) : cSub(left[0], left[1], right[0], right[1]);
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          let left = parseUnary();
+          if (!left) return null;
+          while (peek() && peek().t === 'op' && (peek().v === '*' || peek().v === '/')) {
+            const op = consume().v;
+            const right = parseUnary();
+            if (!right) return null;
+            left = op === '*' ? cMul(left[0], left[1], right[0], right[1]) : cDiv(left[0], left[1], right[0], right[1]);
+          }
+          return left;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+            const op = consume().v;
+            const v = parseUnary();
+            if (!v) return null;
+            return op === '-' ? [-v[0], -v[1]] : v;
+          }
+          return parsePower();
+        }
+
+        function parsePower() {
+          let base = parsePrimary();
+          if (!base) return null;
+          if (peek() && peek().t === 'op' && peek().v === '^') {
+            consume();
+            const exp = parseUnary();
+            if (!exp) return null;
+            base = cPow(base[0], base[1], exp[0], exp[1]);
+          }
+          return base;
+        }
+
+        function parsePrimary() {
+          const tok = peek();
+          if (!tok) return null;
+          if (tok.t === 'num') { consume(); return [tok.v, 0]; }
+          if (tok.t === 'id') {
+            consume();
+            if (tok.v === 'i') return [0, 1];
+            if (tok.v === 'pi') return [Math.PI, 0];
+            if (tok.v === 'e') return [Math.E, 0];
+            // Function call
+            if (peek() && peek().t === 'op' && peek().v === '(') {
+              consume();
+              const arg = parseExpr();
+              if (!arg || !peek() || peek().v !== ')') return null;
+              consume();
+              if (tok.v === 'sqrt') return cSqrt(arg[0], arg[1]);
+              if (tok.v === 'exp') return cExp(arg[0], arg[1]);
+              if (tok.v === 'log' || tok.v === 'ln') return cLog(arg[0], arg[1]);
+              if (tok.v === 'sin') {
+                const e1 = cExp(-arg[1], arg[0]);
+                const e2 = cExp(arg[1], -arg[0]);
+                return cDiv(e1[0] - e2[0], e1[1] - e2[1], 0, 2);
+              }
+              if (tok.v === 'cos') {
+                const e1 = cExp(-arg[1], arg[0]);
+                const e2 = cExp(arg[1], -arg[0]);
+                return [(e1[0] + e2[0]) * 0.5, (e1[1] + e2[1]) * 0.5];
+              }
+              if (tok.v === 'abs') return [Math.hypot(arg[0], arg[1]), 0];
+              return null;
+            }
+            return null;
+          }
+          if (tok.t === 'op' && tok.v === '(') {
+            consume();
+            const inner = parseExpr();
+            if (!inner || !peek() || peek().v !== ')') return null;
+            consume();
+            return inner;
+          }
+          return null;
+        }
+
+        const res = parseExpr();
+        if (!res || pos !== expanded.length) return null;
+        if (!Number.isFinite(res[0]) || !Number.isFinite(res[1])) return null;
+        return res;
+      }
+
+      function parseRealExpr(raw) {
+        const c = parseComplexExpr(raw);
+        if (!c || Math.abs(c[1]) > 1e-7) return null;
+        return c[0];
+      }
+
+      function fmtComplex(r, i) {
+        if (!Number.isFinite(r) || !Number.isFinite(i)) return '∞';
+        const rr = Math.abs(r) < 1e-4 ? 0 : r;
+        const ii = Math.abs(i) < 1e-4 ? 0 : i;
+        const rs = rr.toFixed(2);
+        const is = Math.abs(ii).toFixed(2);
+        if (ii === 0) return rs;
+        if (rr === 0) return (ii < 0 ? '-' : '') + is + 'i';
+        return rs + (ii < 0 ? ' - ' : ' + ') + is + 'i';
+      }
+
+      /* =========================================================================
+       * 2. ELEMENTARY CONFORMAL MAPS: COMPILE, FORWARD & ZERO-ALLOC DFS INVERSE
+       * ========================================================================= */
+      const MAP_META = {
+        mobius: { name: 'Möbius (FLT)', emoji: '🌀', formula: '(az+b)/(cz+d)' },
+        power: { name: 'Power / Root', emoji: '⚡', formula: 'z^α' },
+        rotscale: { name: 'Rotate & Scale', emoji: '🧭', formula: 'r·e^(iθ)·z' },
+        translate: { name: 'Shift', emoji: '➡️', formula: 'z + b' },
+        exp: { name: 'Exponential', emoji: '🌱', formula: 'e^(kz)' },
+        log: { name: 'Logarithm', emoji: '🪵', formula: 'Log(z)' },
+        joukowsky: { name: 'Joukowsky', emoji: '✈️', formula: '½(z + 1/z)' }
+      };
+
+      // Spiral integer offsets so DFS checks likely branches first
+      const EXP_BRANCHES = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8];
+
+      function createDefaultStep(type) {
+        const id = 's_' + Math.random().toString(36).slice(2, 9);
+        if (type === 'mobius') return { id, type, a: '1', b: '0', c: '0', d: '1' };
+        if (type === 'power') return { id, type, alpha: '2' };
+        if (type === 'rotscale') return { id, type, scale: '1', angle: 'pi/2' };
+        if (type === 'translate') return { id, type, b: '1' };
+        if (type === 'exp') return { id, type, k: '1' };
+        if (type === 'log') return { id, type };
+        if (type === 'joukowsky') return { id, type };
+        return { id, type: 'translate', b: '0' };
+      }
+
+      function compileStep(step) {
+        if (step.type === 'mobius') {
+          const a = parseComplexExpr(step.a);
+          const b = parseComplexExpr(step.b);
+          const c = parseComplexExpr(step.c);
+          const d = parseComplexExpr(step.d);
+          if (!a || !b || !c || !d) return { valid: false, err: 'Invalid expression' };
+          const ad = cMul(a[0], a[1], d[0], d[1]);
+          const bc = cMul(b[0], b[1], c[0], c[1]);
+          const detMag = Math.hypot(ad[0] - bc[0], ad[1] - bc[1]);
+          if (detMag < 1e-9) return { valid: false, err: 'Singular (ad - bc = 0)' };
+          return {
+            valid: true, type: 'mobius',
+            ar: a[0], ai: a[1], br: b[0], bi: b[1],
+            cr: c[0], ci: c[1], dr: d[0], di: d[1]
+          };
+        }
+        if (step.type === 'power') {
+          const alpha = parseRealExpr(step.alpha);
+          if (alpha === null || Math.abs(alpha) < 1e-6 || Math.abs(alpha) > 12) {
+            return { valid: false, err: 'Use real α ≠ 0 (|α| ≤ 12)' };
+          }
+          const nearInt = Math.round(alpha);
+          const isInt = Math.abs(alpha - nearInt) < 1e-7;
+          return { valid: true, type: 'power', alpha, isInt, intVal: nearInt };
+        }
+        if (step.type === 'rotscale') {
+          const scale = parseRealExpr(step.scale);
+          const angle = parseRealExpr(step.angle);
+          if (scale === null || scale <= 1e-6 || angle === null) {
+            return { valid: false, err: 'Scale > 0 and real angle' };
+          }
+          const mr = scale * Math.cos(angle);
+          const mi = scale * Math.sin(angle);
+          const invScale = 1 / scale;
+          const ir = invScale * Math.cos(-angle);
+          const ii = invScale * Math.sin(-angle);
+          return { valid: true, type: 'rotscale', mr, mi, ir, ii };
+        }
+        if (step.type === 'translate') {
+          const b = parseComplexExpr(step.b);
+          if (!b) return { valid: false, err: 'Invalid complex shift' };
+          return { valid: true, type: 'translate', br: b[0], bi: b[1] };
+        }
+        if (step.type === 'exp') {
+          const k = parseComplexExpr(step.k);
+          if (!k || Math.hypot(k[0], k[1]) < 1e-7) return { valid: false, err: 'Use nonzero complex k' };
+          const kd = k[0] * k[0] + k[1] * k[1];
+          return {
+            valid: true, type: 'exp',
+            kr: k[0], ki: k[1],
+            ikr: k[0] / kd, iki: -k[1] / kd
+          };
+        }
+        if (step.type === 'log') {
+          return { valid: true, type: 'log' };
+        }
+        if (step.type === 'joukowsky') {
+          return { valid: true, type: 'joukowsky' };
+        }
+        return { valid: false, err: 'Unknown map' };
+      }
+
+      function compilePipeline(steps) {
+        const compiled = [];
+        for (let i = 0; i < steps.length; i++) {
+          compiled.push(compileStep(steps[i]));
+        }
+        return compiled;
+      }
+
+      function applyStepForward(cs, zr, zi) {
+        if (!cs.valid) return [NaN, NaN];
+        if (cs.type === 'mobius') {
+          const nr = cs.ar * zr - cs.ai * zi + cs.br;
+          const ni = cs.ar * zi + cs.ai * zr + cs.bi;
+          const dr = cs.cr * zr - cs.ci * zi + cs.dr;
+          const di = cs.cr * zi + cs.ci * zr + cs.di;
+          const den = dr * dr + di * di;
+          if (den < 1e-20) return [NaN, NaN];
+          return [(nr * dr + ni * di) / den, (ni * dr - nr * di) / den];
+        }
+        if (cs.type === 'power') {
+          const r = Math.hypot(zr, zi);
+          if (r < 1e-14) {
+            return cs.alpha > 0 ? [0, 0] : [NaN, NaN];
+          }
+          const th = Math.atan2(zi, zr);
+          const nr = Math.pow(r, cs.alpha);
+          if (!Number.isFinite(nr) || nr > 1e12) return [NaN, NaN];
+          const nth = th * cs.alpha;
+          return [nr * Math.cos(nth), nr * Math.sin(nth)];
+        }
+        if (cs.type === 'rotscale') {
+          return [cs.mr * zr - cs.mi * zi, cs.mr * zi + cs.mi * zr];
+        }
+        if (cs.type === 'translate') {
+          return [zr + cs.br, zi + cs.bi];
+        }
+        if (cs.type === 'exp') {
+          const pr = cs.kr * zr - cs.ki * zi;
+          const pi = cs.kr * zi + cs.ki * zr;
+          return cExp(pr, pi);
+        }
+        if (cs.type === 'log') {
+          const r = Math.hypot(zr, zi);
+          if (r < 1e-14) return [NaN, NaN];
+          return [Math.log(r), Math.atan2(zi, zr)];
+        }
+        if (cs.type === 'joukowsky') {
+          const d = zr * zr + zi * zi;
+          if (d < 1e-18) return [NaN, NaN];
+          return [0.5 * (zr + zr / d), 0.5 * (zi - zi / d)];
+        }
+        return [zr, zi];
+      }
+
+      function applyPipelineForward(compiled, zr, zi) {
+        let xr = zr;
+        let xi = zi;
+        for (let i = 0; i < compiled.length; i++) {
+          const out = applyStepForward(compiled[i], xr, xi);
+          xr = out[0];
+          xi = out[1];
+          if (!Number.isFinite(xr) || !Number.isFinite(xi)) return [NaN, NaN];
+        }
+        return [xr, xi];
+      }
+
+      /**
+       * Zero-allocation inverse iterator for a single compiled step.
+       * Calls cb(zr, zi) for each preimage; returns true immediately if cb returns true (early stop).
+       */
+      function forEachInverse(cs, wr, wi, cb) {
+        if (!cs.valid) return false;
+        if (cs.type === 'mobius') {
+          const nr = cs.dr * wr - cs.di * wi - cs.br;
+          const ni = cs.dr * wi + cs.di * wr - cs.bi;
+          const dr = -(cs.cr * wr - cs.ci * wi) + cs.ar;
+          const di = -(cs.cr * wi + cs.ci * wr) + cs.ai;
+          const den = dr * dr + di * di;
+          if (den < 1e-20) return false;
+          return cb((nr * dr + ni * di) / den, (ni * dr - nr * di) / den);
+        }
+        if (cs.type === 'translate') {
+          return cb(wr - cs.br, wi - cs.bi);
+        }
+        if (cs.type === 'rotscale') {
+          return cb(cs.ir * wr - cs.ii * wi, cs.ir * wi + cs.ii * wr);
+        }
+        if (cs.type === 'log') {
+          if (wi <= -Math.PI + 1e-9 || wi >= Math.PI - 1e-9) return false;
+          if (wr > 40 || wr < -40) return false;
+          const m = Math.exp(wr);
+          return cb(m * Math.cos(wi), m * Math.sin(wi));
+        }
+        if (cs.type === 'power') {
+          const r = Math.hypot(wr, wi);
+          if (r < 1e-14) {
+            if (cs.alpha > 0) return cb(0, 0);
+            return false;
+          }
+          const th = Math.atan2(wi, wr);
+          const zrMag = Math.pow(r, 1 / cs.alpha);
+          if (!Number.isFinite(zrMag) || zrMag > 1e10) return false;
+          if (cs.isInt) {
+            const n = Math.abs(cs.intVal);
+            for (let k = 0; k < n; k++) {
+              const a = (th + 2 * Math.PI * k) / cs.alpha;
+              if (cb(zrMag * Math.cos(a), zrMag * Math.sin(a))) return true;
+            }
+            return false;
+          }
+          const absA = Math.abs(cs.alpha);
+          const kMin = Math.ceil((-Math.PI * absA - th) / (2 * Math.PI));
+          const kMax = Math.floor((Math.PI * absA - th) / (2 * Math.PI));
+          for (let k = kMin; k <= kMax; k++) {
+            const zArg = (th + 2 * Math.PI * k) / cs.alpha;
+            if (zArg > -Math.PI + 1e-9 && zArg < Math.PI - 1e-9) {
+              if (cb(zrMag * Math.cos(zArg), zrMag * Math.sin(zArg))) return true;
+            }
+          }
+          return false;
+        }
+        if (cs.type === 'exp') {
+          const r = Math.hypot(wr, wi);
+          if (r < 1e-14 || r > 1e14) return false;
+          const lr = Math.log(r);
+          const th = Math.atan2(wi, wr);
+          for (let i = 0; i < EXP_BRANCHES.length; i++) {
+            const li = th + 2 * Math.PI * EXP_BRANCHES[i];
+            const zr = lr * cs.ikr - li * cs.iki;
+            const zi = lr * cs.iki + li * cs.ikr;
+            if (cb(zr, zi)) return true;
+          }
+          return false;
+        }
+        if (cs.type === 'joukowsky') {
+          // w^2 - 1
+          const sr = wr * wr - wi * wi - 1;
+          const si = 2 * wr * wi;
+          const mag = Math.hypot(sr, si);
+          const ang = Math.atan2(si, sr) * 0.5;
+          const sm = Math.sqrt(mag);
+          const qr = sm * Math.cos(ang);
+          const qi = sm * Math.sin(ang);
+          if (cb(wr + qr, wi + qi)) return true;
+          if (mag > 1e-14) {
+            if (cb(wr - qr, wi - qi)) return true;
+          }
+          return false;
+        }
+        return false;
+      }
+
+      /**
+       * Fast DFS counter: returns 0, 1, or 2 (meaning >= 2 distinct preimages in D₀).
+       * Stops immediately upon finding 2 distinct preimages so rendering stays snappy.
+       */
+      function countStartPreimages(puzzle, compiled, wr, wi) {
+        const len = compiled.length;
+        if (len === 0) {
+          return puzzle.inStart(wr, wi) ? 1 : 0;
+        }
+        let count = 0;
+        let firstX = 0;
+        let firstY = 0;
+
+        function dfs(idx, xr, xi) {
+          if (idx < 0) {
+            if (puzzle.inStart(xr, xi)) {
+              if (count === 0) {
+                firstX = xr;
+                firstY = xi;
+                count = 1;
+                return false;
+              }
+              const dx = xr - firstX;
+              const dy = xi - firstY;
+              if (dx * dx + dy * dy > 1e-8) {
+                count = 2;
+                return true; // Early stop!
+              }
+            }
+            return false;
+          }
+          return forEachInverse(compiled[idx], xr, xi, function (pr, pi) {
+            return dfs(idx - 1, pr, pi);
+          });
+        }
+
+        dfs(len - 1, wr, wi);
+        return count;
+      }
+
+      /**
+       * Collect up to maxHits distinct preimages in D₀ for hover beacon inspection.
+       */
+      function collectStartPreimages(puzzle, compiled, wr, wi, maxHits) {
+        const hits = [];
+        const len = compiled.length;
+        if (len === 0) {
+          if (puzzle.inStart(wr, wi)) hits.push([wr, wi]);
+          return hits;
+        }
+
+        function dfs(idx, xr, xi) {
+          if (idx < 0) {
+            if (puzzle.inStart(xr, xi)) {
+              for (let j = 0; j < hits.length; j++) {
+                const dx = xr - hits[j][0];
+                const dy = xi - hits[j][1];
+                if (dx * dx + dy * dy < 1e-8) return false;
+              }
+              hits.push([xr, xi]);
+              if (hits.length >= maxHits) return true;
+            }
+            return false;
+          }
+          return forEachInverse(compiled[idx], xr, xi, function (pr, pi) {
+            return dfs(idx - 1, pr, pi);
+          });
+        }
+
+        dfs(len - 1, wr, wi);
+        return hits;
+      }
+
+      /* =========================================================================
+       * 3. PARAMETRIC VECTOR GEOMETRY BUILDERS (FOR SHARP FULL-DPI BOUNDARIES)
+       * ========================================================================= */
+      // Nonlinear ray parameterization reaching out to ~1176 with dense clustering near tip
+      function rayDist(u) {
+        return 1.6 * u * u + 14 * Math.pow(u, 4) + 1160 * Math.pow(u, 8);
+      }
+
+      function makeRayCurve(ox, oy, dx, dy, isSlit) {
+        return {
+          tMin: 0, tMax: 1, isSlit: !!isSlit,
+          fn: function (t) {
+            const d = rayDist(t);
+            return [ox + dx * d, oy + dy * d];
+          }
+        };
+      }
+
+      function makeLineCurve(ox, oy, dx, dy) {
+        return {
+          tMin: -1, tMax: 1,
+          fn: function (t) {
+            const s = t < 0 ? -1 : 1;
+            const d = rayDist(Math.abs(t)) * s;
+            return [ox + dx * d, oy + dy * d];
+          }
+        };
+      }
+
+      function makeArcCurve(cx, cy, R, a0, a1) {
+        return {
+          tMin: 0, tMax: 1,
+          fn: function (t) {
+            const a = a0 + (a1 - a0) * t;
+            return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+          }
+        };
+      }
+
+      function makeSegCurve(x0, y0, x1, y1, isSlit) {
+        return {
+          tMin: 0, tMax: 1, isSlit: !!isSlit,
+          fn: function (t) {
+            return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+          }
+        };
+      }
+
+      /**
+       * Continuous tip-wrapping slit curve for C \ (-∞, tipX + i*tipY]
+       * Traces upper lip into the branch tip and wraps smoothly around to lower lip.
+       */
+      function vecSlitPlane(tipX, tipY) {
+        const eps = 1e-4;
+        return [{
+          tMin: -1, tMax: 1, isSlit: true,
+          fn: function (t) {
+            const d = rayDist(Math.abs(t));
+            const side = t >= 0 ? 1 : -1;
+            const yOff = side * eps * Math.min(1, Math.abs(t) * 8);
+            return [tipX - d, tipY + yOff];
+          }
+        }];
+      }
+
+      /**
+       * Slit half-plane H \ (0, i*h]: real axis + continuous wrap around vertical slit
+       */
+      function vecSlitHalf(h) {
+        const eps = 1e-4;
+        return [
+          makeRayCurve(0, 0, -1, 0, false),
+          makeRayCurve(0, 0, 1, 0, false),
+          {
+            tMin: -1, tMax: 1, isSlit: true,
+            fn: function (t) {
+              // t=-1 at (0-,0), t=0 at (0, h), t=+1 at (0+,0)
+              const u = Math.abs(t);
+              const y = h * (1 - u * u);
+              const xOff = (t >= 0 ? 1 : -1) * eps * Math.min(1, u * 6);
+              return [xOff, y];
+            }
+          }
+        ];
+      }
+
+      /* =========================================================================
+       * 4. TARGET DOMAIN TEMPLATES
+       * ========================================================================= */
+      const TARGETS = {
+        uhp: {
+          desc: 'ℍ = {w : Im(w) > 0}',
+          inTarget: function (x, y) { return y > 0; },
+          inTargetStrict: function (x, y) { return y > 0.045; },
+          viewport: { cx: 0, cy: 1.15, scale: 85 },
+          curves: [makeLineCurve(0, 0, 1, 0)]
+        },
+        disk: {
+          desc: '𝔻 = {w : |w| < 1}',
+          inTarget: function (x, y) { return x * x + y * y < 1; },
+          inTargetStrict: function (x, y) { return x * x + y * y < 0.91; },
+          viewport: { cx: 0, cy: 0, scale: 145 },
+          curves: [makeArcCurve(0, 0, 1, 0, Math.PI * 2)]
+        },
+        stripPi: {
+          desc: '{w : 0 < Im(w) < π}',
+          inTarget: function (x, y) { return y > 0 && y < Math.PI; },
+          inTargetStrict: function (x, y) { return y > 0.06 && y < Math.PI - 0.06; },
+          viewport: { cx: 0, cy: Math.PI * 0.5, scale: 72 },
+          curves: [makeLineCurve(0, 0, 1, 0), makeLineCurve(0, Math.PI, 1, 0)]
+        }
+      };
+
+      /* =========================================================================
+       * 5. DOMAIN FAMILY CONSTRUCTORS (SHARED BY DAILY GENERATOR & CLASSIC BACKLOG)
+       * ========================================================================= */
+      function normalizeAngle(a) {
+        let res = a % (2 * Math.PI);
+        if (res < 0) res += 2 * Math.PI;
+        return res;
+      }
+
+      function fmtPiFrac(num, den) {
+        if (num === 0) return '0';
+        const s = num < 0 ? '-' : '';
+        const an = Math.abs(num);
+        if (den === 1) return s + (an === 1 ? 'π' : an + 'π');
+        return s + (an === 1 ? 'π' : an + 'π') + '/' + den;
+      }
+
+      function exprPiFrac(num, den) {
+        if (num === 0) return '0';
+        const s = num < 0 ? '-' : '';
+        const an = Math.abs(num);
+        if (den === 1) return s + (an === 1 ? 'pi' : an + '*pi');
+        return s + (an === 1 ? 'pi' : an + '*pi') + '/' + den;
+      }
+
+      function buildWedgePuzzle(id, title, diff, n, rotNum, rotDen, targetKey) {
+        const a0 = (rotNum / rotDen) * Math.PI;
+        const span = Math.PI / n;
+        const a1 = a0 + span;
+        const tgt = TARGETS[targetKey];
+
+        const parSteps = [];
+        if (rotNum !== 0) {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: exprPiFrac(-rotNum, rotDen) });
+        }
+        parSteps.push({ type: 'power', alpha: String(n) });
+        if (targetKey === 'stripPi') {
+          parSteps.push({ type: 'log' });
+        } else if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        }
+
+        const startDesc = rotNum === 0
+          ? '{z : 0 < Arg(z) < ' + fmtPiFrac(1, n) + '}'
+          : '{z : ' + fmtPiFrac(rotNum, rotDen) + ' < Arg(z) < ' + fmtPiFrac(rotNum * n + rotDen, rotDen * n) + '}';
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc, targetDesc: tgt.desc,
+          hint: targetKey === 'stripPi'
+            ? 'Open the wedge to ℍ with a power map, then apply Log(z) to turn rays into a horizontal strip.'
+            : (rotNum !== 0
+              ? 'First rotate the wedge down onto the positive real axis, then widen its angle to π with z^' + n + '.'
+              : 'A power map z^' + n + ' multiplies arguments by ' + n + ', opening this wedge straight onto ℍ.'),
+          parSteps,
+          inStart: function (x, y) {
+            if (x * x + y * y < 1e-12) return false;
+            const d = normalizeAngle(Math.atan2(y, x) - a0);
+            return d > 0 && d < span;
+          },
+          startCurves: [
+            makeRayCurve(0, 0, Math.cos(a0), Math.sin(a0)),
+            makeRayCurve(0, 0, Math.cos(a1), Math.sin(a1))
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: Math.cos(a0 + span * 0.5) * 1.2, cy: Math.sin(a0 + span * 0.5) * 1.2, scale: 52 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildStripPuzzle(id, title, diff, y0, h, hLabel, hExpr, vertical, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [];
+        if (!vertical) {
+          if (y0 !== 0) {
+            const bStr = y0 > 0 ? (-y0) + '*i' : Math.abs(y0) + '*i';
+            parSteps.push({ type: 'translate', b: bStr });
+          }
+          const kExpr = hExpr === 'pi' ? '1' : 'pi/(' + hExpr + ')';
+          parSteps.push({ type: 'exp', k: kExpr });
+        } else {
+          if (y0 !== 0) {
+            parSteps.push({ type: 'translate', b: String(-y0) });
+          }
+          const kExpr = hExpr === 'pi' ? 'i' : 'i*pi/(' + hExpr + ')';
+          parSteps.push({ type: 'exp', k: kExpr });
+        }
+        if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        }
+
+        const startDesc = !vertical
+          ? '{z : ' + (y0 === 0 ? '0' : y0) + ' < Im(z) < ' + (y0 === 0 ? hLabel : (y0 + ' + ' + hLabel)) + '}'
+          : '{z : ' + (y0 === 0 ? '0' : y0) + ' < Re(z) < ' + (y0 === 0 ? hLabel : (y0 + ' + ' + hLabel)) + '}';
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc, targetDesc: tgt.desc,
+          hint: vertical
+            ? 'An imaginary exponential e^(ikz) turns vertical strips of width w into sectors; choose k = iπ/w.'
+            : 'Shift the bottom edge to the real axis if needed, then use e^((π/h)z) to fan the strip into ℍ.',
+          parSteps,
+          inStart: function (x, y) {
+            return vertical ? (x > y0 && x < y0 + h) : (y > y0 && y < y0 + h);
+          },
+          startCurves: vertical
+            ? [makeLineCurve(y0, 0, 0, 1), makeLineCurve(y0 + h, 0, 0, 1)]
+            : [makeLineCurve(0, y0, 1, 0), makeLineCurve(0, y0 + h, 1, 0)],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: vertical
+            ? { cx: y0 + h * 0.5, cy: 0, scale: 44 }
+            : { cx: 0, cy: y0 + h * 0.5, scale: 44 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildDiskPuzzle(id, title, diff, cx, cy, R, centerLabel, targetKey) {
+        const tgt = TARGETS[targetKey];
+        // Map |z - c| < R to UHP via w = i * (R + (z - c)) / (R - (z - c)) = (i*z + i*(R - c)) / (-z + (R + c))
+        const cExpr = cx === 0 && cy === 0 ? '0' : (cx === 0 ? cy + '*i' : (cy === 0 ? String(cx) : cx + (cy > 0 ? '+' : '') + cy + '*i'));
+        const bExpr = cx === 0 && cy === 0 ? (R === 1 ? 'i' : R + '*i') : 'i*(' + R + '-(' + cExpr + '))';
+        const dExpr = cx === 0 && cy === 0 ? String(R) : R + '+(' + cExpr + ')';
+        const parSteps = [{ type: 'mobius', a: 'i', b: bExpr, c: '-1', d: dExpr }];
+
+        const startDesc = (cx === 0 && cy === 0)
+          ? '{z : |z| < ' + R + '}'
+          : '{z : |z - (' + centerLabel + ')| < ' + R + '}';
+
+        return {
+          id, title, diff, par: 1,
+          startDesc, targetDesc: tgt.desc,
+          hint: 'A single Cayley-type Möbius transform maps any disk onto ℍ by sending one boundary point to ∞.',
+          parSteps,
+          inStart: function (x, y) {
+            const dx = x - cx;
+            const dy = y - cy;
+            return dx * dx + dy * dy < R * R;
+          },
+          startCurves: [makeArcCurve(cx, cy, R, 0, Math.PI * 2)],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx, cy, scale: 52 / Math.max(1, R * 0.75) },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildHalfDiskPuzzle(id, title, diff, orient, targetKey) {
+        // orient: 'upper' or 'right'
+        const tgt = TARGETS[targetKey];
+        const parSteps = [];
+        if (orient === 'upper') {
+          parSteps.push({ type: 'joukowsky' });
+          if (targetKey === 'uhp') {
+            parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
+          } else {
+            parSteps.push({ type: 'mobius', a: '1', b: 'i', c: '1', d: '-i' });
+          }
+        } else {
+          // Right half-disk: Möbius (i*z - 1)/(i - z) maps to Q1, then z^2 maps to UHP
+          parSteps.push({ type: 'mobius', a: 'i', b: '-1', c: '-1', d: 'i' });
+          parSteps.push({ type: 'power', alpha: '2' });
+          if (targetKey === 'disk') {
+            parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+          }
+        }
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: orient === 'upper'
+            ? '{z : |z| < 1, Im(z) > 0}'
+            : '{z : |z| < 1, Re(z) > 0}',
+          targetDesc: tgt.desc,
+          hint: orient === 'upper'
+            ? 'Joukowsky sends the upper half-disk straight onto the lower half-plane—or send corners ±1 to 0, ∞ with Möbius and square.'
+            : 'Send the two corners −i and i to 0 and ∞ with a Möbius map to obtain a quadrant, then square.',
+          parSteps,
+          inStart: function (x, y) {
+            if (x * x + y * y >= 1) return false;
+            return orient === 'upper' ? y > 0 : x > 0;
+          },
+          startCurves: orient === 'upper'
+            ? [makeArcCurve(0, 0, 1, 0, Math.PI), makeSegCurve(-1, 0, 1, 0)]
+            : [makeArcCurve(0, 0, 1, -Math.PI * 0.5, Math.PI * 0.5), makeSegCurve(0, -1, 0, 1)],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: orient === 'upper' ? { cx: 0, cy: 0.4, scale: 76 } : { cx: 0.4, cy: 0, scale: 76 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildSectorDiskPuzzle(id, title, diff, angNum, angDen, targetKey) {
+        const theta = (angNum / angDen) * Math.PI;
+        const tgt = TARGETS[targetKey];
+        const powExpr = angNum === 1 ? String(angDen) : angDen + '/' + angNum;
+        const parSteps = [
+          { type: 'power', alpha: powExpr },
+          { type: 'joukowsky' }
+        ];
+        if (targetKey === 'uhp') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
+        } else {
+          parSteps.push({ type: 'mobius', a: '1', b: 'i', c: '1', d: '-i' });
+        }
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: '{z : |z| < 1, 0 < Arg(z) < ' + fmtPiFrac(angNum, angDen) + '}',
+          targetDesc: tgt.desc,
+          hint: 'Raise z to ' + powExpr + ' to open the sector into the upper half-disk, then unfold the half-disk with Joukowsky (or Möbius + z²).',
+          parSteps,
+          inStart: function (x, y) {
+            const r2 = x * x + y * y;
+            if (r2 >= 1 || r2 < 1e-12) return false;
+            const a = Math.atan2(y, x);
+            return a > 0 && a < theta;
+          },
+          startCurves: [
+            makeArcCurve(0, 0, 1, 0, theta),
+            makeSegCurve(0, 0, 1, 0),
+            makeSegCurve(0, 0, Math.cos(theta), Math.sin(theta))
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: Math.cos(theta * 0.5) * 0.38, cy: Math.sin(theta * 0.5) * 0.38, scale: 76 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildSlitPlanePuzzle(id, title, diff, tipX, tipY, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [];
+        if (tipX !== 0 || tipY !== 0) {
+          const sx = -tipX;
+          const sy = -tipY;
+          const bStr = sy === 0 ? String(sx) : (sx === 0 ? sy + '*i' : sx + (sy > 0 ? '+' : '') + sy + '*i');
+          parSteps.push({ type: 'translate', b: bStr });
+        }
+        parSteps.push({ type: 'power', alpha: '1/2' });
+        if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' });
+        } else {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+        }
+
+        const tipLabel = tipY === 0 ? String(tipX) : (tipX === 0 ? (tipY === 1 ? 'i' : tipY + 'i') : tipX + (tipY > 0 ? '+' : '') + tipY + 'i');
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: tipX === 0 && tipY === 0
+            ? 'ℂ \\ (-∞, 0]'
+            : 'ℂ \\ {t + ' + (tipY === 0 ? '0' : tipY + 'i') + ' : t ≤ ' + tipX + '}',
+          targetDesc: tgt.desc,
+          hint: (tipX !== 0 || tipY !== 0 ? 'Shift the branch tip ' + tipLabel + ' to the origin, then ' : '') +
+            'apply z^(1/2) to unfold the slit plane into the right half-plane.',
+          parSteps,
+          inStart: function (x, y) {
+            return !(x <= tipX + 1e-6 && Math.abs(y - tipY) < 1e-6);
+          },
+          startCurves: vecSlitPlane(tipX, tipY),
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: tipX, cy: tipY, scale: 42 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildAirfoilPuzzle(id, title, diff, cx, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [];
+        if (cx !== 0) {
+          parSteps.push({ type: 'translate', b: String(-cx) });
+        }
+        parSteps.push({ type: 'joukowsky' });
+        if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        }
+
+        const startDesc = cx === 0
+          ? '{z : |z| > 1, Im(z) > 0}'
+          : '{z : |z ' + (cx > 0 ? '- ' + cx : '+ ' + Math.abs(cx)) + '| > 1, Im(z) > 0}';
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc, targetDesc: tgt.desc,
+          hint: (cx !== 0 ? 'Center the semicircular bump at the origin, then ' : '') +
+            'apply the Joukowsky map ½(z + 1/z) to flatten the bump right onto the real axis.',
+          parSteps,
+          inStart: function (x, y) {
+            const dx = x - cx;
+            return y > 0 && (dx * dx + y * y > 1);
+          },
+          startCurves: [
+            makeRayCurve(cx - 1, 0, -1, 0),
+            makeArcCurve(cx, 0, 1, Math.PI, 0),
+            makeRayCurve(cx + 1, 0, 1, 0)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx, cy: 1.15, scale: 46 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildHalfStripPuzzle(id, title, diff, h, hLabel, hExpr, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const kExpr = hExpr === 'pi' ? '1' : 'pi/(' + hExpr + ')';
+        const parSteps = [
+          { type: 'exp', k: kExpr },
+          { type: 'joukowsky' }
+        ];
+        if (targetKey === 'uhp') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
+        } else {
+          parSteps.push({ type: 'mobius', a: '1', b: 'i', c: '1', d: '-i' });
+        }
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: '{z : Re(z) < 0, 0 < Im(z) < ' + hLabel + '}',
+          targetDesc: tgt.desc,
+          hint: 'Map the half-strip to the upper half-disk with e^((π/h)z)—avoid z⁴, which leaves a missing radial slit—then unfold with Joukowsky.',
+          parSteps,
+          inStart: function (x, y) {
+            return x < 0 && y > 0 && y < h;
+          },
+          startCurves: [
+            makeRayCurve(0, 0, -1, 0),
+            makeSegCurve(0, 0, 0, h),
+            makeRayCurve(0, h, -1, 0)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: -1.4, cy: h * 0.5, scale: 36 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildOrthogonalLunePuzzle(id, title, diff, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [
+          { type: 'mobius', a: '1+i', b: '0', c: '-1', d: '1+i' },
+          { type: 'power', alpha: '2' }
+        ];
+        if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        }
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: '{z : |z - i| < 1 and |z - 1| < 1}',
+          targetDesc: tgt.desc,
+          hint: 'The circles meet orthogonally at 0 and 1+i; send 0 → 0 and 1+i → ∞ with a Möbius map to get a 90° quadrant, then square.',
+          parSteps,
+          inStart: function (x, y) {
+            return (x * x + (y - 1) * (y - 1) < 1) && ((x - 1) * (x - 1) + y * y < 1);
+          },
+          startCurves: [
+            makeArcCurve(1, 0, 1, Math.PI * 0.5, Math.PI),
+            makeArcCurve(0, 1, 1, -Math.PI * 0.5, 0)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: 0.5, cy: 0.5, scale: 95 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildSymmetricLensPuzzle(id, title, diff, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const R = Math.SQRT2;
+        const parSteps = [
+          { type: 'mobius', a: '1+i', b: '1+i', c: '-1', d: '1' },
+          { type: 'power', alpha: '2' }
+        ];
+        if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        }
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: '{z : |z - i| < √2 and |z + i| < √2}',
+          targetDesc: tgt.desc,
+          hint: 'The two circles intersect orthogonally at −1 and 1; map −1 → 0 and 1 → ∞ via Möbius (with a π/4 rotation) to get Q1, then square.',
+          parSteps,
+          inStart: function (x, y) {
+            return (x * x + (y - 1) * (y - 1) < 2) && (x * x + (y + 1) * (y + 1) < 2);
+          },
+          startCurves: [
+            makeArcCurve(0, -1, R, Math.PI * 0.25, Math.PI * 0.75),
+            makeArcCurve(0, 1, R, -Math.PI * 0.75, -Math.PI * 0.25)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: 0, cy: 0, scale: 76 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildTangentCrescentPuzzle(id, title, diff, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [
+          { type: 'mobius', a: '-1', b: '2', c: '2', d: '0' },
+          { type: 'exp', k: '2*pi*i' }
+        ];
+        if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        }
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: '{z : |z - 1| < 1 and |z - 1/2| > 1/2}',
+          targetDesc: tgt.desc,
+          hint: 'Both circles are tangent at 0; send 0 → ∞ with 1/z (minus 1/2) to turn the crescent into the vertical strip 0 < Re(w) < 1/2, then apply e^(2πiw).',
+          parSteps,
+          inStart: function (x, y) {
+            return ((x - 1) * (x - 1) + y * y < 1) && ((x - 0.5) * (x - 0.5) + y * y > 0.25);
+          },
+          startCurves: [
+            makeArcCurve(1, 0, 1, 0, Math.PI * 2),
+            makeArcCurve(0.5, 0, 0.5, 0, Math.PI * 2)
+          ],
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: 1.0, cy: 0, scale: 68 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildSlitHalfPlanePuzzle(id, title, diff, h, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [
+          { type: 'power', alpha: '2' },
+          { type: 'mobius', a: '-1', b: String(-(h * h)), c: '0', d: '1' },
+          { type: 'power', alpha: '1/2' }
+        ];
+        if (targetKey === 'uhp') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+        } else {
+          parSteps.push({ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' });
+        }
+
+        return {
+          id, title, diff, par: parSteps.length,
+          startDesc: 'ℍ \\ (0, ' + (h === 1 ? 'i' : h + 'i') + ']',
+          targetDesc: tgt.desc,
+          hint: 'Square to merge the slit into [-' + (h * h) + ', ∞), negate and shift by -' + (h * h) + ' so the slit matches (-∞, 0], then apply z^(1/2).',
+          parSteps,
+          inStart: function (x, y) {
+            if (y <= 0) return false;
+            return !(Math.abs(x) < 1e-6 && y <= h + 1e-6);
+          },
+          startCurves: vecSlitHalf(h),
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          startViewport: { cx: 0, cy: h * 0.9, scale: 48 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      /* =========================================================================
+       * 6. PROCEDURAL DAILY TRIAD GENERATOR & 12-PUZZLE CLASSIC BACKLOG
+       * ========================================================================= */
+      const EPOCH_UTC_MS = Date.UTC(2026, 10, 15); // Nov 15, 2026 -> Edition #1
+
+      function getTodayIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function shiftIsoDate(iso, deltaDays) {
+        const parts = iso.split('-').map(Number);
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + deltaDays));
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function getEditionNumber(iso) {
+        const parts = iso.split('-').map(Number);
+        const ms = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+        return Math.max(1, Math.floor((ms - EPOCH_UTC_MS) / 86400000) + 1);
+      }
+
+      function hashStr(s) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return h >>> 0;
+      }
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function pick(rng, arr) {
+        return arr[Math.floor(rng() * arr.length)];
+      }
+
+      function getDailyTriad(iso) {
+        const rng = mulberry32(hashStr('CONFORMAL_ATLAS_V1_' + iso));
+
+        // EASY POOL (Par 1-2)
+        const easyFactories = [
+          function () {
+            const n = pick(rng, [2, 3, 4]);
+            const rots = [[0, 1], [1, 4], [1, 6], [1, 2]];
+            const rot = pick(rng, rots);
+            const names = { 2: 'Quarter Plane', 3: '60° Wedge', 4: '45° Wedge' };
+            return buildWedgePuzzle('d_' + iso + '_e', (rot[0] ? 'Tilted ' : '') + names[n], 'easy', n, rot[0], rot[1], 'uhp');
+          },
+          function () {
+            const hSpec = pick(rng, [
+              { h: Math.PI, lbl: 'π', ex: 'pi' },
+              { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
+              { h: 2, lbl: '2', ex: '2' },
+              { h: 1, lbl: '1', ex: '1' }
+            ]);
+            const y0 = pick(rng, [0, -1, 1]);
+            const vert = rng() < 0.35;
+            return buildStripPuzzle('d_' + iso + '_e', (vert ? 'Vertical' : 'Horizontal') + ' Strip', 'easy', y0, hSpec.h, hSpec.lbl, hSpec.ex, vert, 'uhp');
+          },
+          function () {
+            const c = pick(rng, [
+              { x: 0, y: 0, lbl: '0', name: 'Unit Disk' },
+              { x: 1, y: 0, lbl: '1', name: 'Shifted Disk' },
+              { x: 0, y: 1, lbl: 'i', name: 'Upper Disk' },
+              { x: 1, y: 1, lbl: '1+i', name: 'Offset Disk' }
+            ]);
+            const R = c.x === 0 && c.y === 0 ? pick(rng, [1, 2]) : 1;
+            return buildDiskPuzzle('d_' + iso + '_e', c.name + (R > 1 ? ' (R=2)' : ''), 'easy', c.x, c.y, R, c.lbl, 'uhp');
+          },
+          function () {
+            const cx = pick(rng, [0, 1, -1]);
+            return buildAirfoilPuzzle('d_' + iso + '_e', cx === 0 ? 'Airfoil Bump' : 'Shifted Bump', 'easy', cx, 'uhp');
+          }
+        ];
+
+        // MEDIUM POOL (Par 2-3)
+        const medFactories = [
+          function () {
+            const orient = pick(rng, ['upper', 'right']);
+            const tgt = pick(rng, ['uhp', 'disk']);
+            return buildHalfDiskPuzzle('d_' + iso + '_m', orient === 'upper' ? 'Upper Half-Disk' : 'Right Half-Disk', 'medium', orient, tgt);
+          },
+          function () {
+            const sec = pick(rng, [
+              { n: 2, d: 3, name: '120° Disk Sector' },
+              { n: 1, d: 2, name: 'Quarter Disk' },
+              { n: 1, d: 3, name: '60° Disk Sector' }
+            ]);
+            return buildSectorDiskPuzzle('d_' + iso + '_m', sec.name, 'medium', sec.n, sec.d, 'uhp');
+          },
+          function () {
+            const tip = pick(rng, [[0, 0], [1, 0], [-1, 0], [0, 1]]);
+            const tgt = pick(rng, ['disk', 'uhp']);
+            return buildSlitPlanePuzzle('d_' + iso + '_m', (tip[0] || tip[1] ? 'Offset ' : '') + 'Slit Plane', 'medium', tip[0], tip[1], tgt);
+          },
+          function () {
+            const n = pick(rng, [2, 3, 4]);
+            return buildWedgePuzzle('d_' + iso + '_m', (180 / n) + '° Wedge to Strip', 'medium', n, 0, 1, 'stripPi');
+          },
+          function () {
+            const cx = pick(rng, [0, 1, -1]);
+            return buildAirfoilPuzzle('d_' + iso + '_m', 'Airfoil to Disk', 'medium', cx, 'disk');
+          }
+        ];
+
+        // HARD POOL (Par 2-4)
+        const hardFactories = [
+          function () {
+            const tgt = pick(rng, ['uhp', 'disk']);
+            return buildOrthogonalLunePuzzle('d_' + iso + '_h', 'Orthogonal Lune', 'hard', tgt);
+          },
+          function () {
+            const tgt = pick(rng, ['uhp', 'disk']);
+            return buildSymmetricLensPuzzle('d_' + iso + '_h', 'Symmetric Lens', 'hard', tgt);
+          },
+          function () {
+            const hSpec = pick(rng, [
+              { h: Math.PI, lbl: 'π', ex: 'pi' },
+              { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
+              { h: 2, lbl: '2', ex: '2' }
+            ]);
+            return buildHalfStripPuzzle('d_' + iso + '_h', 'Left Half-Strip', 'hard', hSpec.h, hSpec.lbl, hSpec.ex, 'disk');
+          },
+          function () {
+            const tgt = pick(rng, ['uhp', 'disk']);
+            return buildTangentCrescentPuzzle('d_' + iso + '_h', 'Tangent Crescent', 'hard', tgt);
+          },
+          function () {
+            const h = pick(rng, [1, 2]);
+            return buildSlitHalfPlanePuzzle('d_' + iso + '_h', 'Slit Half-Plane', 'hard', h, 'uhp');
+          },
+          function () {
+            return buildSectorDiskPuzzle('d_' + iso + '_h', '120° Sector to Disk', 'hard', 2, 3, 'disk');
+          }
+        ];
+
+        return {
+          easy: pick(rng, easyFactories)(),
+          medium: pick(rng, medFactories)(),
+          hard: pick(rng, hardFactories)()
+        };
+      }
+
+      const CLASSIC_BACKLOG = [
+        buildWedgePuzzle('c_1', 'First Quadrant', 'classic', 2, 0, 1, 'uhp'),
+        buildDiskPuzzle('c_2', 'Unit Disk to ℍ', 'classic', 0, 0, 1, '0', 'uhp'),
+        buildStripPuzzle('c_3', 'Horizontal Strip', 'classic', 0, Math.PI, 'π', 'pi', false, 'uhp'),
+        buildHalfDiskPuzzle('c_4', 'Upper Half-Disk', 'classic', 'upper', 'uhp'),
+        buildSectorDiskPuzzle('c_5', '120° Disk Sector', 'classic', 2, 3, 'uhp'),
+        buildSlitPlanePuzzle('c_6', 'Slit Plane to Disk', 'classic', 0, 0, 'disk'),
+        buildWedgePuzzle('c_7', '60° Wedge to Strip', 'classic', 3, 0, 1, 'stripPi'),
+        buildOrthogonalLunePuzzle('c_8', 'Orthogonal Lune', 'classic', 'uhp'),
+        buildAirfoilPuzzle('c_9', 'Airfoil Bump', 'classic', 0, 'uhp'),
+        buildHalfStripPuzzle('c_10', 'Left Half-Strip to 𝔻', 'classic', Math.PI, 'π', 'pi', 'disk'),
+        buildTangentCrescentPuzzle('c_11', 'Tangent Crescent', 'classic', 'uhp'),
+        buildSlitHalfPlanePuzzle('c_12', 'Slit Half-Plane', 'classic', 1, 'uhp')
+      ];
+
+      /* =========================================================================
+       * 7. STORAGE & STATE MANAGEMENT
+       * ========================================================================= */
+      const STORAGE_KEY = 'conformal_atlas_v1';
+
+      function loadStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) { /* ignore */ }
+        return { daily: {}, classic: {} };
+      }
+
+      function saveStorage(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) { /* ignore */ }
+      }
+
+      const store = loadStorage();
+
+      const state = {
+        todayIso: getTodayIso(),
+        mode: 'daily', // 'daily' | 'classic'
+        activeIso: getTodayIso(),
+        activeDiff: 'easy', // 'easy' | 'medium' | 'hard'
+        activeClassicIdx: 0,
+        triad: null,
+        puzzle: null,
+        steps: [],
+        inspectStage: null, // null = final, or 0..steps.length-1
+        viewport: { cx: 0, cy: 1.15, scale: 85 },
+        showTarget: true,
+        dragging: false,
+        dragStart: null,
+        hoverWorld: null,
+        lastVerify: null,
+        archiveTab: 'daily'
+      };
+
+      function getDailyRecord(iso, diff) {
+        if (!store.daily[iso]) store.daily[iso] = {};
+        return store.daily[iso][diff] || null;
+      }
+
+      function setDailyRecord(iso, diff, rec) {
+        if (!store.daily[iso]) store.daily[iso] = {};
+        store.daily[iso][diff] = rec;
+        saveStorage(store);
+      }
+
+      function getClassicRecord(id) {
+        return store.classic[id] || null;
+      }
+
+      function setClassicRecord(id, rec) {
+        store.classic[id] = rec;
+        saveStorage(store);
+      }
+
+      function computeStreak() {
+        let streak = 0;
+        let checkIso = state.todayIso;
+        for (let i = 0; i < 365; i++) {
+          const day = store.daily[checkIso];
+          const done = day && (day.easy || day.medium || day.hard) &&
+            ['easy', 'medium', 'hard'].some(function (k) { return day[k] && day[k].status === 'solved'; });
+          if (done) {
+            streak++;
+            checkIso = shiftIsoDate(checkIso, -1);
+          } else {
+            if (i === 0) {
+              // Today might still be in progress; check yesterday
+              checkIso = shiftIsoDate(checkIso, -1);
+              continue;
+            }
+            break;
+          }
+        }
+        return streak;
+      }
+
+      /* =========================================================================
+       * 8. AUTOMATIC VERIFICATION (HOLOMORPHIC, INJECTIVE, SURJECTIVE/ONTO, IoU)
+       * ========================================================================= */
+      function verifySolution(puzzle, steps) {
+        const compiled = compilePipeline(steps);
+        const allValid = compiled.every(function (c) { return c.valid; });
+        if (!allValid) {
+          return {
+            holomorphicOk: false, injectiveOk: false, surjectiveOk: false,
+            iou: 0, solved: false, omittedCurves: [],
+            note: 'Fix invalid map parameters.'
+          };
+        }
+
+        // 1. Multi-scale IoU & Injectivity on target viewport + wide scale
+        let inter = 0;
+        let union = 0;
+        let overlapCount = 0;
+        let imageCount = 0;
+
+        const tvp = puzzle.targetViewport;
+        const scales = [
+          { cx: tvp.cx, cy: tvp.cy, halfW: 3.2, halfH: 2.6, n: 26 },
+          { cx: tvp.cx, cy: tvp.cy, halfW: 7.5, halfH: 6.0, n: 18 }
+        ];
+
+        for (let s = 0; s < scales.length; s++) {
+          const sc = scales[s];
+          for (let gy = 0; gy < sc.n; gy++) {
+            const wy = sc.cy - sc.halfH + ((gy + 0.5) / sc.n) * (2 * sc.halfH);
+            for (let gx = 0; gx < sc.n; gx++) {
+              const wx = sc.cx - sc.halfW + ((gx + 0.5) / sc.n) * (2 * sc.halfW);
+              const inT = puzzle.inTarget(wx, wy);
+              const pre = countStartPreimages(puzzle, compiled, wx, wy);
+              const inImg = pre >= 1;
+              if (inImg) imageCount++;
+              if (pre >= 2) overlapCount++;
+              if (inT && inImg) inter++;
+              if (inT || inImg) union++;
+            }
+          }
+        }
+
+        const iou = union > 0 ? inter / union : 0;
+        const injectiveOk = imageCount > 0 && (overlapCount / imageCount) < 0.015;
+
+        // 2. Holomorphicity check: verify no interior point of D₀ hits a pole or branch cut
+        let holomorphicOk = true;
+        let holoReason = '';
+        const svp = puzzle.startViewport;
+        const spanX = 2.8 / (svp.scale / 50);
+        const spanY = 2.4 / (svp.scale / 50);
+        let interiorTested = 0;
+        let badHolo = 0;
+
+        for (let gy = 0; gy < 18 && holomorphicOk; gy++) {
+          const zy = svp.cy - spanY + ((gy + 0.5) / 18) * (2 * spanY);
+          for (let gx = 0; gx < 18 && holomorphicOk; gx++) {
+            const zx = svp.cx - spanX + ((gx + 0.5) / 18) * (2 * spanX);
+            if (!puzzle.inStart(zx, zy)) continue;
+            interiorTested++;
+            let xr = zx;
+            let xi = zy;
+            for (let k = 0; k < compiled.length; k++) {
+              const cs = compiled[k];
+              // Check branch cut crossing for non-integer power or Log
+              if ((cs.type === 'log' || (cs.type === 'power' && !cs.isInt))) {
+                if (xr <= 0 && Math.abs(xi) < 0.06) {
+                  badHolo++;
+                  holoReason = 'Branch cut (-∞, 0] slices through interior.';
+                }
+              }
+              if (cs.type === 'joukowsky' && Math.hypot(xr, xi) < 0.05) {
+                badHolo++;
+                holoReason = 'Pole at z = 0 lies inside domain.';
+              }
+              const next = applyStepForward(cs, xr, xi);
+              xr = next[0];
+              xi = next[1];
+              if (!Number.isFinite(xr) || !Number.isFinite(xi)) {
+                badHolo++;
+                holoReason = 'Singularity lies inside domain.';
+                break;
+              }
+            }
+          }
+        }
+        if (interiorTested > 0 && badHolo / interiorTested > 0.025) {
+          holomorphicOk = false;
+        }
+
+        // Also check branch-cut continuity across neighboring interior pairs in D₀
+        if (holomorphicOk && compiled.some(function (c) { return c.type === 'log' || (c.type === 'power' && !c.isInt); })) {
+          const stepH = (2 * spanY) / 18;
+          for (let gx = 0; gx < 16 && holomorphicOk; gx++) {
+            const zx = svp.cx - spanX + ((gx + 0.5) / 16) * (2 * spanX);
+            for (let gy = 0; gy < 15 && holomorphicOk; gy++) {
+              const zy1 = svp.cy - spanY + ((gy + 0.5) / 16) * (2 * spanY);
+              const zy2 = zy1 + stepH;
+              if (!puzzle.inStart(zx, zy1) || !puzzle.inStart(zx, zy2)) continue;
+              let a1 = [zx, zy1];
+              let a2 = [zx, zy2];
+              for (let k = 0; k < compiled.length; k++) {
+                const cs = compiled[k];
+                if (cs.type === 'log' || (cs.type === 'power' && !cs.isInt)) {
+                  // Segment crosses negative real axis if Im changes sign and interpolated Re <= 0
+                  if ((a1[1] > 0 && a2[1] < 0) || (a1[1] < 0 && a2[1] > 0)) {
+                    const frac = Math.abs(a1[1]) / (Math.abs(a1[1]) + Math.abs(a2[1]));
+                    const crossX = a1[0] + frac * (a2[0] - a1[0]);
+                    if (crossX < -1e-4) {
+                      holomorphicOk = false;
+                      holoReason = 'Branch cut (-∞, 0] splits the domain.';
+                      break;
+                    }
+                  }
+                }
+                a1 = applyStepForward(cs, a1[0], a1[1]);
+                a2 = applyStepForward(cs, a2[0], a2[1]);
+                if (!Number.isFinite(a1[0]) || !Number.isFinite(a2[0])) break;
+              }
+            }
+          }
+        }
+
+        // 3. Surjectivity / Boundary-in-Interior (Missing Slit) Check
+        const omittedCurves = [];
+        let omittedSamples = 0;
+        const curves = puzzle.startCurves || [];
+        for (let ci = 0; ci < curves.length; ci++) {
+          const curve = curves[ci];
+          const samples = 48;
+          let run = [];
+          for (let i = 1; i < samples; i++) {
+            const t = curve.tMin + (curve.tMax - curve.tMin) * (i / samples);
+            const pt = curve.fn(t);
+            const mapped = applyPipelineForward(compiled, pt[0], pt[1]);
+            const insideStrict = Number.isFinite(mapped[0]) && Number.isFinite(mapped[1]) &&
+              Math.hypot(mapped[0], mapped[1]) < 40 &&
+              puzzle.inTargetStrict(mapped[0], mapped[1]);
+            if (insideStrict) {
+              run.push(mapped);
+              omittedSamples++;
+            } else {
+              if (run.length >= 2) omittedCurves.push(run);
+              run = [];
+            }
+          }
+          if (run.length >= 2) omittedCurves.push(run);
+        }
+
+        const surjectiveOk = omittedSamples < 3;
+
+        let note = '';
+        if (!holomorphicOk) note = holoReason || 'Map is not holomorphic on D₀.';
+        else if (!injectiveOk) note = 'Domain folds over itself (ochre stripes) — not 1-to-1.';
+        else if (!surjectiveOk && iou >= 0.72) note = 'Boundary maps inside target (crimson slit) — not onto!';
+
+        const solved = steps.length > 0 && holomorphicOk && injectiveOk && surjectiveOk && iou >= 0.93;
+        return { holomorphicOk, injectiveOk, surjectiveOk, iou, solved, omittedCurves, note };
+      }
+
+      /* =========================================================================
+       * 9. HIGH-DPI ADAPTIVE VECTOR & CACHED LAYER RENDERER
+       * ========================================================================= */
+      const mainCanvas = document.getElementById('mainCanvas');
+      const mainCtx = mainCanvas.getContext('2d');
+      const insetCanvas = document.getElementById('insetCanvas');
+      const insetCtx = insetCanvas.getContext('2d');
+
+      // Offscreen caches so mouse hover traces at 60fps without re-rasterizing
+      const mainLayerCanvas = document.createElement('canvas');
+      const mainLayerCtx = mainLayerCanvas.getContext('2d');
+      const insetLayerCanvas = document.createElement('canvas');
+      const insetLayerCtx = insetLayerCanvas.getContext('2d');
+      const offCanvas = document.createElement('canvas');
+      const offCtx = offCanvas.getContext('2d');
+
+      let mainRasterDirty = true;
+      let insetRasterDirty = true;
+      let rafPending = false;
+
+      function getRenderedSteps() {
+        if (state.inspectStage === null) return state.steps;
+        return state.steps.slice(0, state.inspectStage + 1);
+      }
+
+      function makeTransform(vp, cssW, cssH) {
+        const halfW = cssW * 0.5;
+        const halfH = cssH * 0.5;
+        return {
+          toScreenX: function (x) { return halfW + (x - vp.cx) * vp.scale; },
+          toScreenY: function (y) { return halfH - (y - vp.cy) * vp.scale; },
+          toWorldX: function (sx) { return vp.cx + (sx - halfW) / vp.scale; },
+          toWorldY: function (sy) { return vp.cy - (sy - halfH) / vp.scale; }
+        };
+      }
+
+      function drawArchivalGrid(ctx, tf, vp, cssW, cssH, compact) {
+        ctx.fillStyle = '#F5F1E8';
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        const targetPx = compact ? 38 : 64;
+        const rawStep = targetPx / vp.scale;
+        const pow10 = Math.pow(10, Math.floor(Math.log10(rawStep)));
+        const norm = rawStep / pow10;
+        const step = norm < 1.5 ? pow10 : (norm < 3.5 ? 2 * pow10 : (norm < 7.5 ? 5 * pow10 : 10 * pow10));
+
+        const xMin = tf.toWorldX(0);
+        const xMax = tf.toWorldX(cssW);
+        const yMin = tf.toWorldY(cssH);
+        const yMax = tf.toWorldY(0);
+
+        ctx.strokeStyle = '#E4DDD0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const gx0 = Math.floor(xMin / step) * step;
+        for (let x = gx0; x <= xMax + step; x += step) {
+          const sx = Math.round(tf.toScreenX(x)) + 0.5;
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, cssH);
+        }
+        const gy0 = Math.floor(yMin / step) * step;
+        for (let y = gy0; y <= yMax + step; y += step) {
+          const sy = Math.round(tf.toScreenY(y)) + 0.5;
+          ctx.moveTo(0, sy);
+          ctx.lineTo(cssW, sy);
+        }
+        ctx.stroke();
+
+        // Subtle unit circle reference guide
+        const ucx = tf.toScreenX(0);
+        const ucy = tf.toScreenY(0);
+        const ur = vp.scale;
+        if (ur > 16 && ur < 2400) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(43, 52, 59, 0.14)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(ucx, ucy, ur, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Principal ink axes
+        ctx.strokeStyle = 'rgba(43, 52, 59, 0.48)';
+        ctx.lineWidth = compact ? 1.2 : 1.5;
+        ctx.beginPath();
+        if (ucy >= -2 && ucy <= cssH + 2) {
+          ctx.moveTo(0, Math.round(ucy) + 0.5);
+          ctx.lineTo(cssW, Math.round(ucy) + 0.5);
+        }
+        if (ucx >= -2 && ucx <= cssW + 2) {
+          ctx.moveTo(Math.round(ucx) + 0.5, 0);
+          ctx.lineTo(Math.round(ucx) + 0.5, cssH);
+        }
+        ctx.stroke();
+
+        // Crisp pixel-sans axis tick labels
+        if (!compact) {
+          ctx.fillStyle = '#626C73';
+          ctx.font = '500 11px "Pixelify Sans", sans-serif';
+          const axisY = Math.max(14, Math.min(cssH - 18, ucy + 14));
+          ctx.textAlign = 'center';
+          for (let x = gx0; x <= xMax + step; x += step) {
+            if (Math.abs(x) < step * 0.2) continue;
+            const sx = tf.toScreenX(x);
+            if (sx < 16 || sx > cssW - 16) continue;
+            ctx.fillText(Math.abs(x) < 1e-6 ? '0' : Number(x.toPrecision(3)).toString(), sx, axisY);
+          }
+          const axisX = Math.max(24, Math.min(cssW - 24, ucx - 8));
+          ctx.textAlign = 'right';
+          for (let y = gy0; y <= yMax + step; y += step) {
+            if (Math.abs(y) < step * 0.2) continue;
+            const sy = tf.toScreenY(y);
+            if (sy < 16 || sy > cssH - 16) continue;
+            const val = Number(y.toPrecision(3));
+            ctx.fillText(val === 1 ? 'i' : (val === -1 ? '-i' : val + 'i'), axisX, sy + 4);
+          }
+        }
+      }
+
+      function renderDomainRaster(ctx, vp, cssW, cssH, puzzle, activeSteps, showTarget, qualityDiv) {
+        if (cssW < 1 || cssH < 1) return;
+        const bufW = Math.max(60, Math.floor(cssW / qualityDiv));
+        const bufH = Math.max(60, Math.floor(cssH / qualityDiv));
+        if (bufW < 1 || bufH < 1) return;
+
+        if (offCanvas.width !== bufW || offCanvas.height !== bufH) {
+          offCanvas.width = bufW;
+          offCanvas.height = bufH;
+        }
+
+        const compiled = compilePipeline(activeSteps);
+        const validPipe = compiled.every(function (c) { return c.valid; });
+        const img = offCtx.createImageData(bufW, bufH);
+        const data = img.data;
+
+        const halfW = cssW * 0.5;
+        const halfH = cssH * 0.5;
+        const sxStep = cssW / bufW;
+        const syStep = cssH / bufH;
+
+        for (let py = 0; py < bufH; py++) {
+          const wy = vp.cy - ((py + 0.5) * syStep - halfH) / vp.scale;
+          for (let px = 0; px < bufW; px++) {
+            const wx = vp.cx + ((px + 0.5) * sxStep - halfW) / vp.scale;
+            const inT = showTarget && puzzle.inTarget(wx, wy);
+            const pre = validPipe ? countStartPreimages(puzzle, compiled, wx, wy) : 0;
+
+            let r = 0, g = 0, b = 0, a = 0;
+
+            if (pre === 1) {
+              // Atlas Teal Wash
+              r = 22; g = 114; b = 135; a = inT ? 92 : 76;
+            } else if (pre >= 2) {
+              // Warm Ochre Crosshatch for non-injective overlaps
+              const stripe = ((px + py) % 7 < 3);
+              if (stripe) {
+                r = 201; g = 138; b = 44; a = 158;
+              } else {
+                r = 184; g = 78; b = 52; a = 84;
+              }
+            } else if (inT) {
+              // Soft Terracotta tint for target domain
+              r = 200; g = 90; b = 58; a = 32;
+            }
+
+            const off = (py * bufW + px) * 4;
+            data[off] = r;
+            data[off + 1] = g;
+            data[off + 2] = b;
+            data[off + 3] = a;
+          }
+        }
+
+        offCtx.putImageData(img, 0, 0);
+        if (offCanvas.width > 0 && offCanvas.height > 0) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(offCanvas, 0, 0, cssW, cssH);
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Adaptive-subdivision parametric curve renderer at full device pixel ratio.
+       * Automatically subdivides when curves stretch rapidly near poles or branch tips,
+       * and breaks cleanly across singularities or branch-cut jumps.
+       */
+      function drawAdaptiveParamCurve(ctx, tf, curve, compiled, cssW, cssH, styleOpts) {
+        const baseN = styleOpts.baseSamples || 72;
+        const maxDepth = styleOpts.maxDepth || 6;
+        const pad = 260;
+
+        function evalScreen(t) {
+          const z = curve.fn(t);
+          const w = compiled && compiled.length > 0 ? applyPipelineForward(compiled, z[0], z[1]) : z;
+          if (!Number.isFinite(w[0]) || !Number.isFinite(w[1])) return null;
+          if (Math.hypot(w[0], w[1]) > 1e5) return null;
+          const sx = tf.toScreenX(w[0]);
+          const sy = tf.toScreenY(w[1]);
+          if (!Number.isFinite(sx) || !Number.isFinite(sy)) return null;
+          return [sx, sy];
+        }
+
+        function onScreen(p) {
+          return p && p[0] >= -pad && p[0] <= cssW + pad && p[1] >= -pad && p[1] <= cssH + pad;
+        }
+
+        const segments = [];
+        let currentPoly = [];
+
+        function pushPoint(p) {
+          if (!p) {
+            if (currentPoly.length >= 2) segments.push(currentPoly);
+            currentPoly = [];
+            return;
+          }
+          currentPoly.push(p);
+        }
+
+        function subdivide(t0, p0, t1, p1, depth) {
+          if (!p0 && !p1) return;
+          const tm = 0.5 * (t0 + t1);
+          const pm = evalScreen(tm);
+
+          if (!p0 || !p1 || !pm) {
+            if (depth < maxDepth) {
+              subdivide(t0, p0, tm, pm, depth + 1);
+              subdivide(tm, pm, t1, p1, depth + 1);
+            } else {
+              pushPoint(null);
+            }
+            return;
+          }
+
+          if (!onScreen(p0) && !onScreen(p1) && !onScreen(pm)) {
+            if (depth < 2) {
+              subdivide(t0, p0, tm, pm, depth + 1);
+              subdivide(tm, pm, t1, p1, depth + 1);
+            } else {
+              pushPoint(null);
+            }
+            return;
+          }
+
+          const dx = p1[0] - p0[0];
+          const dy = p1[1] - p0[1];
+          const dist = Math.hypot(dx, dy);
+
+          // Midpoint deviation from straight chord
+          const mx = 0.5 * (p0[0] + p1[0]);
+          const my = 0.5 * (p0[1] + p1[1]);
+          const dev = Math.hypot(pm[0] - mx, pm[1] - my);
+
+          if (dist > 650 && depth >= maxDepth) {
+            // Jump across pole or branch cut
+            pushPoint(null);
+            return;
+          }
+
+          if (depth < maxDepth && (dist > 22 || dev > 1.2)) {
+            subdivide(t0, p0, tm, pm, depth + 1);
+            subdivide(tm, pm, t1, p1, depth + 1);
+          } else {
+            if (currentPoly.length === 0) currentPoly.push(p0);
+            currentPoly.push(p1);
+          }
+        }
+
+        let prevT = curve.tMin;
+        let prevP = evalScreen(prevT);
+        for (let i = 1; i <= baseN; i++) {
+          const curT = curve.tMin + (curve.tMax - curve.tMin) * (i / baseN);
+          const curP = evalScreen(curT);
+          subdivide(prevT, prevP, curT, curP, 0);
+          prevT = curT;
+          prevP = curP;
+        }
+        if (currentPoly.length >= 2) segments.push(currentPoly);
+
+        if (segments.length === 0) return;
+
+        ctx.save();
+        ctx.strokeStyle = styleOpts.color;
+        ctx.lineWidth = styleOpts.lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (styleOpts.dash) ctx.setLineDash(styleOpts.dash);
+
+        ctx.beginPath();
+        for (let s = 0; s < segments.length; s++) {
+          const poly = segments[s];
+          ctx.moveTo(poly[0][0], poly[0][1]);
+          for (let j = 1; j < poly.length; j++) {
+            ctx.lineTo(poly[j][0], poly[j][1]);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawMappedBoundaries(ctx, tf, puzzle, activeSteps, cssW, cssH, compact) {
+        const compiled = compilePipeline(activeSteps);
+        if (!compiled.every(function (c) { return c.valid; })) return;
+        const curves = puzzle.startCurves || [];
+        for (let i = 0; i < curves.length; i++) {
+          const c = curves[i];
+          drawAdaptiveParamCurve(ctx, tf, c, compiled, cssW, cssH, {
+            color: c.isSlit ? '#124B5A' : '#165E70',
+            lineWidth: compact ? 1.8 : (c.isSlit ? 2.6 : 2.3),
+            baseSamples: c.isSlit ? 96 : 64,
+            maxDepth: compact ? 4 : 6
+          });
+        }
+      }
+
+      function drawTargetBoundary(ctx, tf, vp, cssW, cssH, puzzle) {
+        const curves = puzzle.targetCurves || [];
+        for (let i = 0; i < curves.length; i++) {
+          drawAdaptiveParamCurve(ctx, tf, curves[i], null, cssW, cssH, {
+            color: '#C85A3A',
+            lineWidth: 2.2,
+            dash: [7, 5],
+            baseSamples: 64,
+            maxDepth: 5
+          });
+        }
+      }
+
+      function drawOmittedBoundary(ctx, tf, omittedCurves) {
+        if (!omittedCurves || omittedCurves.length === 0) return;
+        ctx.save();
+        ctx.strokeStyle = '#B83535';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 4]);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < omittedCurves.length; i++) {
+          const run = omittedCurves[i];
+          if (run.length < 2) continue;
+          ctx.moveTo(tf.toScreenX(run[0][0]), tf.toScreenY(run[0][1]));
+          for (let j = 1; j < run.length; j++) {
+            ctx.lineTo(tf.toScreenX(run[j][0]), tf.toScreenY(run[j][1]));
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderMainCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = mainCanvas.getBoundingClientRect();
+        const cssW = Math.floor(rect.width || window.innerWidth || 0);
+        const cssH = Math.floor(rect.height || window.innerHeight || 0);
+        const pixW = Math.floor(cssW * dpr);
+        const pixH = Math.floor(cssH * dpr);
+
+        if (cssW < 2 || cssH < 2 || pixW < 1 || pixH < 1) {
+          mainRasterDirty = true;
+          return;
+        }
+
+        if (mainCanvas.width !== pixW || mainCanvas.height !== pixH) {
+          mainCanvas.width = pixW;
+          mainCanvas.height = pixH;
+          mainLayerCanvas.width = pixW;
+          mainLayerCanvas.height = pixH;
+          mainRasterDirty = true;
+        }
+
+        const tf = makeTransform(state.viewport, cssW, cssH);
+
+        if (mainRasterDirty) {
+          mainLayerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawArchivalGrid(mainLayerCtx, tf, state.viewport, cssW, cssH, false);
+
+          if (state.puzzle) {
+            const activeSteps = getRenderedSteps();
+            const baseDiv = Math.max(2, Math.ceil(Math.sqrt((cssW * cssH) / 145000)));
+            const qualityDiv = state.dragging ? Math.max(4, baseDiv + 2) : baseDiv;
+            const showTgt = state.showTarget && state.inspectStage === null;
+            renderDomainRaster(mainLayerCtx, state.viewport, cssW, cssH, state.puzzle, activeSteps, showTgt, qualityDiv);
+            drawMappedBoundaries(mainLayerCtx, tf, state.puzzle, activeSteps, cssW, cssH, false);
+            if (showTgt) {
+              drawTargetBoundary(mainLayerCtx, tf, state.viewport, cssW, cssH, state.puzzle);
+            }
+            if (state.inspectStage === null && state.lastVerify && !state.lastVerify.surjectiveOk && state.lastVerify.iou >= 0.72) {
+              drawOmittedBoundary(mainLayerCtx, tf, state.lastVerify.omittedCurves);
+            }
+          }
+          mainRasterDirty = false;
+        }
+
+        if (mainLayerCanvas.width < 1 || mainLayerCanvas.height < 1) return;
+        mainCtx.setTransform(1, 0, 0, 1, 0, 0);
+        mainCtx.drawImage(mainLayerCanvas, 0, 0);
+
+        // Dynamic hover crosshair overlay
+        if (state.hoverWorld && !state.dragging) {
+          mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const hx = tf.toScreenX(state.hoverWorld[0]);
+          const hy = tf.toScreenY(state.hoverWorld[1]);
+          mainCtx.strokeStyle = 'rgba(43, 52, 59, 0.35)';
+          mainCtx.lineWidth = 1;
+          mainCtx.setLineDash([3, 3]);
+          mainCtx.beginPath();
+          mainCtx.moveTo(hx - 14, hy); mainCtx.lineTo(hx + 14, hy);
+          mainCtx.moveTo(hx, hy - 14); mainCtx.lineTo(hx, hy + 14);
+          mainCtx.stroke();
+          mainCtx.setLineDash([]);
+          mainCtx.fillStyle = '#C85A3A';
+          mainCtx.strokeStyle = '#2B343B';
+          mainCtx.lineWidth = 1.5;
+          mainCtx.beginPath();
+          mainCtx.arc(hx, hy, 4, 0, Math.PI * 2);
+          mainCtx.fill();
+          mainCtx.stroke();
+        }
+      }
+
+      function renderInsetCanvas() {
+        if (!state.puzzle) return;
+        const rect = insetCanvas.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = Math.floor(rect.width);
+        const cssH = Math.floor(rect.height);
+        const pixW = Math.floor(cssW * dpr);
+        const pixH = Math.floor(cssH * dpr);
+
+        if (pixW < 1 || pixH < 1) {
+          insetRasterDirty = true;
+          return;
+        }
+
+        if (insetCanvas.width !== pixW || insetCanvas.height !== pixH) {
+          insetCanvas.width = pixW;
+          insetCanvas.height = pixH;
+          insetLayerCanvas.width = pixW;
+          insetLayerCanvas.height = pixH;
+          insetRasterDirty = true;
+        }
+
+        const vp = state.puzzle.startViewport;
+        const tf = makeTransform(vp, cssW, cssH);
+
+        if (insetRasterDirty) {
+          insetLayerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawArchivalGrid(insetLayerCtx, tf, vp, cssW, cssH, true);
+          renderDomainRaster(insetLayerCtx, vp, cssW, cssH, state.puzzle, [], false, 2);
+          drawMappedBoundaries(insetLayerCtx, tf, state.puzzle, [], cssW, cssH, true);
+          insetRasterDirty = false;
+        }
+
+        if (insetLayerCanvas.width < 1 || insetLayerCanvas.height < 1) return;
+        insetCtx.setTransform(1, 0, 0, 1, 0, 0);
+        insetCtx.drawImage(insetLayerCanvas, 0, 0);
+
+        // Draw preimage beacons in D₀ for hovered point w
+        const preReadout = document.getElementById('preimageReadout');
+        if (state.hoverWorld) {
+          const activeSteps = getRenderedSteps();
+          const compiled = compilePipeline(activeSteps);
+          const hits = compiled.every(function (c) { return c.valid; })
+            ? collectStartPreimages(state.puzzle, compiled, state.hoverWorld[0], state.hoverWorld[1], 4)
+            : [];
+
+          insetCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          for (let i = 0; i < hits.length; i++) {
+            const bx = tf.toScreenX(hits[i][0]);
+            const by = tf.toScreenY(hits[i][1]);
+            insetCtx.fillStyle = hits.length >= 2 ? '#C98A2C' : '#C85A3A';
+            insetCtx.strokeStyle = '#2B343B';
+            insetCtx.lineWidth = 1.5;
+            insetCtx.beginPath();
+            insetCtx.arc(bx, by, 4.5, 0, Math.PI * 2);
+            insetCtx.fill();
+            insetCtx.stroke();
+          }
+
+          if (hits.length === 0) {
+            preReadout.textContent = 'No preimage in D₀';
+          } else if (hits.length === 1) {
+            preReadout.textContent = 'z₀ = ' + fmtComplex(hits[0][0], hits[0][1]);
+          } else {
+            preReadout.textContent = hits.length + ' preimages (overlap!)';
+          }
+        } else {
+          preReadout.textContent = 'Hover plane to trace z₀';
+        }
+      }
+
+      function scheduleRender(dirtyMain, dirtyInset) {
+        if (dirtyMain) mainRasterDirty = true;
+        if (dirtyInset) insetRasterDirty = true;
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(function () {
+          rafPending = false;
+          renderMainCanvas();
+          renderInsetCanvas();
+        });
+      }
+
+      /* =========================================================================
+       * 10. UI SYNC, PIPELINE BUILDER, SCORECARD & ARCHIVE
+       * ========================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+      }
+
+      function getCurrentRecord() {
+        if (!state.puzzle) return null;
+        return state.mode === 'daily'
+          ? getDailyRecord(state.activeIso, state.activeDiff)
+          : getClassicRecord(state.puzzle.id);
+      }
+
+      function describeStepHuman(step) {
+        if (step.type === 'mobius') return 'Möbius: (' + step.a + '·z + ' + step.b + ') / (' + step.c + '·z + ' + step.d + ')';
+        if (step.type === 'power') return 'Power: z^(' + step.alpha + ')';
+        if (step.type === 'rotscale') return 'Rot/Scale: ' + step.scale + '·e^(i·' + step.angle + ')·z';
+        if (step.type === 'translate') return 'Shift: z + (' + step.b + ')';
+        if (step.type === 'exp') return 'Exp: e^((' + step.k + ')·z)';
+        if (step.type === 'log') return 'Log: Log(z)';
+        if (step.type === 'joukowsky') return 'Joukowsky: ½(z + 1/z)';
+        return step.type;
+      }
+
+      function updateTriadPips() {
+        const diffs = ['easy', 'medium', 'hard'];
+        for (let i = 0; i < diffs.length; i++) {
+          const d = diffs[i];
+          const rec = getDailyRecord(state.activeIso, d);
+          const cls = rec ? (rec.status === 'solved' ? 'ok' : 'skip') : '';
+          ['pip-' + d, 'mpip-' + d].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.className = 'pip ' + cls;
+          });
+        }
+        document.querySelectorAll('.triad-tab').forEach(function (btn) {
+          const active = state.mode === 'daily' && btn.dataset.diff === state.activeDiff;
+          btn.classList.toggle('active', active);
+        });
+      }
+
+      function updateBriefUI() {
+        const p = state.puzzle;
+        if (!p) return;
+        const ed = getEditionNumber(state.activeIso);
+        document.getElementById('editionMeta').textContent = state.mode === 'daily'
+          ? 'Daily Atlas #' + ed + ' · ' + state.activeIso
+          : 'Classic Backlog · #' + (state.activeClassicIdx + 1) + ' of ' + CLASSIC_BACKLOG.length;
+
+        document.getElementById('briefBadge').textContent = state.mode === 'daily'
+          ? 'DAILY · ' + state.activeDiff.toUpperCase()
+          : 'CLASSIC #' + (state.activeClassicIdx + 1);
+        document.getElementById('briefPar').textContent = 'PAR ' + p.par;
+        document.getElementById('briefTitle').textContent = p.title;
+        document.getElementById('briefStartDesc').textContent = p.startDesc;
+        document.getElementById('briefTargetDesc').textContent = p.targetDesc;
+
+        // Reset collapsible sub-panels
+        const hintBox = document.getElementById('hintBox');
+        hintBox.textContent = p.hint;
+        hintBox.classList.add('hidden');
+
+        document.getElementById('giveUpWrap').classList.remove('hidden');
+        document.getElementById('giveUpConfirmWrap').classList.add('hidden');
+
+        const rec = getCurrentRecord();
+        const revealBox = document.getElementById('revealBox');
+        const solvedBanner = document.getElementById('solvedBanner');
+
+        if (rec && rec.status === 'skipped') {
+          revealBox.classList.remove('hidden');
+          document.getElementById('revealStepsText').innerHTML = p.parSteps.map(function (st, idx) {
+            return '<div>' + (idx + 1) + '. ' + describeStepHuman(st) + '</div>';
+          }).join('');
+        } else {
+          revealBox.classList.add('hidden');
+        }
+
+        if (rec && rec.status === 'solved') {
+          solvedBanner.classList.remove('hidden');
+          const diffPar = rec.stepsCount - p.par;
+          const parText = diffPar < 0 ? Math.abs(diffPar) + ' under Par!' : (diffPar === 0 ? 'Even Par' : '+' + diffPar + ' over Par');
+          document.getElementById('solvedSub').textContent = rec.stepsCount + ' step' + (rec.stepsCount === 1 ? '' : 's') + ' · ' + parText;
+        } else {
+          solvedBanner.classList.add('hidden');
+        }
+
+        updateTriadPips();
+      }
+
+      function renderPipelineUI() {
+        const list = document.getElementById('pipelineList');
+        const countBadge = document.getElementById('stepCountBadge');
+        const finalBtn = document.getElementById('btnInspectFinal');
+
+        countBadge.textContent = state.steps.length + ' step' + (state.steps.length === 1 ? '' : 's');
+        finalBtn.classList.toggle('hidden', state.inspectStage === null);
+
+        if (state.steps.length === 0) {
+          list.innerHTML =
+            '<div class="border-2 border-dashed border-[#626C73] p-4 text-center space-y-1 bg-[#FAF7F0]">' +
+              '<div class="font-pixel text-[10px] text-[#2B343B]">IDENTITY MAP (w = z)</div>' +
+              '<div class="font-retro text-[12px] text-[#626C73]">Choose an elementary conformal map below to start deforming D₀ into the terracotta target.</div>' +
+            '</div>';
+          return;
+        }
+
+        list.innerHTML = '';
+        for (let i = 0; i < state.steps.length; i++) {
+          const step = state.steps[i];
+          const comp = compileStep(step);
+          const meta = MAP_META[step.type];
+          const isInspecting = state.inspectStage === i;
+          const isDimmed = state.inspectStage !== null && i > state.inspectStage;
+
+          const card = document.createElement('div');
+          card.className = 'step-card p-2 space-y-1.5' + (isInspecting ? ' inspecting' : '') + (isDimmed ? ' dimmed' : '');
+
+          // Header row
+          const head = document.createElement('div');
+          head.className = 'flex items-center justify-between gap-1 cursor-pointer select-none';
+          head.innerHTML =
+            '<div class="flex items-center gap-1.5 min-w-0">' +
+              '<span class="font-pixel text-[9px] px-1 py-0.5 bg-[#2B343B] text-[#FAF7F0]">' + (i + 1) + '</span>' +
+              '<span class="font-pixel text-[10px] text-[#2B343B] truncate">' + meta.name.toUpperCase() + '</span>' +
+              '<span class="font-math text-[10px] text-[#626C73]">' + meta.formula + '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-1 shrink-0">' +
+              (i > 0 ? '<button data-act="up" class="atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move up">↑</button>' : '') +
+              (i < state.steps.length - 1 ? '<button data-act="down" class="atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move down">↓</button>' : '') +
+              '<button data-act="del" class="atlas-btn !px-1.5 !py-0.5 !text-[8px]" title="Remove step">✕</button>' +
+            '</div>';
+
+          head.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('button');
+            if (btn) {
+              const act = btn.dataset.act;
+              if (act === 'del') {
+                state.steps.splice(i, 1);
+                if (state.inspectStage !== null && state.inspectStage >= state.steps.length) state.inspectStage = null;
+                onPipelineChanged(true);
+              } else if (act === 'up' && i > 0) {
+                const tmp = state.steps[i - 1];
+                state.steps[i - 1] = state.steps[i];
+                state.steps[i] = tmp;
+                onPipelineChanged(true);
+              } else if (act === 'down' && i < state.steps.length - 1) {
+                const tmp = state.steps[i + 1];
+                state.steps[i + 1] = state.steps[i];
+                state.steps[i] = tmp;
+                onPipelineChanged(true);
+              }
+              return;
+            }
+            state.inspectStage = (state.inspectStage === i) ? null : i;
+            renderPipelineUI();
+            scheduleRender(true, false);
+          });
+          card.appendChild(head);
+
+          // Parameter fields (preset-free direct Möbius inputs!)
+          const body = document.createElement('div');
+          body.className = 'space-y-1.5';
+
+          function makeField(label, prop, placeholder) {
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-center gap-1';
+            const lbl = document.createElement('span');
+            lbl.className = 'font-math font-bold text-[11px] text-[#165E70] w-5 text-right shrink-0';
+            lbl.textContent = label;
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.className = 'atlas-input' + (!comp.valid ? ' invalid' : '');
+            inp.value = step[prop];
+            inp.placeholder = placeholder || '';
+            inp.setAttribute('spellcheck', 'false');
+            inp.addEventListener('input', function () {
+              step[prop] = inp.value;
+              const cNow = compileStep(step);
+              inp.classList.toggle('invalid', !cNow.valid);
+              const errEl = card.querySelector('.step-err');
+              if (errEl) {
+                errEl.textContent = cNow.valid ? '' : cNow.err;
+                errEl.classList.toggle('hidden', cNow.valid);
+              }
+              onPipelineChanged(false);
+            });
+            wrap.appendChild(lbl);
+            wrap.appendChild(inp);
+            return wrap;
+          }
+
+          if (step.type === 'mobius') {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-2 gap-1.5';
+            grid.appendChild(makeField('a=', 'a', '1'));
+            grid.appendChild(makeField('b=', 'b', '0'));
+            grid.appendChild(makeField('c=', 'c', '0'));
+            grid.appendChild(makeField('d=', 'd', '1'));
+            body.appendChild(grid);
+          } else if (step.type === 'power') {
+            body.appendChild(makeField('α=', 'alpha', 'e.g. 2, 1/2, 3/2'));
+            const quickRow = document.createElement('div');
+            quickRow.className = 'flex flex-wrap gap-1 pt-0.5';
+            ['1/2', '2', '3', '3/2', '4', '-1'].forEach(function (val) {
+              const b = document.createElement('button');
+              b.className = 'atlas-btn !py-0.5 !px-1.5 !text-[9px] font-math';
+              b.textContent = val;
+              b.addEventListener('click', function () {
+                step.alpha = val;
+                onPipelineChanged(true);
+              });
+              quickRow.appendChild(b);
+            });
+            body.appendChild(quickRow);
+          } else if (step.type === 'rotscale') {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-2 gap-1.5';
+            grid.appendChild(makeField('r=', 'scale', '1'));
+            grid.appendChild(makeField('θ=', 'angle', 'pi/2'));
+            body.appendChild(grid);
+          } else if (step.type === 'translate') {
+            body.appendChild(makeField('b=', 'b', 'e.g. -1, 2*i, 1+i'));
+          } else if (step.type === 'exp') {
+            body.appendChild(makeField('k=', 'k', 'e.g. 1, 2*pi*i'));
+          } else if (step.type === 'log') {
+            const info = document.createElement('div');
+            info.className = 'font-retro text-[11px] text-[#626C73]';
+            info.textContent = 'Principal branch Log(z), Im ∈ (-π, π), cut on (-∞, 0].';
+            body.appendChild(info);
+          } else if (step.type === 'joukowsky') {
+            const info = document.createElement('div');
+            info.className = 'font-retro text-[11px] text-[#626C73]';
+            info.textContent = 'Maps semicircular arcs onto real intervals [-1, 1].';
+            body.appendChild(info);
+          }
+
+          const errDiv = document.createElement('div');
+          errDiv.className = 'step-err font-retro text-[11px] text-[#B83535]' + (comp.valid ? ' hidden' : '');
+          errDiv.textContent = comp.valid ? '' : comp.err;
+          body.appendChild(errDiv);
+
+          card.appendChild(body);
+          list.appendChild(card);
+        }
+      }
+
+      let verifyTimer = null;
+      function scheduleVerify() {
+        clearTimeout(verifyTimer);
+        verifyTimer = setTimeout(runVerifyNow, 150);
+      }
+
+      function runVerifyNow() {
+        if (!state.puzzle) return;
+        const res = verifySolution(state.puzzle, state.steps);
+        state.lastVerify = res;
+
+        const pipHolo = document.getElementById('pipHolo');
+        const pipInj = document.getElementById('pipInj');
+        const pipOnto = document.getElementById('pipOnto');
+        const pct = document.getElementById('matchPctText');
+        const note = document.getElementById('verifyNote');
+
+        pipHolo.className = 'pip ' + (res.holomorphicOk ? 'ok' : 'bad');
+        pipInj.className = 'pip ' + (res.injectiveOk ? 'ok' : 'warn');
+        pipOnto.className = 'pip ' + (res.surjectiveOk ? 'ok' : 'bad');
+        pct.textContent = Math.round(res.iou * 100) + '%';
+        pct.style.color = res.solved ? '#387D55' : (res.iou >= 0.85 ? '#165E70' : '#2B343B');
+
+        if (res.note) {
+          note.textContent = res.note;
+          note.classList.remove('hidden');
+        } else {
+          note.classList.add('hidden');
+        }
+
+        // Redraw main canvas if an omitted slit overlay changed
+        scheduleRender(true, false);
+
+        if (res.solved) {
+          recordWin();
+        }
+      }
+
+      function recordWin() {
+        const p = state.puzzle;
+        const stepsCount = state.steps.length;
+        const emojis = state.steps.map(function (s) { return MAP_META[s.type].emoji; });
+        const existing = getCurrentRecord();
+
+        // Preserve best step count if already solved; do not overwrite skipped status unless user wants?
+        // Actually if user solves after skipping, keep skipped? Better: if not skipped, save solved!
+        if (!existing || (existing.status === 'solved' && stepsCount < existing.stepsCount)) {
+          const rec = { status: 'solved', stepsCount, par: p.par, emojis };
+          if (state.mode === 'daily') {
+            setDailyRecord(state.activeIso, state.activeDiff, rec);
+          } else {
+            setClassicRecord(p.id, rec);
+          }
+          updateBriefUI();
+          showToast('MAPPED IN ' + stepsCount + ' STEP' + (stepsCount === 1 ? '' : 'S') + '!');
+
+          // If all 3 daily puzzles are now complete (solved or skipped), pop scorecard
+          if (state.mode === 'daily' && !existing) {
+            const allDone = ['easy', 'medium', 'hard'].every(function (d) {
+              return !!getDailyRecord(state.activeIso, d);
+            });
+            if (allDone) {
+              setTimeout(openScorecard, 700);
+            }
+          }
+        }
+      }
+
+      function onPipelineChanged(rebuildDom) {
+        if (rebuildDom) renderPipelineUI();
+        scheduleRender(true, false);
+        scheduleVerify();
+      }
+
+      /* =========================================================================
+       * 11. LOADING DAILY & CLASSIC PUZZLES
+       * ========================================================================= */
+      function resetViewportToPuzzle() {
+        if (!state.puzzle) return;
+        const tvp = state.puzzle.targetViewport;
+        state.viewport = { cx: tvp.cx, cy: tvp.cy, scale: tvp.scale };
+        scheduleRender(true, false);
+      }
+
+      function loadDaily(iso, diff) {
+        state.mode = 'daily';
+        state.activeIso = iso;
+        state.activeDiff = diff;
+        state.triad = getDailyTriad(iso);
+        state.puzzle = state.triad[diff];
+        state.steps = [];
+        state.inspectStage = null;
+        state.lastVerify = null;
+        resetViewportToPuzzle();
+        updateBriefUI();
+        renderPipelineUI();
+        scheduleRender(true, true);
+        runVerifyNow();
+      }
+
+      function loadClassic(idx) {
+        state.mode = 'classic';
+        state.activeClassicIdx = idx;
+        state.puzzle = CLASSIC_BACKLOG[idx];
+        state.steps = [];
+        state.inspectStage = null;
+        state.lastVerify = null;
+        resetViewportToPuzzle();
+        updateBriefUI();
+        renderPipelineUI();
+        scheduleRender(true, true);
+        runVerifyNow();
+      }
+
+      /* =========================================================================
+       * 12. SCORECARD & SPOILER-FREE SHARING
+       * ========================================================================= */
+      function buildShareText() {
+        const iso = state.activeIso;
+        const ed = getEditionNumber(iso);
+        const triad = getDailyTriad(iso);
+        const lines = ['CONFORMDLE #' + ed + ' (' + iso + ')'];
+        let totalSteps = 0;
+        let totalPar = 0;
+        let solvedAll = true;
+
+        const labels = { easy: 'Easy', medium: 'Med ', hard: 'Hard' };
+        ['easy', 'medium', 'hard'].forEach(function (d) {
+          const p = triad[d];
+          const rec = getDailyRecord(iso, d);
+          if (rec && rec.status === 'solved') {
+            totalSteps += rec.stepsCount;
+            totalPar += p.par;
+            const delta = rec.stepsCount - p.par;
+            const tag = delta < 0 ? String(delta) : (delta === 0 ? 'E' : '+' + delta);
+            lines.push(labels[d] + ' 🟩 ' + rec.stepsCount + '/' + p.par + ' (' + tag + ') ' + rec.emojis.join('→'));
+          } else if (rec && rec.status === 'skipped') {
+            solvedAll = false;
+            lines.push(labels[d] + ' 🟧 Gave up (Par ' + p.par + ')');
+          } else {
+            solvedAll = false;
+            lines.push(labels[d] + ' ⬜ Unmapped');
+          }
+        });
+
+        if (solvedAll) {
+          const net = totalSteps - totalPar;
+          const netTag = net < 0 ? String(net) : (net === 0 ? 'Even Par' : '+' + net);
+          lines.push('Total: ' + totalSteps + ' steps (' + netTag + ') · 🔥 ' + computeStreak());
+        }
+        return lines.join('\n');
+      }
+
+      function openScorecard() {
+        const iso = state.activeIso;
+        const ed = getEditionNumber(iso);
+        const triad = getDailyTriad(iso);
+        document.getElementById('scEdition').textContent = 'Daily Atlas #' + ed + ' · ' + iso;
+
+        const rows = document.getElementById('scRows');
+        rows.innerHTML = '';
+
+        let solvedCount = 0;
+        let stepSum = 0;
+        let parSum = 0;
+
+        ['easy', 'medium', 'hard'].forEach(function (d) {
+          const p = triad[d];
+          const rec = getDailyRecord(iso, d);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 border-2 border-[#2B343B] bg-[#F5F1E8] px-2.5 py-2';
+
+          let badge = '<span class="font-pixel text-[9px] text-[#626C73]">UNMAPPED</span>';
+          let pipCls = '';
+          if (rec && rec.status === 'solved') {
+            solvedCount++;
+            stepSum += rec.stepsCount;
+            parSum += p.par;
+            pipCls = 'ok';
+            const delta = rec.stepsCount - p.par;
+            const deltaStr = delta < 0 ? String(delta) : (delta === 0 ? 'PAR' : '+' + delta);
+            badge = '<span class="font-math font-bold text-[11px] text-[#387D55]">' + rec.stepsCount + ' / ' + p.par + ' (' + deltaStr + ')</span>';
+          } else if (rec && rec.status === 'skipped') {
+            pipCls = 'skip';
+            badge = '<span class="font-pixel text-[9px] text-[#C85A3A]">SKIPPED</span>';
+          }
+
+          row.innerHTML =
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="pip ' + pipCls + '"></span>' +
+              '<div class="min-w-0">' +
+                '<div class="font-pixel text-[9px] text-[#626C73]">' + d.toUpperCase() + ' · PAR ' + p.par + '</div>' +
+                '<div class="font-retro font-bold text-[14px] text-[#2B343B] truncate">' + p.title + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="shrink-0">' + badge + '</div>';
+
+          row.style.cursor = 'pointer';
+          row.addEventListener('click', function () {
+            document.getElementById('scorecardModal').classList.add('hidden');
+            loadDaily(iso, d);
+          });
+          rows.appendChild(row);
+        });
+
+        const scoreEl = document.getElementById('scTotalScore');
+        if (solvedCount > 0) {
+          const net = stepSum - parSum;
+          scoreEl.textContent = net < 0 ? String(net) : (net === 0 ? 'E' : '+' + net);
+        } else {
+          scoreEl.textContent = '—';
+        }
+        document.getElementById('scStreak').textContent = String(computeStreak());
+        document.getElementById('scSolvedCount').textContent = solvedCount + '/3';
+        document.getElementById('sharePreview').textContent = buildShareText();
+        document.getElementById('scorecardModal').classList.remove('hidden');
+      }
+
+      /* =========================================================================
+       * 13. ARCHIVE (14 DAYS) & CLASSIC BACKLOG MODAL
+       * ========================================================================= */
+      function renderArchiveModal() {
+        const body = document.getElementById('archiveContent');
+        body.innerHTML = '';
+
+        document.getElementById('tabDailyArchive').classList.toggle('active', state.archiveTab === 'daily');
+        document.getElementById('tabClassicBacklog').classList.toggle('active', state.archiveTab === 'classic');
+
+        if (state.archiveTab === 'daily') {
+          for (let offset = 0; offset < 14; offset++) {
+            const iso = shiftIsoDate(state.todayIso, -offset);
+            const ed = getEditionNumber(iso);
+            const triad = getDailyTriad(iso);
+            const card = document.createElement('div');
+            card.className = 'border-2 border-[#2B343B] bg-[#F5F1E8] p-2.5 flex flex-wrap items-center justify-between gap-2';
+
+            const left = document.createElement('div');
+            left.innerHTML =
+              '<div class="font-pixel text-[10px] text-[#2B343B]">#' + ed + (offset === 0 ? ' · TODAY' : '') + '</div>' +
+              '<div class="font-math text-[11px] text-[#626C73]">' + iso + '</div>';
+
+            const right = document.createElement('div');
+            right.className = 'flex items-center gap-1.5';
+            ['easy', 'medium', 'hard'].forEach(function (d) {
+              const rec = getDailyRecord(iso, d);
+              const cls = rec ? (rec.status === 'solved' ? 'ok' : 'skip') : '';
+              const btn = document.createElement('button');
+              btn.className = 'atlas-btn !py-1 !px-2 !text-[9px]';
+              btn.innerHTML = '<span class="pip ' + cls + '"></span><span>' + d.slice(0, 3).toUpperCase() + '</span>';
+              btn.title = triad[d].title + ' (Par ' + triad[d].par + ')';
+              btn.addEventListener('click', function () {
+                document.getElementById('archiveModal').classList.add('hidden');
+                loadDaily(iso, d);
+              });
+              right.appendChild(btn);
+            });
+
+            card.appendChild(left);
+            card.appendChild(right);
+            body.appendChild(card);
+          }
+        } else {
+          CLASSIC_BACKLOG.forEach(function (p, idx) {
+            const rec = getClassicRecord(p.id);
+            const cls = rec ? (rec.status === 'solved' ? 'ok' : 'skip') : '';
+            const row = document.createElement('div');
+            row.className = 'border-2 border-[#2B343B] bg-[#F5F1E8] p-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-[#FFFDF8]';
+            row.innerHTML =
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                '<span class="pip ' + cls + '"></span>' +
+                '<div class="min-w-0">' +
+                  '<div class="font-retro font-bold text-[14px] text-[#2B343B] truncate">' + (idx + 1) + '. ' + p.title + '</div>' +
+                  '<div class="font-math text-[10px] text-[#626C73] truncate">' + p.startDesc + ' → ' + p.targetDesc + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#EAE3D2] shrink-0">PAR ' + p.par + '</span>';
+            row.addEventListener('click', function () {
+              document.getElementById('archiveModal').classList.add('hidden');
+              loadClassic(idx);
+            });
+            body.appendChild(row);
+          });
+        }
+      }
+
+      /* =========================================================================
+       * 14. INTERACTION HANDLERS (PAN, ZOOM, TOUCH, BUTTONS)
+       * ========================================================================= */
+      function zoomAround(factor, clientX, clientY) {
+        const rect = mainCanvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const tf = makeTransform(state.viewport, rect.width, rect.height);
+        const wx = tf.toWorldX(sx);
+        const wy = tf.toWorldY(sy);
+
+        const nextScale = Math.max(12, Math.min(900, state.viewport.scale * factor));
+        state.viewport.scale = nextScale;
+        state.viewport.cx = wx - (sx - rect.width * 0.5) / nextScale;
+        state.viewport.cy = wy + (sy - rect.height * 0.5) / nextScale;
+        scheduleRender(true, false);
+      }
+
+      mainCanvas.addEventListener('mousedown', function (e) {
+        state.dragging = true;
+        mainCanvas.classList.add('grabbing');
+        state.dragStart = { x: e.clientX, y: e.clientY, cx: state.viewport.cx, cy: state.viewport.cy };
+      });
+
+      window.addEventListener('mousemove', function (e) {
+        const rect = mainCanvas.getBoundingClientRect();
+        if (state.dragging && state.dragStart) {
+          const dx = e.clientX - state.dragStart.x;
+          const dy = e.clientY - state.dragStart.y;
+          state.viewport.cx = state.dragStart.cx - dx / state.viewport.scale;
+          state.viewport.cy = state.dragStart.cy + dy / state.viewport.scale;
+          scheduleRender(true, false);
+          return;
+        }
+        if (e.target === mainCanvas) {
+          const tf = makeTransform(state.viewport, rect.width, rect.height);
+          const wx = tf.toWorldX(e.clientX - rect.left);
+          const wy = tf.toWorldY(e.clientY - rect.top);
+          state.hoverWorld = [wx, wy];
+          document.getElementById('hoverCoordReadout').textContent = 'w = ' + fmtComplex(wx, wy);
+          scheduleRender(false, false);
+        }
+      });
+
+      window.addEventListener('mouseup', function () {
+        if (state.dragging) {
+          state.dragging = false;
+          mainCanvas.classList.remove('grabbing');
+          scheduleRender(true, false);
+        }
+      });
+
+      mainCanvas.addEventListener('mouseleave', function () {
+        state.hoverWorld = null;
+        document.getElementById('hoverCoordReadout').textContent = 'w = —';
+        scheduleRender(false, false);
+      });
+
+      mainCanvas.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+        zoomAround(factor, e.clientX, e.clientY);
+      }, { passive: false });
+
+      // Touch pan & pinch zoom
+      let lastTouchDist = null;
+      mainCanvas.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 1) {
+          state.dragging = true;
+          state.dragStart = {
+            x: e.touches[0].clientX, y: e.touches[0].clientY,
+            cx: state.viewport.cx, cy: state.viewport.cy
+          };
+          lastTouchDist = null;
+        } else if (e.touches.length === 2) {
+          state.dragging = false;
+          lastTouchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      mainCanvas.addEventListener('touchmove', function (e) {
+        if (e.touches.length === 1 && state.dragging && state.dragStart) {
+          const dx = e.touches[0].clientX - state.dragStart.x;
+          const dy = e.touches[0].clientY - state.dragStart.y;
+          state.viewport.cx = state.dragStart.cx - dx / state.viewport.scale;
+          state.viewport.cy = state.dragStart.cy + dy / state.viewport.scale;
+          scheduleRender(true, false);
+        } else if (e.touches.length === 2 && lastTouchDist) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+          zoomAround(dist / lastTouchDist, midX, midY);
+          lastTouchDist = dist;
+        }
+      }, { passive: true });
+
+      mainCanvas.addEventListener('touchend', function () {
+        if (state.dragging) {
+          state.dragging = false;
+          scheduleRender(true, false);
+        }
+        lastTouchDist = null;
+      });
+
+      // Triad tabs
+      document.querySelectorAll('.triad-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          loadDaily(state.activeIso, btn.dataset.diff);
+        });
+      });
+
+      // Add map buttons
+      document.querySelectorAll('.add-map-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.steps.push(createDefaultStep(btn.dataset.add));
+          state.inspectStage = null;
+          onPipelineChanged(true);
+          const list = document.getElementById('pipelineList');
+          list.scrollTop = list.scrollHeight;
+        });
+      });
+
+      document.getElementById('btnClearSteps').addEventListener('click', function () {
+        state.steps = [];
+        state.inspectStage = null;
+        onPipelineChanged(true);
+      });
+
+      document.getElementById('btnInspectFinal').addEventListener('click', function () {
+        state.inspectStage = null;
+        renderPipelineUI();
+        scheduleRender(true, false);
+      });
+
+      document.getElementById('btnTargetToggle').addEventListener('click', function (e) {
+        state.showTarget = !state.showTarget;
+        e.currentTarget.classList.toggle('active', state.showTarget);
+        scheduleRender(true, false);
+      });
+
+      document.getElementById('btnResetView').addEventListener('click', resetViewportToPuzzle);
+
+      document.getElementById('btnZoomIn').addEventListener('click', function () {
+        const r = mainCanvas.getBoundingClientRect();
+        zoomAround(1.25, r.left + r.width * 0.5, r.top + r.height * 0.5);
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', function () {
+        const r = mainCanvas.getBoundingClientRect();
+        zoomAround(0.8, r.left + r.width * 0.5, r.top + r.height * 0.5);
+      });
+
+      // Brief controls
+      document.getElementById('btnBriefCollapse').addEventListener('click', function (e) {
+        const body = document.getElementById('briefBody');
+        const hidden = body.classList.toggle('hidden');
+        e.currentTarget.textContent = hidden ? '+' : '–';
+      });
+
+      document.getElementById('btnHint').addEventListener('click', function () {
+        document.getElementById('hintBox').classList.toggle('hidden');
+      });
+
+      document.getElementById('btnGiveUp').addEventListener('click', function () {
+        document.getElementById('giveUpWrap').classList.add('hidden');
+        document.getElementById('giveUpConfirmWrap').classList.remove('hidden');
+      });
+
+      document.getElementById('btnGiveUpNo').addEventListener('click', function () {
+        document.getElementById('giveUpConfirmWrap').classList.add('hidden');
+        document.getElementById('giveUpWrap').classList.remove('hidden');
+      });
+
+      document.getElementById('btnGiveUpYes').addEventListener('click', function () {
+        document.getElementById('giveUpConfirmWrap').classList.add('hidden');
+        document.getElementById('giveUpWrap').classList.remove('hidden');
+        const rec = getCurrentRecord();
+        if (!rec || rec.status !== 'solved') {
+          if (state.mode === 'daily') {
+            setDailyRecord(state.activeIso, state.activeDiff, { status: 'skipped', par: state.puzzle.par });
+          } else {
+            setClassicRecord(state.puzzle.id, { status: 'skipped', par: state.puzzle.par });
+          }
+        }
+        updateBriefUI();
+        showToast('PAR SOLUTION REVEALED');
+      });
+
+      document.getElementById('btnLoadPar').addEventListener('click', function () {
+        if (!state.puzzle) return;
+        state.steps = state.puzzle.parSteps.map(function (st) {
+          return Object.assign({ id: 's_' + Math.random().toString(36).slice(2, 9) }, st);
+        });
+        state.inspectStage = null;
+        onPipelineChanged(true);
+        showToast('LOADED PAR SOLUTION');
+      });
+
+      document.getElementById('btnNextPuzzle').addEventListener('click', function () {
+        if (state.mode === 'daily') {
+          const order = ['easy', 'medium', 'hard'];
+          const nextIdx = (order.indexOf(state.activeDiff) + 1) % 3;
+          loadDaily(state.activeIso, order[nextIdx]);
+        } else {
+          loadClassic((state.activeClassicIdx + 1) % CLASSIC_BACKLOG.length);
+        }
+      });
+
+      // Mobile dock toggle
+      document.getElementById('btnMobileDock').addEventListener('click', function () {
+        document.getElementById('dockPanel').classList.toggle('mobile-hidden');
+      });
+
+      // Scorecard modal
+      document.getElementById('btnScorecard').addEventListener('click', openScorecard);
+      document.getElementById('btnCloseScorecard').addEventListener('click', function () {
+        document.getElementById('scorecardModal').classList.add('hidden');
+      });
+      document.getElementById('btnCopyShare').addEventListener('click', function () {
+        const text = buildShareText();
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('SHARE CARD COPIED!');
+        } catch (e) {
+          showToast('SELECT TEXT TO COPY');
+        }
+        document.body.removeChild(ta);
+      });
+
+      // Archive modal
+      document.getElementById('btnArchive').addEventListener('click', function () {
+        renderArchiveModal();
+        document.getElementById('archiveModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseArchive').addEventListener('click', function () {
+        document.getElementById('archiveModal').classList.add('hidden');
+      });
+      document.getElementById('tabDailyArchive').addEventListener('click', function () {
+        state.archiveTab = 'daily';
+        renderArchiveModal();
+      });
+      document.getElementById('tabClassicBacklog').addEventListener('click', function () {
+        state.archiveTab = 'classic';
+        renderArchiveModal();
+      });
+
+      // Close modals on backdrop click
+      ['scorecardModal', 'archiveModal'].forEach(function (id) {
+        const el = document.getElementById(id);
+        el.addEventListener('click', function (ev) {
+          if (ev.target === el) el.classList.add('hidden');
+        });
+      });
+
+      // Responsive canvas observers & startup
+      window.addEventListener('resize', function () {
+        scheduleRender(true, true);
+      });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(function () {
+          scheduleRender(true, true);
+        });
+        ro.observe(mainCanvas);
+        if (insetCanvas.parentElement) ro.observe(insetCanvas.parentElement);
+      }
+
+      window.addEventListener('load', function () {
+        loadDaily(state.todayIso, 'easy');
+      });
+    })();
+  </script>
+</body>
+</html>
