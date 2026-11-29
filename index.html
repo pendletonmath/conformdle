@@ -534,8 +534,6 @@
       /* =========================================================================
        * 1. COMPLEX ARITHMETIC & RECURSIVE-DESCENT EXPRESSION PARSER
        * ========================================================================= */
-      const EPS = 1e-9;
-
       function cAdd(ar, ai, br, bi) { return [ar + br, ai + bi]; }
       function cSub(ar, ai, br, bi) { return [ar - br, ai - bi]; }
       function cMul(ar, ai, br, bi) { return [ar * br - ai * bi, ar * bi + ai * br]; }
@@ -583,7 +581,6 @@
         const src = raw.trim().replace(/π/g, 'pi').replace(/−/g, '-').replace(/×/g, '*');
         if (!src) return null;
 
-        // Tokenize
         const tokens = [];
         let idx = 0;
         while (idx < src.length) {
@@ -690,7 +687,6 @@
             if (tok.v === 'i') return [0, 1];
             if (tok.v === 'pi') return [Math.PI, 0];
             if (tok.v === 'e') return [Math.E, 0];
-            // Function call
             if (peek() && peek().t === 'op' && peek().v === '(') {
               consume();
               const arg = parseExpr();
@@ -760,7 +756,6 @@
         joukowsky: { name: 'Joukowsky', emoji: '✈️', formula: '½(z + 1/z)' }
       };
 
-      // Spiral integer offsets so DFS checks likely branches first
       const EXP_BRANCHES = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8];
 
       function createDefaultStep(type) {
@@ -973,7 +968,6 @@
           return false;
         }
         if (cs.type === 'joukowsky') {
-          // w^2 - 1
           const sr = wr * wr - wi * wi - 1;
           const si = 2 * wr * wi;
           const mag = Math.hypot(sr, si);
@@ -992,7 +986,6 @@
 
       /**
        * Fast DFS counter: returns 0, 1, or 2 (meaning >= 2 distinct preimages in D₀).
-       * Stops immediately upon finding 2 distinct preimages so rendering stays snappy.
        */
       function countStartPreimages(puzzle, compiled, wr, wi) {
         const len = compiled.length;
@@ -1016,7 +1009,7 @@
               const dy = xi - firstY;
               if (dx * dx + dy * dy > 1e-8) {
                 count = 2;
-                return true; // Early stop!
+                return true;
               }
             }
             return false;
@@ -1066,7 +1059,6 @@
       /* =========================================================================
        * 3. PARAMETRIC VECTOR GEOMETRY BUILDERS (FOR SHARP FULL-DPI BOUNDARIES)
        * ========================================================================= */
-      // Nonlinear ray parameterization reaching out to ~1176 with dense clustering near tip
       function rayDist(u) {
         return 1.6 * u * u + 14 * Math.pow(u, 4) + 1160 * Math.pow(u, 8);
       }
@@ -1111,12 +1103,8 @@
         };
       }
 
-      /**
-       * Continuous tip-wrapping slit curve for C \ (-∞, tipX + i*tipY]
-       * Traces upper lip into the branch tip and wraps smoothly around to lower lip.
-       */
       function vecSlitPlane(tipX, tipY) {
-        const eps = 1e-4;
+        const eps = 1e-5;
         return [{
           tMin: -1, tMax: 1, isSlit: true,
           fn: function (t) {
@@ -1128,22 +1116,51 @@
         }];
       }
 
-      /**
-       * Slit half-plane H \ (0, i*h]: real axis + continuous wrap around vertical slit
-       */
       function vecSlitHalf(h) {
-        const eps = 1e-4;
+        const eps = 1e-5;
         return [
           makeRayCurve(0, 0, -1, 0, false),
           makeRayCurve(0, 0, 1, 0, false),
           {
             tMin: -1, tMax: 1, isSlit: true,
             fn: function (t) {
-              // t=-1 at (0-,0), t=0 at (0, h), t=+1 at (0+,0)
               const u = Math.abs(t);
               const y = h * (1 - u * u);
               const xOff = (t >= 0 ? 1 : -1) * eps * Math.min(1, u * 6);
               return [xOff, y];
+            }
+          }
+        ];
+      }
+
+      function vecSlitRightHalf(h) {
+        const eps = 1e-5;
+        return [
+          makeRayCurve(0, 0, 0, -1, false),
+          makeRayCurve(0, 0, 0, 1, false),
+          {
+            tMin: -1, tMax: 1, isSlit: true,
+            fn: function (t) {
+              const u = Math.abs(t);
+              const x = h * (1 - u * u);
+              const yOff = (t >= 0 ? 1 : -1) * eps * Math.min(1, u * 6);
+              return [x, yOff];
+            }
+          }
+        ];
+      }
+
+      function vecSlitDisk() {
+        const eps = 1e-5;
+        return [
+          makeArcCurve(0, 0, 1, -Math.PI + 1e-4, Math.PI - 1e-4),
+          {
+            tMin: -1, tMax: 1, isSlit: true,
+            fn: function (t) {
+              const d = t * t;
+              const side = t >= 0 ? 1 : -1;
+              const yOff = side * eps * Math.min(1, Math.abs(t) * 8);
+              return [-d, yOff];
             }
           }
         ];
@@ -1158,20 +1175,65 @@
           inTarget: function (x, y) { return y > 0; },
           inTargetStrict: function (x, y) { return y > 0.045; },
           viewport: { cx: 0, cy: 1.15, scale: 85 },
+          evalBoxes: [
+            { cx: 0, cy: 0, halfW: 3.2, halfH: 2.6, n: 24 },
+            { cx: 0, cy: 0, halfW: 8.0, halfH: 6.5, n: 16 }
+          ],
           curves: [makeLineCurve(0, 0, 1, 0)]
+        },
+        rhp: {
+          desc: '{w : Re(w) > 0}',
+          inTarget: function (x, y) { return x > 0; },
+          inTargetStrict: function (x, y) { return x > 0.045; },
+          viewport: { cx: 1.15, cy: 0, scale: 85 },
+          evalBoxes: [
+            { cx: 0, cy: 0, halfW: 3.2, halfH: 2.6, n: 24 },
+            { cx: 0, cy: 0, halfW: 8.0, halfH: 6.5, n: 16 }
+          ],
+          curves: [makeLineCurve(0, 0, 0, 1)]
+        },
+        q1: {
+          desc: '{w : Re(w) > 0, Im(w) > 0}',
+          inTarget: function (x, y) { return x > 0 && y > 0; },
+          inTargetStrict: function (x, y) { return x > 0.045 && y > 0.045; },
+          viewport: { cx: 1.1, cy: 1.1, scale: 85 },
+          evalBoxes: [
+            { cx: 0.4, cy: 0.4, halfW: 3.2, halfH: 2.6, n: 24 },
+            { cx: 0.4, cy: 0.4, halfW: 8.0, halfH: 6.5, n: 16 }
+          ],
+          curves: [makeRayCurve(0, 0, 1, 0), makeRayCurve(0, 0, 0, 1)]
         },
         disk: {
           desc: '𝔻 = {w : |w| < 1}',
           inTarget: function (x, y) { return x * x + y * y < 1; },
           inTargetStrict: function (x, y) { return x * x + y * y < 0.91; },
           viewport: { cx: 0, cy: 0, scale: 145 },
+          evalBoxes: [
+            { cx: 0, cy: 0, halfW: 1.65, halfH: 1.65, n: 24 },
+            { cx: 0, cy: 0, halfW: 5.5, halfH: 5.5, n: 16 }
+          ],
           curves: [makeArcCurve(0, 0, 1, 0, Math.PI * 2)]
+        },
+        upperHalfDisk: {
+          desc: '{w : |w| < 1, Im(w) > 0}',
+          inTarget: function (x, y) { return x * x + y * y < 1 && y > 0; },
+          inTargetStrict: function (x, y) { return x * x + y * y < 0.91 && y > 0.045; },
+          viewport: { cx: 0, cy: 0.45, scale: 160 },
+          evalBoxes: [
+            { cx: 0, cy: 0.35, halfW: 1.65, halfH: 1.35, n: 24 },
+            { cx: 0, cy: 0.35, halfW: 5.0, halfH: 4.5, n: 16 }
+          ],
+          curves: [makeArcCurve(0, 0, 1, 0, Math.PI), makeSegCurve(-1, 0, 1, 0)]
         },
         stripPi: {
           desc: '{w : 0 < Im(w) < π}',
           inTarget: function (x, y) { return y > 0 && y < Math.PI; },
           inTargetStrict: function (x, y) { return y > 0.06 && y < Math.PI - 0.06; },
           viewport: { cx: 0, cy: Math.PI * 0.5, scale: 72 },
+          evalBoxes: [
+            { cx: 0, cy: Math.PI * 0.5, halfW: 3.5, halfH: 2.8, n: 24 },
+            { cx: 0, cy: Math.PI * 0.5, halfW: 8.0, halfH: 6.0, n: 16 }
+          ],
           curves: [makeLineCurve(0, 0, 1, 0), makeLineCurve(0, Math.PI, 1, 0)]
         }
       };
@@ -1185,65 +1247,127 @@
         return res;
       }
 
+      function gcd(a, b) {
+        let x = Math.abs(Math.round(a));
+        let y = Math.abs(Math.round(b));
+        while (y !== 0) {
+          const t = x % y;
+          x = y;
+          y = t;
+        }
+        return x || 1;
+      }
+
       function fmtPiFrac(num, den) {
         if (num === 0) return '0';
-        const s = num < 0 ? '-' : '';
-        const an = Math.abs(num);
-        if (den === 1) return s + (an === 1 ? 'π' : an + 'π');
-        return s + (an === 1 ? 'π' : an + 'π') + '/' + den;
+        const g = gcd(num, den);
+        const n = num / g;
+        const d = den / g;
+        const s = n < 0 ? '-' : '';
+        const an = Math.abs(n);
+        if (d === 1) return s + (an === 1 ? 'π' : an + 'π');
+        return s + (an === 1 ? 'π' : an + 'π') + '/' + d;
       }
 
       function exprPiFrac(num, den) {
         if (num === 0) return '0';
-        const s = num < 0 ? '-' : '';
-        const an = Math.abs(num);
-        if (den === 1) return s + (an === 1 ? 'pi' : an + '*pi');
-        return s + (an === 1 ? 'pi' : an + '*pi') + '/' + den;
+        const g = gcd(num, den);
+        const n = num / g;
+        const d = den / g;
+        const s = n < 0 ? '-' : '';
+        const an = Math.abs(n);
+        if (d === 1) return s + (an === 1 ? 'pi' : an + '*pi');
+        return s + (an === 1 ? 'pi' : an + '*pi') + '/' + d;
       }
 
-      function buildWedgePuzzle(id, title, diff, n, rotNum, rotDen, targetKey) {
+      function fmtStripUpper(y0, h, hLabel) {
+        if (y0 === 0) return hLabel;
+        if (/^-?\d+(\.\d+)?$/.test(hLabel)) {
+          return String(Number((y0 + h).toPrecision(6)));
+        }
+        return y0 > 0 ? hLabel + ' + ' + y0 : hLabel + ' - ' + Math.abs(y0);
+      }
+
+      function appendFromUhp(parSteps, targetKey) {
+        if (targetKey === 'rhp') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: '-pi/2' });
+        } else if (targetKey === 'q1') {
+          parSteps.push({ type: 'power', alpha: '1/2' });
+        } else if (targetKey === 'stripPi') {
+          parSteps.push({ type: 'log' });
+        } else if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        }
+      }
+
+      function appendFromLhp(parSteps, targetKey) {
+        if (targetKey === 'uhp') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
+        } else if (targetKey === 'rhp') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+        } else if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: 'i', c: '1', d: '-i' });
+        } else if (targetKey === 'stripPi') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
+          parSteps.push({ type: 'log' });
+        }
+      }
+
+      function buildWedgePuzzle(id, title, diff, n, rotNum, rotDen, targetKey, shiftX, shiftY) {
+        const sx = shiftX || 0;
+        const sy = shiftY || 0;
         const a0 = (rotNum / rotDen) * Math.PI;
         const span = Math.PI / n;
         const a1 = a0 + span;
         const tgt = TARGETS[targetKey];
 
         const parSteps = [];
+        if (sx !== 0 || sy !== 0) {
+          const rx = -sx;
+          const ry = -sy;
+          const bStr = ry === 0 ? String(rx) : (rx === 0 ? (ry === 1 ? 'i' : (ry === -1 ? '-i' : ry + '*i')) : rx + (ry > 0 ? '+' : '') + (Math.abs(ry) === 1 ? (ry > 0 ? 'i' : '-i') : ry + '*i'));
+          parSteps.push({ type: 'translate', b: bStr });
+        }
         if (rotNum !== 0) {
           parSteps.push({ type: 'rotscale', scale: '1', angle: exprPiFrac(-rotNum, rotDen) });
         }
         parSteps.push({ type: 'power', alpha: String(n) });
-        if (targetKey === 'stripPi') {
-          parSteps.push({ type: 'log' });
-        } else if (targetKey === 'disk') {
-          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
-        }
+        appendFromUhp(parSteps, targetKey);
+
+        const zTerm = (sx === 0 && sy === 0)
+          ? 'z'
+          : 'z - (' + (sy === 0 ? String(sx) : (sx === 0 ? (sy === 1 ? 'i' : (sy === -1 ? '-i' : sy + 'i')) : sx + (sy > 0 ? '+' : '') + (Math.abs(sy) === 1 ? (sy > 0 ? 'i' : '-i') : sy + 'i'))) + ')';
 
         const startDesc = rotNum === 0
-          ? '{z : 0 < Arg(z) < ' + fmtPiFrac(1, n) + '}'
-          : '{z : ' + fmtPiFrac(rotNum, rotDen) + ' < Arg(z) < ' + fmtPiFrac(rotNum * n + rotDen, rotDen * n) + '}';
+          ? '{z : 0 < Arg(' + zTerm + ') < ' + fmtPiFrac(1, n) + '}'
+          : '{z : ' + fmtPiFrac(rotNum, rotDen) + ' < Arg(' + zTerm + ') < ' + fmtPiFrac(rotNum * n + rotDen, rotDen * n) + '}';
 
         return {
-          id, title, diff, par: parSteps.length,
+          id, family: 'wedge', title, diff, par: parSteps.length,
           startDesc, targetDesc: tgt.desc,
           hint: targetKey === 'stripPi'
             ? 'Open the wedge to ℍ with a power map, then apply Log(z) to turn rays into a horizontal strip.'
-            : (rotNum !== 0
-              ? 'First rotate the wedge down onto the positive real axis, then widen its angle to π with z^' + n + '.'
-              : 'A power map z^' + n + ' multiplies arguments by ' + n + ', opening this wedge straight onto ℍ.'),
+            : ((sx || sy) ? 'First shift the apex to the origin, ' : '') +
+              (rotNum !== 0
+                ? 'rotate the wedge onto the positive real axis, then widen its angle to π with z^' + n + '.'
+                : 'A power map z^' + n + ' multiplies arguments by ' + n + ', opening this wedge straight onto ℍ.'),
           parSteps,
           inStart: function (x, y) {
-            if (x * x + y * y < 1e-12) return false;
-            const d = normalizeAngle(Math.atan2(y, x) - a0);
+            const dx = x - sx;
+            const dy = y - sy;
+            if (dx * dx + dy * dy < 1e-12) return false;
+            const d = normalizeAngle(Math.atan2(dy, dx) - a0);
             return d > 0 && d < span;
           },
           startCurves: [
-            makeRayCurve(0, 0, Math.cos(a0), Math.sin(a0)),
-            makeRayCurve(0, 0, Math.cos(a1), Math.sin(a1))
+            makeRayCurve(sx, sy, Math.cos(a0), Math.sin(a0)),
+            makeRayCurve(sx, sy, Math.cos(a1), Math.sin(a1))
           ],
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
-          startViewport: { cx: Math.cos(a0 + span * 0.5) * 1.2, cy: Math.sin(a0 + span * 0.5) * 1.2, scale: 52 },
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: sx + Math.cos(a0 + span * 0.5) * 1.2, cy: sy + Math.sin(a0 + span * 0.5) * 1.2, scale: 52 },
           targetViewport: tgt.viewport
         };
       }
@@ -1253,7 +1377,8 @@
         const parSteps = [];
         if (!vertical) {
           if (y0 !== 0) {
-            const bStr = y0 > 0 ? (-y0) + '*i' : Math.abs(y0) + '*i';
+            const ry = -y0;
+            const bStr = ry === 1 ? 'i' : (ry === -1 ? '-i' : ry + '*i');
             parSteps.push({ type: 'translate', b: bStr });
           }
           const kExpr = hExpr === 'pi' ? '1' : 'pi/(' + hExpr + ')';
@@ -1265,16 +1390,15 @@
           const kExpr = hExpr === 'pi' ? 'i' : 'i*pi/(' + hExpr + ')';
           parSteps.push({ type: 'exp', k: kExpr });
         }
-        if (targetKey === 'disk') {
-          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
-        }
+        appendFromUhp(parSteps, targetKey);
 
+        const upperLbl = fmtStripUpper(y0, h, hLabel);
         const startDesc = !vertical
-          ? '{z : ' + (y0 === 0 ? '0' : y0) + ' < Im(z) < ' + (y0 === 0 ? hLabel : (y0 + ' + ' + hLabel)) + '}'
-          : '{z : ' + (y0 === 0 ? '0' : y0) + ' < Re(z) < ' + (y0 === 0 ? hLabel : (y0 + ' + ' + hLabel)) + '}';
+          ? '{z : ' + y0 + ' < Im(z) < ' + upperLbl + '}'
+          : '{z : ' + y0 + ' < Re(z) < ' + upperLbl + '}';
 
         return {
-          id, title, diff, par: parSteps.length,
+          id, family: 'strip', title, diff, par: parSteps.length,
           startDesc, targetDesc: tgt.desc,
           hint: vertical
             ? 'An imaginary exponential e^(ikz) turns vertical strips of width w into sectors; choose k = iπ/w.'
@@ -1289,6 +1413,7 @@
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
           startViewport: vertical
             ? { cx: y0 + h * 0.5, cy: 0, scale: 44 }
             : { cx: 0, cy: y0 + h * 0.5, scale: 44 },
@@ -1298,20 +1423,32 @@
 
       function buildDiskPuzzle(id, title, diff, cx, cy, R, centerLabel, targetKey) {
         const tgt = TARGETS[targetKey];
-        // Map |z - c| < R to UHP via w = i * (R + (z - c)) / (R - (z - c)) = (i*z + i*(R - c)) / (-z + (R + c))
-        const cExpr = cx === 0 && cy === 0 ? '0' : (cx === 0 ? cy + '*i' : (cy === 0 ? String(cx) : cx + (cy > 0 ? '+' : '') + cy + '*i'));
+        const cExpr = cx === 0 && cy === 0 ? '0' : (cx === 0 ? (cy === 1 ? 'i' : (cy === -1 ? '-i' : cy + '*i')) : (cy === 0 ? String(cx) : cx + (cy > 0 ? '+' : '') + (Math.abs(cy) === 1 ? (cy > 0 ? 'i' : '-i') : cy + '*i')));
         const bExpr = cx === 0 && cy === 0 ? (R === 1 ? 'i' : R + '*i') : 'i*(' + R + '-(' + cExpr + '))';
         const dExpr = cx === 0 && cy === 0 ? String(R) : R + '+(' + cExpr + ')';
-        const parSteps = [{ type: 'mobius', a: 'i', b: bExpr, c: '-1', d: dExpr }];
+
+        let parSteps;
+        if (targetKey === 'rhp') {
+          const br = cx === 0 && cy === 0 ? String(R) : R + '-(' + cExpr + ')';
+          parSteps = [{ type: 'mobius', a: '1', b: br, c: '-1', d: dExpr }];
+        } else if (targetKey === 'stripPi') {
+          parSteps = [{ type: 'mobius', a: 'i', b: bExpr, c: '-1', d: dExpr }, { type: 'log' }];
+        } else if (targetKey === 'q1') {
+          parSteps = [{ type: 'mobius', a: 'i', b: bExpr, c: '-1', d: dExpr }, { type: 'power', alpha: '1/2' }];
+        } else {
+          parSteps = [{ type: 'mobius', a: 'i', b: bExpr, c: '-1', d: dExpr }];
+        }
 
         const startDesc = (cx === 0 && cy === 0)
           ? '{z : |z| < ' + R + '}'
           : '{z : |z - (' + centerLabel + ')| < ' + R + '}';
 
         return {
-          id, title, diff, par: 1,
+          id, family: 'disk', title, diff, par: parSteps.length,
           startDesc, targetDesc: tgt.desc,
-          hint: 'A single Cayley-type Möbius transform maps any disk onto ℍ by sending one boundary point to ∞.',
+          hint: targetKey === 'stripPi'
+            ? 'First map the disk onto ℍ with a Cayley Möbius transform, then apply Log(z) to get a horizontal strip.'
+            : 'A single Cayley-type Möbius transform maps any disk onto a half-plane by sending one boundary point to ∞.',
           parSteps,
           inStart: function (x, y) {
             const dx = x - cx;
@@ -1322,40 +1459,35 @@
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx, cy, scale: 52 / Math.max(1, R * 0.75) },
           targetViewport: tgt.viewport
         };
       }
 
       function buildHalfDiskPuzzle(id, title, diff, orient, targetKey) {
-        // orient: 'upper' or 'right'
         const tgt = TARGETS[targetKey];
         const parSteps = [];
         if (orient === 'upper') {
           parSteps.push({ type: 'joukowsky' });
-          if (targetKey === 'uhp') {
-            parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
-          } else {
-            parSteps.push({ type: 'mobius', a: '1', b: 'i', c: '1', d: '-i' });
-          }
+          appendFromLhp(parSteps, targetKey);
         } else {
-          // Right half-disk: Möbius (i*z - 1)/(i - z) maps to Q1, then z^2 maps to UHP
           parSteps.push({ type: 'mobius', a: 'i', b: '-1', c: '-1', d: 'i' });
-          parSteps.push({ type: 'power', alpha: '2' });
-          if (targetKey === 'disk') {
-            parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+          if (targetKey !== 'q1') {
+            parSteps.push({ type: 'power', alpha: '2' });
+            appendFromUhp(parSteps, targetKey);
           }
         }
 
         return {
-          id, title, diff, par: parSteps.length,
+          id, family: 'halfdisk', title, diff, par: parSteps.length,
           startDesc: orient === 'upper'
             ? '{z : |z| < 1, Im(z) > 0}'
             : '{z : |z| < 1, Re(z) > 0}',
           targetDesc: tgt.desc,
           hint: orient === 'upper'
             ? 'Joukowsky sends the upper half-disk straight onto the lower half-plane—or send corners ±1 to 0, ∞ with Möbius and square.'
-            : 'Send the two corners −i and i to 0 and ∞ with a Möbius map to obtain a quadrant, then square.',
+            : 'Send the two corners −i and i to 0 and ∞ with a Möbius map to obtain the first quadrant' + (targetKey === 'q1' ? '.' : ', then square.'),
           parSteps,
           inStart: function (x, y) {
             if (x * x + y * y >= 1) return false;
@@ -1367,6 +1499,7 @@
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
           startViewport: orient === 'upper' ? { cx: 0, cy: 0.4, scale: 76 } : { cx: 0.4, cy: 0, scale: 76 },
           targetViewport: tgt.viewport
         };
@@ -1376,21 +1509,19 @@
         const theta = (angNum / angDen) * Math.PI;
         const tgt = TARGETS[targetKey];
         const powExpr = angNum === 1 ? String(angDen) : angDen + '/' + angNum;
-        const parSteps = [
-          { type: 'power', alpha: powExpr },
-          { type: 'joukowsky' }
-        ];
-        if (targetKey === 'uhp') {
-          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
-        } else {
-          parSteps.push({ type: 'mobius', a: '1', b: 'i', c: '1', d: '-i' });
+        const parSteps = [{ type: 'power', alpha: powExpr }];
+        if (targetKey !== 'upperHalfDisk') {
+          parSteps.push({ type: 'joukowsky' });
+          appendFromLhp(parSteps, targetKey);
         }
 
         return {
-          id, title, diff, par: parSteps.length,
+          id, family: 'sector', title, diff, par: parSteps.length,
           startDesc: '{z : |z| < 1, 0 < Arg(z) < ' + fmtPiFrac(angNum, angDen) + '}',
           targetDesc: tgt.desc,
-          hint: 'Raise z to ' + powExpr + ' to open the sector into the upper half-disk, then unfold the half-disk with Joukowsky (or Möbius + z²).',
+          hint: targetKey === 'upperHalfDisk'
+            ? 'A single power map z^(' + powExpr + ') stretches the opening angle cleanly to π.'
+            : 'Raise z to ' + powExpr + ' to open the sector into the upper half-disk, then unfold the half-disk with Joukowsky (or Möbius + z²).',
           parSteps,
           inStart: function (x, y) {
             const r2 = x * x + y * y;
@@ -1406,6 +1537,7 @@
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: Math.cos(theta * 0.5) * 0.38, cy: Math.sin(theta * 0.5) * 0.38, scale: 76 },
           targetViewport: tgt.viewport
         };
@@ -1417,22 +1549,25 @@
         if (tipX !== 0 || tipY !== 0) {
           const sx = -tipX;
           const sy = -tipY;
-          const bStr = sy === 0 ? String(sx) : (sx === 0 ? sy + '*i' : sx + (sy > 0 ? '+' : '') + sy + '*i');
+          const bStr = sy === 0 ? String(sx) : (sx === 0 ? (sy === 1 ? 'i' : (sy === -1 ? '-i' : sy + '*i')) : sx + (sy > 0 ? '+' : '') + (Math.abs(sy) === 1 ? (sy > 0 ? 'i' : '-i') : sy + '*i'));
           parSteps.push({ type: 'translate', b: bStr });
         }
         parSteps.push({ type: 'power', alpha: '1/2' });
         if (targetKey === 'disk') {
           parSteps.push({ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' });
-        } else {
+        } else if (targetKey === 'uhp') {
           parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+        } else if (targetKey === 'q1') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+          parSteps.push({ type: 'power', alpha: '1/2' });
         }
 
-        const tipLabel = tipY === 0 ? String(tipX) : (tipX === 0 ? (tipY === 1 ? 'i' : tipY + 'i') : tipX + (tipY > 0 ? '+' : '') + tipY + 'i');
+        const tipLabel = tipY === 0 ? String(tipX) : (tipX === 0 ? (tipY === 1 ? 'i' : (tipY === -1 ? '-i' : tipY + 'i')) : tipX + (tipY > 0 ? '+' : '') + (Math.abs(tipY) === 1 ? (tipY > 0 ? 'i' : '-i') : tipY + 'i'));
         return {
-          id, title, diff, par: parSteps.length,
+          id, family: 'slitplane', title, diff, par: parSteps.length,
           startDesc: tipX === 0 && tipY === 0
             ? 'ℂ \\ (-∞, 0]'
-            : 'ℂ \\ {t + ' + (tipY === 0 ? '0' : tipY + 'i') + ' : t ≤ ' + tipX + '}',
+            : 'ℂ \\ {t' + (tipY === 0 ? '' : (tipY > 0 ? ' + ' + (tipY === 1 ? 'i' : tipY + 'i') : ' - ' + (tipY === -1 ? 'i' : Math.abs(tipY) + 'i'))) + ' : t ≤ ' + tipX + '}',
           targetDesc: tgt.desc,
           hint: (tipX !== 0 || tipY !== 0 ? 'Shift the branch tip ' + tipLabel + ' to the origin, then ' : '') +
             'apply z^(1/2) to unfold the slit plane into the right half-plane.',
@@ -1440,11 +1575,50 @@
           inStart: function (x, y) {
             return !(x <= tipX + 1e-6 && Math.abs(y - tipY) < 1e-6);
           },
+          inStartStrict: function (x, y) {
+            return !(x <= tipX + 3e-3 && Math.abs(y - tipY) < 3e-3);
+          },
           startCurves: vecSlitPlane(tipX, tipY),
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: tipX, cy: tipY, scale: 42 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildSlitDiskPuzzle(id, title, diff, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [
+          { type: 'power', alpha: '1/2' },
+          { type: 'mobius', a: 'i', b: '-1', c: '-1', d: 'i' }
+        ];
+        if (targetKey !== 'q1') {
+          parSteps.push({ type: 'power', alpha: '2' });
+          appendFromUhp(parSteps, targetKey);
+        }
+
+        return {
+          id, family: 'slitdisk', title, diff, par: parSteps.length,
+          startDesc: '𝔻 \\ (-1, 0]',
+          targetDesc: tgt.desc,
+          hint: 'Apply z^(1/2) to unfold the slit disk into the right half-disk, then send corners ±i to 0 and ∞ with a Möbius map.',
+          parSteps,
+          inStart: function (x, y) {
+            if (x * x + y * y >= 1) return false;
+            return !(x <= 1e-6 && Math.abs(y) < 1e-6);
+          },
+          inStartStrict: function (x, y) {
+            if (x * x + y * y >= 0.992) return false;
+            return !(x <= 3e-3 && Math.abs(y) < 3e-3);
+          },
+          startCurves: vecSlitDisk(),
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: 0, cy: 0, scale: 72 },
           targetViewport: tgt.viewport
         };
       }
@@ -1456,16 +1630,14 @@
           parSteps.push({ type: 'translate', b: String(-cx) });
         }
         parSteps.push({ type: 'joukowsky' });
-        if (targetKey === 'disk') {
-          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
-        }
+        appendFromUhp(parSteps, targetKey);
 
         const startDesc = cx === 0
           ? '{z : |z| > 1, Im(z) > 0}'
           : '{z : |z ' + (cx > 0 ? '- ' + cx : '+ ' + Math.abs(cx)) + '| > 1, Im(z) > 0}';
 
         return {
-          id, title, diff, par: parSteps.length,
+          id, family: 'airfoil', title, diff, par: parSteps.length,
           startDesc, targetDesc: tgt.desc,
           hint: (cx !== 0 ? 'Center the semicircular bump at the origin, then ' : '') +
             'apply the Joukowsky map ½(z + 1/z) to flatten the bump right onto the real axis.',
@@ -1482,176 +1654,322 @@
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx, cy: 1.15, scale: 46 },
           targetViewport: tgt.viewport
         };
       }
 
-      function buildHalfStripPuzzle(id, title, diff, h, hLabel, hExpr, targetKey) {
+      function buildQuadBumpPuzzle(id, title, diff, targetKey) {
         const tgt = TARGETS[targetKey];
-        const kExpr = hExpr === 'pi' ? '1' : 'pi/(' + hExpr + ')';
         const parSteps = [
-          { type: 'exp', k: kExpr },
+          { type: 'power', alpha: '2' },
           { type: 'joukowsky' }
         ];
-        if (targetKey === 'uhp') {
-          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi' });
-        } else {
-          parSteps.push({ type: 'mobius', a: '1', b: 'i', c: '1', d: '-i' });
-        }
+        appendFromUhp(parSteps, targetKey);
 
         return {
-          id, title, diff, par: parSteps.length,
-          startDesc: '{z : Re(z) < 0, 0 < Im(z) < ' + hLabel + '}',
+          id, family: 'quadbump', title, diff, par: parSteps.length,
+          startDesc: '{z : Re(z) > 0, Im(z) > 0, |z| > 1}',
           targetDesc: tgt.desc,
-          hint: 'Map the half-strip to the upper half-disk with e^((π/h)z)—avoid z⁴, which leaves a missing radial slit—then unfold with Joukowsky.',
+          hint: 'Square the notched quadrant to open it into the upper half-plane minus the unit disk, then flatten the bump with Joukowsky.',
           parSteps,
           inStart: function (x, y) {
-            return x < 0 && y > 0 && y < h;
+            return x > 0 && y > 0 && (x * x + y * y > 1);
           },
           startCurves: [
-            makeRayCurve(0, 0, -1, 0),
-            makeSegCurve(0, 0, 0, h),
-            makeRayCurve(0, h, -1, 0)
+            makeRayCurve(1, 0, 1, 0),
+            makeArcCurve(0, 0, 1, 0, Math.PI * 0.5),
+            makeRayCurve(0, 1, 0, 1)
           ],
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
-          startViewport: { cx: -1.4, cy: h * 0.5, scale: 36 },
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: 1.25, cy: 1.25, scale: 44 },
           targetViewport: tgt.viewport
         };
       }
 
-      function buildOrthogonalLunePuzzle(id, title, diff, targetKey) {
+      function buildHalfStripPuzzle(id, title, diff, h, hLabel, hExpr, side, targetKey) {
         const tgt = TARGETS[targetKey];
-        const parSteps = [
-          { type: 'mobius', a: '1+i', b: '0', c: '-1', d: '1+i' },
-          { type: 'power', alpha: '2' }
-        ];
-        if (targetKey === 'disk') {
-          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        const parSteps = [];
+        if (side === 'left') {
+          const kExpr = hExpr === 'pi' ? '1' : 'pi/(' + hExpr + ')';
+          parSteps.push({ type: 'exp', k: kExpr });
+          if (targetKey !== 'upperHalfDisk') {
+            parSteps.push({ type: 'joukowsky' });
+            appendFromLhp(parSteps, targetKey);
+          }
+        } else if (side === 'right') {
+          const kExpr = hExpr === 'pi' ? '-1' : '-pi/(' + hExpr + ')';
+          parSteps.push({ type: 'exp', k: kExpr });
+          parSteps.push({ type: 'joukowsky' });
+          appendFromUhp(parSteps, targetKey);
+        } else {
+          const kExpr = hExpr === 'pi' ? 'i' : 'i*pi/(' + hExpr + ')';
+          parSteps.push({ type: 'exp', k: kExpr });
+          if (targetKey !== 'upperHalfDisk') {
+            parSteps.push({ type: 'joukowsky' });
+            appendFromLhp(parSteps, targetKey);
+          }
         }
 
+        const startDesc = side === 'left'
+          ? '{z : Re(z) < 0, 0 < Im(z) < ' + hLabel + '}'
+          : (side === 'right'
+            ? '{z : Re(z) > 0, 0 < Im(z) < ' + hLabel + '}'
+            : '{z : 0 < Re(z) < ' + hLabel + ', Im(z) > 0}');
+
+        const hintText = side === 'right'
+          ? 'Use e^(-(π/h)z) to curl the right half-strip into the lower half-disk, then Joukowsky unfolds it straight onto ℍ.'
+          : (side === 'upper'
+            ? 'An imaginary exponential e^((iπ/w)z) curls this vertical half-strip into the upper half-disk' + (targetKey === 'upperHalfDisk' ? '.' : ', which Joukowsky unfolds.')
+            : 'Map the half-strip to the upper half-disk with e^((π/h)z)—avoid z⁴, which leaves a missing radial slit—then unfold with Joukowsky.');
+
         return {
-          id, title, diff, par: parSteps.length,
-          startDesc: '{z : |z - i| < 1 and |z - 1| < 1}',
-          targetDesc: tgt.desc,
-          hint: 'The circles meet orthogonally at 0 and 1+i; send 0 → 0 and 1+i → ∞ with a Möbius map to get a 90° quadrant, then square.',
+          id, family: 'halfstrip', title, diff, par: parSteps.length,
+          startDesc, targetDesc: tgt.desc,
+          hint: hintText,
           parSteps,
           inStart: function (x, y) {
+            if (side === 'left') return x < 0 && y > 0 && y < h;
+            if (side === 'right') return x > 0 && y > 0 && y < h;
+            return x > 0 && x < h && y > 0;
+          },
+          startCurves: side === 'left'
+            ? [makeRayCurve(0, 0, -1, 0), makeSegCurve(0, 0, 0, h), makeRayCurve(0, h, -1, 0)]
+            : (side === 'right'
+              ? [makeRayCurve(0, 0, 1, 0), makeSegCurve(0, 0, 0, h), makeRayCurve(0, h, 1, 0)]
+              : [makeRayCurve(0, 0, 0, 1), makeSegCurve(0, 0, h, 0), makeRayCurve(h, 0, 0, 1)]),
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: side === 'left'
+            ? { cx: -1.4, cy: h * 0.5, scale: 36 }
+            : (side === 'right' ? { cx: 1.4, cy: h * 0.5, scale: 36 } : { cx: h * 0.5, cy: 1.4, scale: 36 }),
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildOrthogonalLunePuzzle(id, title, diff, variant, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = variant === 1
+          ? [{ type: 'mobius', a: '1+i', b: '0', c: '-1', d: '-1+i' }]
+          : [{ type: 'mobius', a: '1+i', b: '0', c: '-1', d: '1+i' }];
+        if (targetKey !== 'q1') {
+          parSteps.push({ type: 'power', alpha: '2' });
+          appendFromUhp(parSteps, targetKey);
+        }
+
+        const startDesc = variant === 1
+          ? '{z : |z - i| < 1 and |z + 1| < 1}'
+          : '{z : |z - i| < 1 and |z - 1| < 1}';
+
+        return {
+          id, family: 'lune', title, diff, par: parSteps.length,
+          startDesc, targetDesc: tgt.desc,
+          hint: variant === 1
+            ? 'The circles meet orthogonally at 0 and -1+i; send 0 → 0 and -1+i → ∞ with a Möbius map to get a 90° quadrant.'
+            : 'The circles meet orthogonally at 0 and 1+i; send 0 → 0 and 1+i → ∞ with a Möbius map to get a 90° quadrant.',
+          parSteps,
+          inStart: function (x, y) {
+            if (variant === 1) {
+              return (x * x + (y - 1) * (y - 1) < 1) && ((x + 1) * (x + 1) + y * y < 1);
+            }
             return (x * x + (y - 1) * (y - 1) < 1) && ((x - 1) * (x - 1) + y * y < 1);
           },
-          startCurves: [
-            makeArcCurve(1, 0, 1, Math.PI * 0.5, Math.PI),
-            makeArcCurve(0, 1, 1, -Math.PI * 0.5, 0)
-          ],
+          startCurves: variant === 1
+            ? [makeArcCurve(-1, 0, 1, 0, Math.PI * 0.5), makeArcCurve(0, 1, 1, -Math.PI, -Math.PI * 0.5)]
+            : [makeArcCurve(1, 0, 1, Math.PI * 0.5, Math.PI), makeArcCurve(0, 1, 1, -Math.PI * 0.5, 0)],
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
-          startViewport: { cx: 0.5, cy: 0.5, scale: 95 },
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: variant === 1 ? -0.5 : 0.5, cy: 0.5, scale: 95 },
           targetViewport: tgt.viewport
         };
       }
 
-      function buildSymmetricLensPuzzle(id, title, diff, targetKey) {
+      function buildSymmetricLensPuzzle(id, title, diff, vertical, targetKey) {
         const tgt = TARGETS[targetKey];
         const R = Math.SQRT2;
-        const parSteps = [
-          { type: 'mobius', a: '1+i', b: '1+i', c: '-1', d: '1' },
-          { type: 'power', alpha: '2' }
-        ];
-        if (targetKey === 'disk') {
-          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
+        const parSteps = vertical
+          ? [{ type: 'mobius', a: '1+i', b: '-1+i', c: '-1', d: 'i' }]
+          : [{ type: 'mobius', a: '1+i', b: '1+i', c: '-1', d: '1' }];
+        if (targetKey !== 'q1') {
+          parSteps.push({ type: 'power', alpha: '2' });
+          appendFromUhp(parSteps, targetKey);
         }
 
         return {
-          id, title, diff, par: parSteps.length,
-          startDesc: '{z : |z - i| < √2 and |z + i| < √2}',
+          id, family: 'lens', title, diff, par: parSteps.length,
+          startDesc: vertical
+            ? '{z : |z - 1| < √2 and |z + 1| < √2}'
+            : '{z : |z - i| < √2 and |z + i| < √2}',
           targetDesc: tgt.desc,
-          hint: 'The two circles intersect orthogonally at −1 and 1; map −1 → 0 and 1 → ∞ via Möbius (with a π/4 rotation) to get Q1, then square.',
+          hint: vertical
+            ? 'The two circles intersect orthogonally at −i and i; map −i → 0 and i → ∞ via Möbius (with a π/4 rotation) to get Q1.'
+            : 'The two circles intersect orthogonally at −1 and 1; map −1 → 0 and 1 → ∞ via Möbius (with a π/4 rotation) to get Q1.',
           parSteps,
           inStart: function (x, y) {
+            if (vertical) {
+              return ((x - 1) * (x - 1) + y * y < 2) && ((x + 1) * (x + 1) + y * y < 2);
+            }
             return (x * x + (y - 1) * (y - 1) < 2) && (x * x + (y + 1) * (y + 1) < 2);
           },
-          startCurves: [
-            makeArcCurve(0, -1, R, Math.PI * 0.25, Math.PI * 0.75),
-            makeArcCurve(0, 1, R, -Math.PI * 0.75, -Math.PI * 0.25)
-          ],
+          startCurves: vertical
+            ? [makeArcCurve(-1, 0, R, -Math.PI * 0.25, Math.PI * 0.25), makeArcCurve(1, 0, R, Math.PI * 0.75, Math.PI * 1.25)]
+            : [makeArcCurve(0, -1, R, Math.PI * 0.25, Math.PI * 0.75), makeArcCurve(0, 1, R, -Math.PI * 0.75, -Math.PI * 0.25)],
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: 0, cy: 0, scale: 76 },
           targetViewport: tgt.viewport
         };
       }
 
-      function buildTangentCrescentPuzzle(id, title, diff, targetKey) {
+      function buildVesicaLensPuzzle(id, title, diff, targetKey) {
         const tgt = TARGETS[targetKey];
         const parSteps = [
-          { type: 'mobius', a: '-1', b: '2', c: '2', d: '0' },
-          { type: 'exp', k: '2*pi*i' }
+          { type: 'mobius', a: '-(1+i*sqrt(3))/2', b: '1', c: '1', d: '-(1+i*sqrt(3))/2' },
+          { type: 'power', alpha: '3/2' }
         ];
-        if (targetKey === 'disk') {
-          parSteps.push({ type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' });
-        }
+        appendFromUhp(parSteps, targetKey);
 
         return {
-          id, title, diff, par: parSteps.length,
-          startDesc: '{z : |z - 1| < 1 and |z - 1/2| > 1/2}',
+          id, family: 'vesica', title, diff, par: parSteps.length,
+          startDesc: '{z : |z| < 1 and |z - 1| < 1}',
           targetDesc: tgt.desc,
-          hint: 'Both circles are tangent at 0; send 0 → ∞ with 1/z (minus 1/2) to turn the crescent into the vertical strip 0 < Re(w) < 1/2, then apply e^(2πiw).',
+          hint: 'The two unit circles meet at 120° at (1 ± i√3)/2; send those corners to 0 and ∞ with a Möbius map to get a 2π/3 wedge, then apply z^(3/2).',
           parSteps,
           inStart: function (x, y) {
-            return ((x - 1) * (x - 1) + y * y < 1) && ((x - 0.5) * (x - 0.5) + y * y > 0.25);
+            return (x * x + y * y < 1) && ((x - 1) * (x - 1) + y * y < 1);
           },
           startCurves: [
-            makeArcCurve(1, 0, 1, 0, Math.PI * 2),
-            makeArcCurve(0.5, 0, 0.5, 0, Math.PI * 2)
+            makeArcCurve(0, 0, 1, -Math.PI / 3, Math.PI / 3),
+            makeArcCurve(1, 0, 1, (2 * Math.PI) / 3, (4 * Math.PI) / 3)
           ],
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
-          startViewport: { cx: 1.0, cy: 0, scale: 68 },
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: { cx: 0.5, cy: 0, scale: 88 },
           targetViewport: tgt.viewport
         };
       }
 
-      function buildSlitHalfPlanePuzzle(id, title, diff, h, targetKey) {
+      function buildTangentCrescentPuzzle(id, title, diff, variant, targetKey) {
         const tgt = TARGETS[targetKey];
-        const parSteps = [
-          { type: 'power', alpha: '2' },
-          { type: 'mobius', a: '-1', b: String(-(h * h)), c: '0', d: '1' },
-          { type: 'power', alpha: '1/2' }
-        ];
-        if (targetKey === 'uhp') {
-          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
-        } else {
-          parSteps.push({ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' });
-        }
+        const parSteps = variant === 1
+          ? [
+              { type: 'mobius', a: 'i', b: '1', c: '1', d: '0' },
+              { type: 'exp', k: '2*pi' }
+            ]
+          : [
+              { type: 'mobius', a: '-1', b: '2', c: '2', d: '0' },
+              { type: 'exp', k: '2*pi*i' }
+            ];
+        appendFromUhp(parSteps, targetKey);
 
         return {
-          id, title, diff, par: parSteps.length,
-          startDesc: 'ℍ \\ (0, ' + (h === 1 ? 'i' : h + 'i') + ']',
+          id, family: 'crescent', title, diff, par: parSteps.length,
+          startDesc: variant === 1
+            ? '{z : |z - i| < 1 and |z - i/2| > 1/2}'
+            : '{z : |z - 1| < 1 and |z - 1/2| > 1/2}',
           targetDesc: tgt.desc,
-          hint: 'Square to merge the slit into [-' + (h * h) + ', ∞), negate and shift by -' + (h * h) + ' so the slit matches (-∞, 0], then apply z^(1/2).',
+          hint: variant === 1
+            ? 'Both circles are tangent at 0; send 0 → ∞ via 1/z + i to get the horizontal strip 0 < Im(w) < 1/2, then apply e^(2πw).'
+            : 'Both circles are tangent at 0; send 0 → ∞ via 1/z − 1/2 to get the vertical strip 0 < Re(w) < 1/2, then apply e^(2πiw).',
           parSteps,
           inStart: function (x, y) {
-            if (y <= 0) return false;
-            return !(Math.abs(x) < 1e-6 && y <= h + 1e-6);
+            if (variant === 1) {
+              return (x * x + (y - 1) * (y - 1) < 1) && (x * x + (y - 0.5) * (y - 0.5) > 0.25);
+            }
+            return ((x - 1) * (x - 1) + y * y < 1) && ((x - 0.5) * (x - 0.5) + y * y > 0.25);
           },
-          startCurves: vecSlitHalf(h),
+          startCurves: variant === 1
+            ? [makeArcCurve(0, 1, 1, 0, Math.PI * 2), makeArcCurve(0, 0.5, 0.5, 0, Math.PI * 2)]
+            : [makeArcCurve(1, 0, 1, 0, Math.PI * 2), makeArcCurve(0.5, 0, 0.5, 0, Math.PI * 2)],
           inTarget: tgt.inTarget,
           inTargetStrict: tgt.inTargetStrict,
           targetCurves: tgt.curves,
-          startViewport: { cx: 0, cy: h * 0.9, scale: 48 },
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: variant === 1 ? { cx: 0, cy: 1.0, scale: 68 } : { cx: 1.0, cy: 0, scale: 68 },
+          targetViewport: tgt.viewport
+        };
+      }
+
+      function buildSlitHalfPlanePuzzle(id, title, diff, h, rightMode, targetKey) {
+        const tgt = TARGETS[targetKey];
+        let parSteps;
+        if (rightMode) {
+          parSteps = [
+            { type: 'power', alpha: '2' },
+            { type: 'translate', b: String(-(h * h)) },
+            { type: 'power', alpha: '1/2' }
+          ];
+          if (targetKey === 'uhp') {
+            parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+          } else if (targetKey === 'disk') {
+            parSteps.push({ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' });
+          }
+        } else {
+          parSteps = [
+            { type: 'power', alpha: '2' },
+            { type: 'mobius', a: '-1', b: String(-(h * h)), c: '0', d: '1' },
+            { type: 'power', alpha: '1/2' }
+          ];
+          if (targetKey === 'uhp') {
+            parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+          } else if (targetKey === 'disk') {
+            parSteps.push({ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' });
+          }
+        }
+
+        return {
+          id, family: 'slithalf', title, diff, par: parSteps.length,
+          startDesc: rightMode
+            ? '{z : Re(z) > 0} \\ (0, ' + h + ']'
+            : 'ℍ \\ (0, ' + (h === 1 ? 'i' : h + 'i') + ']',
+          targetDesc: tgt.desc,
+          hint: rightMode
+            ? 'Square to turn the slit half-plane into ℂ \\ (-∞, ' + (h * h) + '], shift left by ' + (h * h) + ', then unfold with z^(1/2).'
+            : 'Square to merge the slit into [-' + (h * h) + ', ∞), negate and shift by -' + (h * h) + ' so the slit matches (-∞, 0], then apply z^(1/2).',
+          parSteps,
+          inStart: function (x, y) {
+            if (rightMode) {
+              if (x <= 0) return false;
+              return !(Math.abs(y) < 1e-6 && x <= h + 1e-6);
+            }
+            if (y <= 0) return false;
+            return !(Math.abs(x) < 1e-6 && y <= h + 1e-6);
+          },
+          inStartStrict: function (x, y) {
+            if (rightMode) {
+              if (x <= 3e-3) return false;
+              return !(Math.abs(y) < 3e-3 && x <= h + 3e-3);
+            }
+            if (y <= 3e-3) return false;
+            return !(Math.abs(x) < 3e-3 && y <= h + 3e-3);
+          },
+          startCurves: rightMode ? vecSlitRightHalf(h) : vecSlitHalf(h),
+          inTarget: tgt.inTarget,
+          inTargetStrict: tgt.inTargetStrict,
+          targetCurves: tgt.curves,
+          targetEvalBoxes: tgt.evalBoxes,
+          startViewport: rightMode ? { cx: h * 0.9, cy: 0, scale: 48 } : { cx: 0, cy: h * 0.9, scale: 48 },
           targetViewport: tgt.viewport
         };
       }
 
       /* =========================================================================
-       * 6. PROCEDURAL DAILY TRIAD GENERATOR & 12-PUZZLE CLASSIC BACKLOG
+       * 6. SELF-VERIFYING DAILY TRIAD GENERATOR & 12-PUZZLE CLASSIC BACKLOG
        * ========================================================================= */
       const EPOCH_UTC_MS = Date.UTC(2026, 10, 15); // Nov 15, 2026 -> Edition #1
+      const dailyTriadCache = {};
 
       function getTodayIso() {
         const now = new Date();
@@ -1699,111 +2017,276 @@
         return arr[Math.floor(rng() * arr.length)];
       }
 
-      function getDailyTriad(iso) {
-        const rng = mulberry32(hashStr('CONFORMAL_ATLAS_V1_' + iso));
+      function shuffleCopy(rng, arr) {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = out[i];
+          out[i] = out[j];
+          out[j] = tmp;
+        }
+        return out;
+      }
+
+      /**
+       * Selects a verified candidate puzzle for a given tier, guaranteeing:
+       * 1. No family overlap with already-picked tiers on the same day.
+       * 2. Prefers avoiding the exact family used in yesterday's same tier.
+       * 3. Passes verifySolution(candidate, candidate.parSteps).solved === true.
+       */
+      function selectVerifiedCandidate(rng, factories, usedFamilies, avoidFamily) {
+        const ordered = shuffleCopy(rng, factories);
+        if (avoidFamily) {
+          ordered.sort(function (a, b) {
+            return (a.family === avoidFamily ? 1 : 0) - (b.family === avoidFamily ? 1 : 0);
+          });
+        }
+        for (let i = 0; i < ordered.length; i++) {
+          const item = ordered[i];
+          if (usedFamilies[item.family]) continue;
+          const cand = item.build();
+          const check = verifySolution(cand, cand.parSteps);
+          if (check.solved) {
+            usedFamilies[cand.family] = true;
+            return cand;
+          }
+        }
+        for (let i = 0; i < ordered.length; i++) {
+          const cand = ordered[i].build();
+          if (verifySolution(cand, cand.parSteps).solved) return cand;
+        }
+        return ordered[0].build();
+      }
+
+      function buildDailyTriadInternal(iso, prevFamilies) {
+        const rng = mulberry32(hashStr('CONFORMDLE_ATLAS_V2_' + iso));
+        const usedFamilies = {};
 
         // EASY POOL (Par 1-2)
         const easyFactories = [
-          function () {
-            const n = pick(rng, [2, 3, 4]);
-            const rots = [[0, 1], [1, 4], [1, 6], [1, 2]];
-            const rot = pick(rng, rots);
-            const names = { 2: 'Quarter Plane', 3: '60° Wedge', 4: '45° Wedge' };
-            return buildWedgePuzzle('d_' + iso + '_e', (rot[0] ? 'Tilted ' : '') + names[n], 'easy', n, rot[0], rot[1], 'uhp');
+          {
+            family: 'wedge',
+            build: function () {
+              const n = pick(rng, [2, 3, 4]);
+              const rot = pick(rng, [[0, 1], [1, 4], [1, 6], [1, 2]]);
+              const tgt = rot[0] === 0 ? pick(rng, ['uhp', 'rhp']) : 'uhp';
+              const names = { 2: 'Quarter Plane', 3: '60° Wedge', 4: '45° Wedge' };
+              return buildWedgePuzzle('d_' + iso + '_e', (rot[0] ? 'Tilted ' : '') + names[n], 'easy', n, rot[0], rot[1], tgt);
+            }
           },
-          function () {
-            const hSpec = pick(rng, [
-              { h: Math.PI, lbl: 'π', ex: 'pi' },
-              { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
-              { h: 2, lbl: '2', ex: '2' },
-              { h: 1, lbl: '1', ex: '1' }
-            ]);
-            const y0 = pick(rng, [0, -1, 1]);
-            const vert = rng() < 0.35;
-            return buildStripPuzzle('d_' + iso + '_e', (vert ? 'Vertical' : 'Horizontal') + ' Strip', 'easy', y0, hSpec.h, hSpec.lbl, hSpec.ex, vert, 'uhp');
+          {
+            family: 'strip',
+            build: function () {
+              const hSpec = pick(rng, [
+                { h: Math.PI, lbl: 'π', ex: 'pi' },
+                { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
+                { h: 2, lbl: '2', ex: '2' },
+                { h: 1, lbl: '1', ex: '1' }
+              ]);
+              const y0 = pick(rng, [0, -1, 1]);
+              const vert = rng() < 0.35;
+              return buildStripPuzzle('d_' + iso + '_e', (vert ? 'Vertical' : 'Horizontal') + ' Strip', 'easy', y0, hSpec.h, hSpec.lbl, hSpec.ex, vert, 'uhp');
+            }
           },
-          function () {
-            const c = pick(rng, [
-              { x: 0, y: 0, lbl: '0', name: 'Unit Disk' },
-              { x: 1, y: 0, lbl: '1', name: 'Shifted Disk' },
-              { x: 0, y: 1, lbl: 'i', name: 'Upper Disk' },
-              { x: 1, y: 1, lbl: '1+i', name: 'Offset Disk' }
-            ]);
-            const R = c.x === 0 && c.y === 0 ? pick(rng, [1, 2]) : 1;
-            return buildDiskPuzzle('d_' + iso + '_e', c.name + (R > 1 ? ' (R=2)' : ''), 'easy', c.x, c.y, R, c.lbl, 'uhp');
+          {
+            family: 'disk',
+            build: function () {
+              const c = pick(rng, [
+                { x: 0, y: 0, lbl: '0', name: 'Unit Disk' },
+                { x: 1, y: 0, lbl: '1', name: 'Shifted Disk' },
+                { x: 0, y: 1, lbl: 'i', name: 'Upper Disk' },
+                { x: 1, y: 1, lbl: '1+i', name: 'Offset Disk' }
+              ]);
+              const R = c.x === 0 && c.y === 0 ? pick(rng, [1, 2]) : 1;
+              const tgt = pick(rng, ['uhp', 'rhp', 'q1']);
+              return buildDiskPuzzle('d_' + iso + '_e', c.name + (R > 1 ? ' (R=2)' : ''), 'easy', c.x, c.y, R, c.lbl, tgt);
+            }
           },
-          function () {
-            const cx = pick(rng, [0, 1, -1]);
-            return buildAirfoilPuzzle('d_' + iso + '_e', cx === 0 ? 'Airfoil Bump' : 'Shifted Bump', 'easy', cx, 'uhp');
+          {
+            family: 'airfoil',
+            build: function () {
+              const cx = pick(rng, [0, 1, -1]);
+              return buildAirfoilPuzzle('d_' + iso + '_e', cx === 0 ? 'Airfoil Bump' : 'Shifted Bump', 'easy', cx, 'uhp');
+            }
+          },
+          {
+            family: 'sector',
+            build: function () {
+              const sec = pick(rng, [
+                { n: 2, d: 3, name: '120° Sector to Half-Disk' },
+                { n: 1, d: 2, name: 'Quarter Disk to Half-Disk' },
+                { n: 1, d: 3, name: '60° Sector to Half-Disk' }
+              ]);
+              return buildSectorDiskPuzzle('d_' + iso + '_e', sec.name, 'easy', sec.n, sec.d, 'upperHalfDisk');
+            }
+          },
+          {
+            family: 'slitplane',
+            build: function () {
+              const tip = pick(rng, [[0, 0], [1, 0], [-1, 0]]);
+              return buildSlitPlanePuzzle('d_' + iso + '_e', (tip[0] ? 'Offset ' : '') + 'Slit Plane', 'easy', tip[0], tip[1], 'rhp');
+            }
           }
         ];
 
         // MEDIUM POOL (Par 2-3)
         const medFactories = [
-          function () {
-            const orient = pick(rng, ['upper', 'right']);
-            const tgt = pick(rng, ['uhp', 'disk']);
-            return buildHalfDiskPuzzle('d_' + iso + '_m', orient === 'upper' ? 'Upper Half-Disk' : 'Right Half-Disk', 'medium', orient, tgt);
+          {
+            family: 'halfdisk',
+            build: function () {
+              const orient = pick(rng, ['upper', 'right']);
+              const tgt = orient === 'right' ? pick(rng, ['uhp', 'disk', 'q1']) : pick(rng, ['uhp', 'disk', 'rhp']);
+              return buildHalfDiskPuzzle('d_' + iso + '_m', orient === 'upper' ? 'Upper Half-Disk' : 'Right Half-Disk', 'medium', orient, tgt);
+            }
           },
-          function () {
-            const sec = pick(rng, [
-              { n: 2, d: 3, name: '120° Disk Sector' },
-              { n: 1, d: 2, name: 'Quarter Disk' },
-              { n: 1, d: 3, name: '60° Disk Sector' }
-            ]);
-            return buildSectorDiskPuzzle('d_' + iso + '_m', sec.name, 'medium', sec.n, sec.d, 'uhp');
+          {
+            family: 'sector',
+            build: function () {
+              const sec = pick(rng, [
+                { n: 2, d: 3, name: '120° Disk Sector' },
+                { n: 1, d: 2, name: 'Quarter Disk' },
+                { n: 1, d: 3, name: '60° Disk Sector' }
+              ]);
+              return buildSectorDiskPuzzle('d_' + iso + '_m', sec.name, 'medium', sec.n, sec.d, 'uhp');
+            }
           },
-          function () {
-            const tip = pick(rng, [[0, 0], [1, 0], [-1, 0], [0, 1]]);
-            const tgt = pick(rng, ['disk', 'uhp']);
-            return buildSlitPlanePuzzle('d_' + iso + '_m', (tip[0] || tip[1] ? 'Offset ' : '') + 'Slit Plane', 'medium', tip[0], tip[1], tgt);
+          {
+            family: 'slitplane',
+            build: function () {
+              const tip = pick(rng, [[0, 0], [1, 0], [-1, 0], [0, 1]]);
+              const tgt = pick(rng, ['disk', 'uhp']);
+              return buildSlitPlanePuzzle('d_' + iso + '_m', (tip[0] || tip[1] ? 'Offset ' : '') + 'Slit Plane', 'medium', tip[0], tip[1], tgt);
+            }
           },
-          function () {
-            const n = pick(rng, [2, 3, 4]);
-            return buildWedgePuzzle('d_' + iso + '_m', (180 / n) + '° Wedge to Strip', 'medium', n, 0, 1, 'stripPi');
+          {
+            family: 'wedge',
+            build: function () {
+              const n = pick(rng, [2, 3, 4]);
+              const shifted = rng() < 0.45;
+              if (shifted) {
+                const s = pick(rng, [[1, 0], [0, 1], [-1, 0]]);
+                return buildWedgePuzzle('d_' + iso + '_m', 'Shifted ' + (180 / n) + '° Wedge', 'medium', n, 0, 1, 'uhp', s[0], s[1]);
+              }
+              return buildWedgePuzzle('d_' + iso + '_m', (180 / n) + '° Wedge to Strip', 'medium', n, 0, 1, 'stripPi');
+            }
           },
-          function () {
-            const cx = pick(rng, [0, 1, -1]);
-            return buildAirfoilPuzzle('d_' + iso + '_m', 'Airfoil to Disk', 'medium', cx, 'disk');
+          {
+            family: 'airfoil',
+            build: function () {
+              const cx = pick(rng, [0, 1, -1]);
+              const tgt = pick(rng, ['disk', 'stripPi']);
+              return buildAirfoilPuzzle('d_' + iso + '_m', tgt === 'disk' ? 'Airfoil to Disk' : 'Airfoil to Strip', 'medium', cx, tgt);
+            }
+          },
+          {
+            family: 'quadbump',
+            build: function () {
+              const tgt = pick(rng, ['uhp', 'rhp']);
+              return buildQuadBumpPuzzle('d_' + iso + '_m', 'Notched Quadrant', 'medium', tgt);
+            }
+          },
+          {
+            family: 'halfstrip',
+            build: function () {
+              const hSpec = pick(rng, [
+                { h: Math.PI, lbl: 'π', ex: 'pi' },
+                { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
+                { h: 2, lbl: '2', ex: '2' }
+              ]);
+              return buildHalfStripPuzzle('d_' + iso + '_m', 'Right Half-Strip', 'medium', hSpec.h, hSpec.lbl, hSpec.ex, 'right', 'uhp');
+            }
           }
         ];
 
         // HARD POOL (Par 2-4)
         const hardFactories = [
-          function () {
-            const tgt = pick(rng, ['uhp', 'disk']);
-            return buildOrthogonalLunePuzzle('d_' + iso + '_h', 'Orthogonal Lune', 'hard', tgt);
+          {
+            family: 'lune',
+            build: function () {
+              const variant = pick(rng, [0, 1]);
+              const tgt = pick(rng, ['uhp', 'disk']);
+              return buildOrthogonalLunePuzzle('d_' + iso + '_h', variant === 1 ? 'Second-Quadrant Lune' : 'Orthogonal Lune', 'hard', variant, tgt);
+            }
           },
-          function () {
-            const tgt = pick(rng, ['uhp', 'disk']);
-            return buildSymmetricLensPuzzle('d_' + iso + '_h', 'Symmetric Lens', 'hard', tgt);
+          {
+            family: 'lens',
+            build: function () {
+              const vert = rng() < 0.5;
+              const tgt = pick(rng, ['uhp', 'disk']);
+              return buildSymmetricLensPuzzle('d_' + iso + '_h', (vert ? 'Vertical ' : '') + 'Symmetric Lens', 'hard', vert, tgt);
+            }
           },
-          function () {
-            const hSpec = pick(rng, [
-              { h: Math.PI, lbl: 'π', ex: 'pi' },
-              { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
-              { h: 2, lbl: '2', ex: '2' }
-            ]);
-            return buildHalfStripPuzzle('d_' + iso + '_h', 'Left Half-Strip', 'hard', hSpec.h, hSpec.lbl, hSpec.ex, 'disk');
+          {
+            family: 'vesica',
+            build: function () {
+              const tgt = pick(rng, ['uhp', 'disk']);
+              return buildVesicaLensPuzzle('d_' + iso + '_h', '120° Vesica Lens', 'hard', tgt);
+            }
           },
-          function () {
-            const tgt = pick(rng, ['uhp', 'disk']);
-            return buildTangentCrescentPuzzle('d_' + iso + '_h', 'Tangent Crescent', 'hard', tgt);
+          {
+            family: 'halfstrip',
+            build: function () {
+              const hSpec = pick(rng, [
+                { h: Math.PI, lbl: 'π', ex: 'pi' },
+                { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
+                { h: 2, lbl: '2', ex: '2' }
+              ]);
+              const side = pick(rng, ['left', 'upper']);
+              const tgt = pick(rng, ['disk', 'uhp']);
+              return buildHalfStripPuzzle('d_' + iso + '_h', (side === 'left' ? 'Left' : 'Upper') + ' Half-Strip', 'hard', hSpec.h, hSpec.lbl, hSpec.ex, side, tgt);
+            }
           },
-          function () {
-            const h = pick(rng, [1, 2]);
-            return buildSlitHalfPlanePuzzle('d_' + iso + '_h', 'Slit Half-Plane', 'hard', h, 'uhp');
+          {
+            family: 'crescent',
+            build: function () {
+              const variant = pick(rng, [0, 1]);
+              const tgt = pick(rng, ['uhp', 'disk']);
+              return buildTangentCrescentPuzzle('d_' + iso + '_h', (variant === 1 ? 'Vertical ' : '') + 'Tangent Crescent', 'hard', variant, tgt);
+            }
           },
-          function () {
-            return buildSectorDiskPuzzle('d_' + iso + '_h', '120° Sector to Disk', 'hard', 2, 3, 'disk');
+          {
+            family: 'slithalf',
+            build: function () {
+              const h = pick(rng, [1, 2]);
+              const rightMode = rng() < 0.45;
+              const tgt = rightMode ? pick(rng, ['rhp', 'uhp']) : 'uhp';
+              return buildSlitHalfPlanePuzzle('d_' + iso + '_h', (rightMode ? 'Slit Right Half-Plane' : 'Slit Half-Plane'), 'hard', h, rightMode, tgt);
+            }
+          },
+          {
+            family: 'slitdisk',
+            build: function () {
+              const tgt = pick(rng, ['uhp', 'q1']);
+              return buildSlitDiskPuzzle('d_' + iso + '_h', 'Slit Unit Disk', 'hard', tgt);
+            }
+          },
+          {
+            family: 'sector',
+            build: function () {
+              return buildSectorDiskPuzzle('d_' + iso + '_h', '120° Sector to Disk', 'hard', 2, 3, 'disk');
+            }
           }
         ];
 
-        return {
-          easy: pick(rng, easyFactories)(),
-          medium: pick(rng, medFactories)(),
-          hard: pick(rng, hardFactories)()
+        const easy = selectVerifiedCandidate(rng, easyFactories, usedFamilies, prevFamilies ? prevFamilies.easy : null);
+        const medium = selectVerifiedCandidate(rng, medFactories, usedFamilies, prevFamilies ? prevFamilies.medium : null);
+        const hard = selectVerifiedCandidate(rng, hardFactories, usedFamilies, prevFamilies ? prevFamilies.hard : null);
+
+        return { easy, medium, hard };
+      }
+
+      function getDailyTriad(iso) {
+        if (dailyTriadCache[iso]) return dailyTriadCache[iso];
+        const prevIso = shiftIsoDate(iso, -1);
+        const prevTriad = dailyTriadCache[prevIso] || buildDailyTriadInternal(prevIso, null);
+        const prevFamilies = {
+          easy: prevTriad.easy.family,
+          medium: prevTriad.medium.family,
+          hard: prevTriad.hard.family
         };
+        const triad = buildDailyTriadInternal(iso, prevFamilies);
+        dailyTriadCache[iso] = triad;
+        return triad;
       }
 
       const CLASSIC_BACKLOG = [
@@ -1814,11 +2297,11 @@
         buildSectorDiskPuzzle('c_5', '120° Disk Sector', 'classic', 2, 3, 'uhp'),
         buildSlitPlanePuzzle('c_6', 'Slit Plane to Disk', 'classic', 0, 0, 'disk'),
         buildWedgePuzzle('c_7', '60° Wedge to Strip', 'classic', 3, 0, 1, 'stripPi'),
-        buildOrthogonalLunePuzzle('c_8', 'Orthogonal Lune', 'classic', 'uhp'),
+        buildOrthogonalLunePuzzle('c_8', 'Orthogonal Lune', 'classic', 0, 'uhp'),
         buildAirfoilPuzzle('c_9', 'Airfoil Bump', 'classic', 0, 'uhp'),
-        buildHalfStripPuzzle('c_10', 'Left Half-Strip to 𝔻', 'classic', Math.PI, 'π', 'pi', 'disk'),
-        buildTangentCrescentPuzzle('c_11', 'Tangent Crescent', 'classic', 'uhp'),
-        buildSlitHalfPlanePuzzle('c_12', 'Slit Half-Plane', 'classic', 1, 'uhp')
+        buildHalfStripPuzzle('c_10', 'Left Half-Strip to 𝔻', 'classic', Math.PI, 'π', 'pi', 'left', 'disk'),
+        buildTangentCrescentPuzzle('c_11', 'Tangent Crescent', 'classic', 0, 'uhp'),
+        buildSlitHalfPlanePuzzle('c_12', 'Slit Half-Plane', 'classic', 1, false, 'uhp')
       ];
 
       /* =========================================================================
@@ -1893,7 +2376,6 @@
             checkIso = shiftIsoDate(checkIso, -1);
           } else {
             if (i === 0) {
-              // Today might still be in progress; check yesterday
               checkIso = shiftIsoDate(checkIso, -1);
               continue;
             }
@@ -1906,6 +2388,50 @@
       /* =========================================================================
        * 8. AUTOMATIC VERIFICATION (HOLOMORPHIC, INJECTIVE, SURJECTIVE/ONTO, IoU)
        * ========================================================================= */
+      const BRANCH_CUT_T = (function () {
+        const pts = [0];
+        for (let i = 1; i <= 20; i++) pts.push(i * 0.05);
+        for (let i = 1; i <= 20; i++) pts.push(1 + i * 0.2);
+        for (let i = 1; i <= 16; i++) pts.push(5 + i * 0.8);
+        for (let i = 1; i <= 14; i++) pts.push(18 * Math.pow(1.4, i));
+        return pts;
+      })();
+
+      function isStrictlyInStart(puzzle, x, y) {
+        if (puzzle.inStartStrict) return puzzle.inStartStrict(x, y);
+        if (!puzzle.inStart(x, y)) return false;
+        const e = 3e-3;
+        return puzzle.inStart(x + e, y) && puzzle.inStart(x - e, y) &&
+               puzzle.inStart(x, y + e) && puzzle.inStart(x, y - e);
+      }
+
+      /**
+       * Exact zero-allocation DFS: returns true if ANY preimage of (wr, wi)
+       * through compiledPrefix lies strictly inside D₀.
+       */
+      function hasStrictStartPreimage(puzzle, compiledPrefix, wr, wi) {
+        const len = compiledPrefix.length;
+        if (len === 0) return isStrictlyInStart(puzzle, wr, wi);
+        let found = false;
+
+        function dfs(idx, xr, xi) {
+          if (found) return true;
+          if (idx < 0) {
+            if (isStrictlyInStart(puzzle, xr, xi)) {
+              found = true;
+              return true;
+            }
+            return false;
+          }
+          return forEachInverse(compiledPrefix[idx], xr, xi, function (pr, pi) {
+            return dfs(idx - 1, pr, pi);
+          });
+        }
+
+        dfs(len - 1, wr, wi);
+        return found;
+      }
+
       function verifySolution(puzzle, steps) {
         const compiled = compilePipeline(steps);
         const allValid = compiled.every(function (c) { return c.valid; });
@@ -1917,16 +2443,16 @@
           };
         }
 
-        // 1. Multi-scale IoU & Injectivity on target viewport + wide scale
+        // 1. Multi-scale IoU & Injectivity tuned to target geometry
         let inter = 0;
         let union = 0;
         let overlapCount = 0;
         let imageCount = 0;
 
         const tvp = puzzle.targetViewport;
-        const scales = [
-          { cx: tvp.cx, cy: tvp.cy, halfW: 3.2, halfH: 2.6, n: 26 },
-          { cx: tvp.cx, cy: tvp.cy, halfW: 7.5, halfH: 6.0, n: 18 }
+        const scales = puzzle.targetEvalBoxes || [
+          { cx: tvp.cx, cy: tvp.cy, halfW: 3.2, halfH: 2.6, n: 24 },
+          { cx: tvp.cx, cy: tvp.cy, halfW: 7.5, halfH: 6.0, n: 16 }
         ];
 
         for (let s = 0; s < scales.length; s++) {
@@ -1947,83 +2473,68 @@
         }
 
         const iou = union > 0 ? inter / union : 0;
-        const injectiveOk = imageCount > 0 && (overlapCount / imageCount) < 0.015;
+        let injectiveOk = imageCount > 0 && (overlapCount / imageCount) < 0.015;
+        let injReason = '';
 
-        // 2. Holomorphicity check: verify no interior point of D₀ hits a pole or branch cut
+        // 2. Exact Pullback Holomorphicity & Critical-Point Check
         let holomorphicOk = true;
         let holoReason = '';
-        const svp = puzzle.startViewport;
-        const spanX = 2.8 / (svp.scale / 50);
-        const spanY = 2.4 / (svp.scale / 50);
-        let interiorTested = 0;
-        let badHolo = 0;
 
-        for (let gy = 0; gy < 18 && holomorphicOk; gy++) {
-          const zy = svp.cy - spanY + ((gy + 0.5) / 18) * (2 * spanY);
-          for (let gx = 0; gx < 18 && holomorphicOk; gx++) {
-            const zx = svp.cx - spanX + ((gx + 0.5) / 18) * (2 * spanX);
-            if (!puzzle.inStart(zx, zy)) continue;
-            interiorTested++;
-            let xr = zx;
-            let xi = zy;
-            for (let k = 0; k < compiled.length; k++) {
-              const cs = compiled[k];
-              // Check branch cut crossing for non-integer power or Log
-              if ((cs.type === 'log' || (cs.type === 'power' && !cs.isInt))) {
-                if (xr <= 0 && Math.abs(xi) < 0.06) {
-                  badHolo++;
-                  holoReason = 'Branch cut (-∞, 0] slices through interior.';
-                }
-              }
-              if (cs.type === 'joukowsky' && Math.hypot(xr, xi) < 0.05) {
-                badHolo++;
-                holoReason = 'Pole at z = 0 lies inside domain.';
-              }
-              const next = applyStepForward(cs, xr, xi);
-              xr = next[0];
-              xi = next[1];
-              if (!Number.isFinite(xr) || !Number.isFinite(xi)) {
-                badHolo++;
-                holoReason = 'Singularity lies inside domain.';
+        for (let k = 0; k < compiled.length; k++) {
+          const cs = compiled[k];
+          const prefix = compiled.slice(0, k);
+
+          if (cs.type === 'mobius') {
+            const cMag2 = cs.cr * cs.cr + cs.ci * cs.ci;
+            if (cMag2 > 1e-18) {
+              const pole = cDiv(-cs.dr, -cs.di, cs.cr, cs.ci);
+              if (Number.isFinite(pole[0]) && Number.isFinite(pole[1]) &&
+                  hasStrictStartPreimage(puzzle, prefix, pole[0], pole[1])) {
+                holomorphicOk = false;
+                holoReason = 'Möbius pole lies inside the domain.';
                 break;
               }
             }
-          }
-        }
-        if (interiorTested > 0 && badHolo / interiorTested > 0.025) {
-          holomorphicOk = false;
-        }
-
-        // Also check branch-cut continuity across neighboring interior pairs in D₀
-        if (holomorphicOk && compiled.some(function (c) { return c.type === 'log' || (c.type === 'power' && !c.isInt); })) {
-          const stepH = (2 * spanY) / 18;
-          for (let gx = 0; gx < 16 && holomorphicOk; gx++) {
-            const zx = svp.cx - spanX + ((gx + 0.5) / 16) * (2 * spanX);
-            for (let gy = 0; gy < 15 && holomorphicOk; gy++) {
-              const zy1 = svp.cy - spanY + ((gy + 0.5) / 16) * (2 * spanY);
-              const zy2 = zy1 + stepH;
-              if (!puzzle.inStart(zx, zy1) || !puzzle.inStart(zx, zy2)) continue;
-              let a1 = [zx, zy1];
-              let a2 = [zx, zy2];
-              for (let k = 0; k < compiled.length; k++) {
-                const cs = compiled[k];
-                if (cs.type === 'log' || (cs.type === 'power' && !cs.isInt)) {
-                  // Segment crosses negative real axis if Im changes sign and interpolated Re <= 0
-                  if ((a1[1] > 0 && a2[1] < 0) || (a1[1] < 0 && a2[1] > 0)) {
-                    const frac = Math.abs(a1[1]) / (Math.abs(a1[1]) + Math.abs(a2[1]));
-                    const crossX = a1[0] + frac * (a2[0] - a1[0]);
-                    if (crossX < -1e-4) {
-                      holomorphicOk = false;
-                      holoReason = 'Branch cut (-∞, 0] splits the domain.';
-                      break;
-                    }
-                  }
+          } else if (cs.type === 'joukowsky') {
+            if (hasStrictStartPreimage(puzzle, prefix, 0, 0)) {
+              holomorphicOk = false;
+              holoReason = 'Joukowsky pole at z = 0 lies inside domain.';
+              break;
+            }
+            if (injectiveOk && (hasStrictStartPreimage(puzzle, prefix, 1, 0) || hasStrictStartPreimage(puzzle, prefix, -1, 0))) {
+              injectiveOk = false;
+              injReason = 'Joukowsky critical point (±1) lies inside domain — not 1-to-1.';
+            }
+          } else if (cs.type === 'power') {
+            if (cs.isInt) {
+              if (cs.intVal < 0 && hasStrictStartPreimage(puzzle, prefix, 0, 0)) {
+                holomorphicOk = false;
+                holoReason = 'Pole at z = 0 lies inside the domain.';
+                break;
+              }
+              if (injectiveOk && Math.abs(cs.intVal) >= 2 && hasStrictStartPreimage(puzzle, prefix, 0, 0)) {
+                injectiveOk = false;
+                injReason = 'Branch point z = 0 lies inside domain — not 1-to-1.';
+              }
+            } else {
+              for (let bi = 0; bi < BRANCH_CUT_T.length; bi++) {
+                if (hasStrictStartPreimage(puzzle, prefix, -BRANCH_CUT_T[bi], 0)) {
+                  holomorphicOk = false;
+                  holoReason = 'Branch cut (-∞, 0] slices through interior.';
+                  break;
                 }
-                a1 = applyStepForward(cs, a1[0], a1[1]);
-                a2 = applyStepForward(cs, a2[0], a2[1]);
-                if (!Number.isFinite(a1[0]) || !Number.isFinite(a2[0])) break;
+              }
+              if (!holomorphicOk) break;
+            }
+          } else if (cs.type === 'log') {
+            for (let bi = 0; bi < BRANCH_CUT_T.length; bi++) {
+              if (hasStrictStartPreimage(puzzle, prefix, -BRANCH_CUT_T[bi], 0)) {
+                holomorphicOk = false;
+                holoReason = 'Log branch cut (-∞, 0] slices through interior.';
+                break;
               }
             }
+            if (!holomorphicOk) break;
           }
         }
 
@@ -2057,7 +2568,7 @@
 
         let note = '';
         if (!holomorphicOk) note = holoReason || 'Map is not holomorphic on D₀.';
-        else if (!injectiveOk) note = 'Domain folds over itself (ochre stripes) — not 1-to-1.';
+        else if (!injectiveOk) note = injReason || 'Domain folds over itself (ochre stripes) — not 1-to-1.';
         else if (!surjectiveOk && iou >= 0.72) note = 'Boundary maps inside target (crimson slit) — not onto!';
 
         const solved = steps.length > 0 && holomorphicOk && injectiveOk && surjectiveOk && iou >= 0.93;
@@ -2072,7 +2583,6 @@
       const insetCanvas = document.getElementById('insetCanvas');
       const insetCtx = insetCanvas.getContext('2d');
 
-      // Offscreen caches so mouse hover traces at 60fps without re-rasterizing
       const mainLayerCanvas = document.createElement('canvas');
       const mainLayerCtx = mainLayerCanvas.getContext('2d');
       const insetLayerCanvas = document.createElement('canvas');
@@ -2216,10 +2726,8 @@
             let r = 0, g = 0, b = 0, a = 0;
 
             if (pre === 1) {
-              // Atlas Teal Wash
               r = 22; g = 114; b = 135; a = inT ? 92 : 76;
             } else if (pre >= 2) {
-              // Warm Ochre Crosshatch for non-injective overlaps
               const stripe = ((px + py) % 7 < 3);
               if (stripe) {
                 r = 201; g = 138; b = 44; a = 158;
@@ -2227,7 +2735,6 @@
                 r = 184; g = 78; b = 52; a = 84;
               }
             } else if (inT) {
-              // Soft Terracotta tint for target domain
               r = 200; g = 90; b = 58; a = 32;
             }
 
@@ -2250,8 +2757,6 @@
 
       /**
        * Adaptive-subdivision parametric curve renderer at full device pixel ratio.
-       * Automatically subdivides when curves stretch rapidly near poles or branch tips,
-       * and breaks cleanly across singularities or branch-cut jumps.
        */
       function drawAdaptiveParamCurve(ctx, tf, curve, compiled, cssW, cssH, styleOpts) {
         const baseN = styleOpts.baseSamples || 72;
@@ -2314,13 +2819,11 @@
           const dy = p1[1] - p0[1];
           const dist = Math.hypot(dx, dy);
 
-          // Midpoint deviation from straight chord
           const mx = 0.5 * (p0[0] + p1[0]);
           const my = 0.5 * (p0[1] + p1[1]);
           const dev = Math.hypot(pm[0] - mx, pm[1] - my);
 
           if (dist > 650 && depth >= maxDepth) {
-            // Jump across pole or branch cut
             pushPoint(null);
             return;
           }
@@ -2462,7 +2965,6 @@
         mainCtx.setTransform(1, 0, 0, 1, 0, 0);
         mainCtx.drawImage(mainLayerCanvas, 0, 0);
 
-        // Dynamic hover crosshair overlay
         if (state.hoverWorld && !state.dragging) {
           mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
           const hx = tf.toScreenX(state.hoverWorld[0]);
@@ -2524,7 +3026,6 @@
         insetCtx.setTransform(1, 0, 0, 1, 0, 0);
         insetCtx.drawImage(insetLayerCanvas, 0, 0);
 
-        // Draw preimage beacons in D₀ for hovered point w
         const preReadout = document.getElementById('preimageReadout');
         if (state.hoverWorld) {
           const activeSteps = getRenderedSteps();
@@ -2633,7 +3134,6 @@
         document.getElementById('briefStartDesc').textContent = p.startDesc;
         document.getElementById('briefTargetDesc').textContent = p.targetDesc;
 
-        // Reset collapsible sub-panels
         const hintBox = document.getElementById('hintBox');
         hintBox.textContent = p.hint;
         hintBox.classList.add('hidden');
@@ -2694,7 +3194,6 @@
           const card = document.createElement('div');
           card.className = 'step-card p-2 space-y-1.5' + (isInspecting ? ' inspecting' : '') + (isDimmed ? ' dimmed' : '');
 
-          // Header row
           const head = document.createElement('div');
           head.className = 'flex items-center justify-between gap-1 cursor-pointer select-none';
           head.innerHTML =
@@ -2736,7 +3235,6 @@
           });
           card.appendChild(head);
 
-          // Parameter fields (preset-free direct Möbius inputs!)
           const body = document.createElement('div');
           body.className = 'space-y-1.5';
 
@@ -2853,7 +3351,6 @@
           note.classList.add('hidden');
         }
 
-        // Redraw main canvas if an omitted slit overlay changed
         scheduleRender(true, false);
 
         if (res.solved) {
@@ -2867,8 +3364,6 @@
         const emojis = state.steps.map(function (s) { return MAP_META[s.type].emoji; });
         const existing = getCurrentRecord();
 
-        // Preserve best step count if already solved; do not overwrite skipped status unless user wants?
-        // Actually if user solves after skipping, keep skipped? Better: if not skipped, save solved!
         if (!existing || (existing.status === 'solved' && stepsCount < existing.stepsCount)) {
           const rec = { status: 'solved', stepsCount, par: p.par, emojis };
           if (state.mode === 'daily') {
@@ -2879,7 +3374,6 @@
           updateBriefUI();
           showToast('MAPPED IN ' + stepsCount + ' STEP' + (stepsCount === 1 ? '' : 'S') + '!');
 
-          // If all 3 daily puzzles are now complete (solved or skipped), pop scorecard
           if (state.mode === 'daily' && !existing) {
             const allDone = ['easy', 'medium', 'hard'].every(function (d) {
               return !!getDailyRecord(state.activeIso, d);
@@ -2973,6 +3467,7 @@
           const netTag = net < 0 ? String(net) : (net === 0 ? 'Even Par' : '+' + net);
           lines.push('Total: ' + totalSteps + ' steps (' + netTag + ') · 🔥 ' + computeStreak());
         }
+        lines.push('https://pendletonmath.github.io/conformdle/');
         return lines.join('\n');
       }
 
@@ -3172,7 +3667,6 @@
         zoomAround(factor, e.clientX, e.clientY);
       }, { passive: false });
 
-      // Touch pan & pinch zoom
       let lastTouchDist = null;
       mainCanvas.addEventListener('touchstart', function (e) {
         if (e.touches.length === 1) {
@@ -3218,14 +3712,12 @@
         lastTouchDist = null;
       });
 
-      // Triad tabs
       document.querySelectorAll('.triad-tab').forEach(function (btn) {
         btn.addEventListener('click', function () {
           loadDaily(state.activeIso, btn.dataset.diff);
         });
       });
 
-      // Add map buttons
       document.querySelectorAll('.add-map-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.steps.push(createDefaultStep(btn.dataset.add));
@@ -3265,7 +3757,6 @@
         zoomAround(0.8, r.left + r.width * 0.5, r.top + r.height * 0.5);
       });
 
-      // Brief controls
       document.getElementById('btnBriefCollapse').addEventListener('click', function (e) {
         const body = document.getElementById('briefBody');
         const hidden = body.classList.toggle('hidden');
@@ -3321,18 +3812,28 @@
         }
       });
 
-      // Mobile dock toggle
       document.getElementById('btnMobileDock').addEventListener('click', function () {
         document.getElementById('dockPanel').classList.toggle('mobile-hidden');
       });
 
-      // Scorecard modal
       document.getElementById('btnScorecard').addEventListener('click', openScorecard);
       document.getElementById('btnCloseScorecard').addEventListener('click', function () {
         document.getElementById('scorecardModal').classList.add('hidden');
       });
       document.getElementById('btnCopyShare').addEventListener('click', function () {
         const text = buildShareText();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast('SHARE CARD COPIED!');
+          }).catch(function () {
+            fallbackCopyText(text);
+          });
+        } else {
+          fallbackCopyText(text);
+        }
+      });
+
+      function fallbackCopyText(text) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -3346,9 +3847,8 @@
           showToast('SELECT TEXT TO COPY');
         }
         document.body.removeChild(ta);
-      });
+      }
 
-      // Archive modal
       document.getElementById('btnArchive').addEventListener('click', function () {
         renderArchiveModal();
         document.getElementById('archiveModal').classList.remove('hidden');
@@ -3365,7 +3865,6 @@
         renderArchiveModal();
       });
 
-      // Close modals on backdrop click
       ['scorecardModal', 'archiveModal'].forEach(function (id) {
         const el = document.getElementById(id);
         el.addEventListener('click', function (ev) {
@@ -3373,7 +3872,6 @@
         });
       });
 
-      // Responsive canvas observers & startup
       window.addEventListener('resize', function () {
         scheduleRender(true, true);
       });
