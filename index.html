@@ -2,12 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>CONFORMDLE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CONFORMDLE · Daily Atlas of the Complex Plane</title>
+  <meta name="description" content="A daily conformal-mapping puzzle. Chain Möbius, power, exp, log and Joukowsky maps to send each day's domain onto its target in as few steps as possible." />
+  <meta name="theme-color" content="#165E70" />
+  <link rel="canonical" href="https://pendletonmath.github.io/conformdle/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CONFORMDLE" />
+  <meta property="og:title" content="CONFORMDLE · Daily Atlas of the Complex Plane" />
+  <meta property="og:description" content="Three conformal-mapping puzzles a day. Map the domain onto the target, in as few steps as you can." />
+  <meta property="og:url" content="https://pendletonmath.github.io/conformdle/" />
+  <meta property="og:image" content="https://pendletonmath.github.io/conformdle/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="A CONFORMDLE puzzle: a teal start domain on a parchment grid beside a terracotta target region." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CONFORMDLE · Daily Atlas of the Complex Plane" />
+  <meta name="twitter:description" content="Three conformal-mapping puzzles a day. Map the domain onto the target, in as few steps as you can." />
+  <meta name="twitter:image" content="https://pendletonmath.github.io/conformdle/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23165E70'/%3E%3Cpath d='M2 13 C5 13, 6 4, 14 3' stroke='%23FAF7F0' stroke-width='2' fill='none'/%3E%3Cpath d='M2 8 L14 8' stroke='%23E4DDD0' stroke-width='1' stroke-dasharray='2 2'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23C85A3A'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
       --parchment: #F5F1E8;
@@ -93,8 +109,23 @@
       display: none !important;
     }
 
+    /* Transparent pane wrapper on desktop so pipeline & palette stay pixel-identical */
+    #dockPanes {
+      display: contents;
+    }
+
     .triad-short {
       display: none;
+    }
+
+    @keyframes stackTabPulse {
+      0% { transform: scale(1); background: var(--parchment-card); }
+      40% { transform: scale(1.06); background: #D7EEF3; }
+      100% { transform: scale(1); }
+    }
+
+    .tab-pulse {
+      animation: stackTabPulse 0.34s ease;
     }
 
     /* Crisp editorial pixel cards */
@@ -196,6 +227,53 @@
     .pip.teal { background: var(--teal); }
     .pip.skip { background: var(--terracotta); }
 
+    /* Verification pips carry a glyph too, so pass/fail never relies on colour alone */
+    .pip.glyph {
+      width: 13px;
+      height: 13px;
+      position: relative;
+    }
+    .pip.glyph::after {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1;
+      color: #FAF7F0;
+    }
+    .pip.glyph.ok::after { content: '✓'; }
+    .pip.glyph.bad::after { content: '✕'; }
+    .pip.glyph.warn::after { content: '!'; }
+
+    /* Visible keyboard focus */
+    .atlas-btn:focus-visible,
+    .atlas-input:focus-visible,
+    [data-focusable-row]:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    .sr-only-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Tap-to-inspect pill is a phone feature; keep it out of the desktop layout */
+    #mobileInspectBadge {
+      display: none;
+    }
+
     /* Custom subtle scrollbars */
     .atlas-scroll::-webkit-scrollbar {
       width: 6px;
@@ -244,7 +322,8 @@
 
     /* =====================================================================
      * MOBILE & NARROW TABLET RESPONSIVE LAYOUT (<= 900px)
-     * Stripped-down, map-builder-first layout. Desktop (> 900px) untouched.
+     * 3-layer layout: Unified Top Bar, Hero Plane, Swipeable/Collapsible Dock.
+     * Desktop (> 900px) remains completely untouched.
      * ===================================================================== */
     @media (max-width: 900px) {
       html, body {
@@ -262,7 +341,11 @@
         display: inline-flex !important;
       }
 
-      /* 1. Single-row slim mobile masthead */
+      .mobile-only-block {
+        display: block !important;
+      }
+
+      /* LAYER 1: Unified Top Chrome (Masthead + Compact Puzzle Strip) */
       #masthead {
         position: relative !important;
         top: auto !important;
@@ -276,8 +359,8 @@
         flex-direction: row;
         align-items: center !important;
         background: var(--parchment-card);
-        border-bottom: 2px solid var(--ink);
-        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+        border-bottom: 1px solid var(--grid-line);
+        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));
       }
 
       #mastheadRow1 {
@@ -309,9 +392,9 @@
       }
 
       #triadTabs .triad-tab {
-        min-height: 36px;
-        min-width: 38px;
-        padding: 5px 8px !important;
+        min-height: 34px;
+        min-width: 36px;
+        padding: 4px 8px !important;
         font-size: 10px !important;
       }
 
@@ -321,12 +404,12 @@
       }
 
       #headerActions .atlas-btn {
-        min-height: 36px;
-        padding: 5px 9px !important;
+        min-height: 34px;
+        padding: 4px 9px !important;
         font-size: 9px !important;
       }
 
-      /* 2. Ultra-compact 2-line problem strip */
+      /* Integrated slim puzzle strip (bottom half of Layer 1) */
       #briefCard {
         position: relative !important;
         top: auto !important;
@@ -340,9 +423,10 @@
         border-left: 0 !important;
         border-right: 0 !important;
         border-top: 0 !important;
+        border-bottom: 2px solid var(--ink) !important;
         box-shadow: none !important;
         background: var(--parchment-card);
-        padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)) !important;
+        padding: 4px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)) !important;
       }
 
       #briefBadge {
@@ -380,24 +464,26 @@
       }
 
       #btnMobileBriefToggle {
-        min-height: 32px;
-        padding: 4px 9px !important;
+        min-height: 30px;
+        padding: 3px 8px !important;
         font-size: 9px !important;
         flex-shrink: 0;
       }
 
       #briefBody {
         display: block !important;
-        margin-top: 4px !important;
+        margin-top: 3px !important;
       }
 
       #briefFormulaBox {
-        padding: 4px 7px !important;
+        background: transparent !important;
+        border: 0 !important;
+        padding: 0 !important;
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
         column-gap: 10px;
-        row-gap: 2px;
+        row-gap: 1px;
       }
 
       #briefFormulaBox > div {
@@ -408,7 +494,7 @@
         display: none;
         max-height: 36dvh;
         overflow-y: auto;
-        padding-top: 4px;
+        padding-top: 6px;
       }
 
       #briefCard.mobile-expanded #briefExtra {
@@ -421,12 +507,12 @@
         font-size: 9px !important;
       }
 
-      /* 3. Clean, unobstructed complex plane stage */
+      /* LAYER 2: Generous, Unobstructed Complex Plane Stage */
       #planeStage {
         position: relative !important;
         inset: auto !important;
         flex: 1 1 auto;
-        min-height: 30dvh;
+        min-height: 32dvh;
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -442,7 +528,6 @@
         overflow: hidden;
       }
 
-      /* Just 2 unobtrusive corner tools (D0 preview & reset view); pinch/pan handles zoom */
       #mobileCanvasTools {
         display: flex !important;
         flex-direction: row;
@@ -465,10 +550,11 @@
       #mobileInspectBadge {
         display: none !important;
         position: absolute;
+        top: 8px;
         left: max(8px, env(safe-area-inset-left));
-        bottom: 6px;
+        bottom: auto;
         z-index: 15;
-        max-width: calc(100% - 16px);
+        max-width: calc(100% - 102px);
         align-items: center;
         gap: 6px;
         padding: 4px 7px;
@@ -506,27 +592,23 @@
         font-size: 10px !important;
       }
 
-      /* Ultra-slim docked verification strip */
+      /* Verification pill floats softly over bottom of canvas (no extra stacked row!) */
       #verifyPill {
-        position: relative !important;
-        bottom: auto !important;
-        left: auto !important;
-        transform: none !important;
-        width: 100%;
-        max-width: none !important;
-        flex: 0 0 auto;
+        position: absolute !important;
+        bottom: 8px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: auto;
+        max-width: calc(100% - 16px) !important;
         z-index: 16;
-        border-radius: 0 !important;
-        border-left: 0 !important;
-        border-right: 0 !important;
-        border-top: 2px solid var(--ink) !important;
-        border-bottom: 2px solid var(--ink) !important;
-        box-shadow: none !important;
-        background: rgba(250, 247, 240, 0.98) !important;
-        padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)) !important;
+        border-radius: 4px !important;
+        border: 2px solid var(--ink) !important;
+        box-shadow: var(--shadow-soft) !important;
+        background: rgba(250, 247, 240, 0.92) !important;
+        padding: 4px 10px !important;
       }
 
-      /* 4. Map-Builder-First Bottom Workspace */
+      /* LAYER 3: Swipeable & Completely Collapsible Bottom Map Dock */
       #dockPanel {
         position: relative !important;
         top: auto !important;
@@ -535,38 +617,83 @@
         left: auto !important;
         width: 100% !important;
         flex: 0 0 auto;
-        height: 44dvh;
-        min-height: 240px;
-        max-height: 50dvh;
+        height: 40dvh;
+        min-height: 230px;
+        max-height: 46dvh;
         z-index: 25;
         border-radius: 0 !important;
-        border: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 0 !important;
+        border-top: 2px solid var(--ink) !important;
         box-shadow: none !important;
-        transition: height 0.18s ease, max-height 0.18s ease;
+        background: var(--parchment);
       }
 
-      #dockPanel.mobile-expanded {
-        height: 70dvh;
-        max-height: 74dvh;
+      /* Hide nested menus completely when collapsed */
+      #dockPanel.mobile-collapsed {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+      }
+
+      #dockPanel.mobile-collapsed #dockPanes {
+        display: none !important;
+      }
+
+      #dockPanel.mobile-collapsed #dockHeader {
+        border-bottom: 0 !important;
+        padding-bottom: max(7px, env(safe-area-inset-bottom)) !important;
       }
 
       #dockHeader {
-        padding: 5px max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left)) !important;
+        padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)) !important;
       }
 
       #dockHeader .atlas-btn {
-        min-height: 32px;
-        padding: 4px 8px !important;
+        min-height: 34px;
+        padding: 4px 9px !important;
         font-size: 9px !important;
       }
 
+      #mobilePaneTabs {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      /* Horizontal 2-pane swipe track: Left = Stack, Right = Square Map Grid */
+      #dockPanes {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        display: flex !important;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+
+      #dockPanes::-webkit-scrollbar {
+        display: none;
+      }
+
       #pipelineList {
-        padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)) !important;
+        flex: 0 0 100% !important;
+        width: 100%;
+        height: 100%;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        overflow-y: auto;
+        padding: 10px max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
         -webkit-overflow-scrolling: touch;
       }
 
       .step-card {
-        padding: 8px 10px !important;
+        padding: 9px 10px !important;
       }
 
       .step-card .step-act-btn {
@@ -594,35 +721,80 @@
         gap: 6px !important;
       }
 
-      /* Sleek single-row horizontal scrollable map ribbon — 1-tap chaining, zero vertical bloat */
+      /* Right Pane: Medium-large square conformal map tiles, vertically scrollable */
       #mapPalette {
-        padding: 7px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+        flex: 0 0 100% !important;
+        width: 100%;
+        height: 100%;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        border-top: 0 !important;
+        background: var(--parchment) !important;
+        padding: 7px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
       }
 
       #mapPaletteHeader {
-        display: none !important;
-      }
-
-      #mapPaletteGrid {
         display: flex !important;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        gap: 6px !important;
-        padding-bottom: 2px;
-        scrollbar-width: none;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px !important;
       }
 
-      #mapPaletteGrid::-webkit-scrollbar {
-        display: none;
+      /* Compact 3-column map tiles: all seven maps fit without scrolling */
+      #mapPaletteGrid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
       }
 
       #mapPaletteGrid .add-map-btn {
-        flex: 0 0 auto;
-        min-height: 40px;
-        padding: 6px 11px !important;
-        font-size: 10px !important;
-        gap: 6px !important;
+        grid-column: span 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center;
+        min-height: 62px;
+        padding: 5px 4px !important;
+        gap: 2px !important;
+        border-radius: 4px !important;
+        background: var(--parchment-card) !important;
+        box-shadow: var(--shadow-soft) !important;
+      }
+
+      /* Joukowsky spans the last row as a single wide, shorter tile */
+      #mapPaletteGrid .add-map-btn[data-add="joukowsky"] {
+        grid-column: 1 / -1 !important;
+        flex-direction: row !important;
+        gap: 10px !important;
+        min-height: 44px;
+      }
+
+      #mapPaletteGrid .add-map-btn .map-glyph {
+        font-size: 16px !important;
+        line-height: 1.1;
+      }
+
+      #mapPaletteGrid .add-map-btn[data-add="joukowsky"] .map-glyph {
+        font-size: 14px !important;
+      }
+
+      #mapPaletteGrid .add-map-btn .map-name {
+        font-size: 9.5px !important;
+        letter-spacing: 0.01em;
+      }
+
+      .mobile-map-sub {
+        display: block !important;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+        color: var(--ink-muted);
+        line-height: 1.1;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
       }
 
@@ -700,6 +872,10 @@
       #verifyPill {
         font-size: 10px;
       }
+
+      #verifyPill .verify-gap {
+        gap: 8px !important;
+      }
     }
 
     /* Landscape phone support */
@@ -711,25 +887,20 @@
       }
 
       #planeStage {
-        flex: 0 0 280px;
-        height: 280px;
-        min-height: 280px;
+        flex: 0 0 260px;
+        height: 260px;
+        min-height: 260px;
       }
 
-      #dockPanel,
-      #dockPanel.mobile-expanded {
-        height: auto;
-        min-height: 240px;
-        max-height: none;
-        overflow: visible;
-      }
-
-      #pipelineList {
-        overflow: visible;
-        max-height: none;
+      #dockPanel {
+        height: 260px;
+        min-height: 220px;
+        max-height: 280px;
       }
     }
   </style>
+  <!-- Compiled Tailwind utilities (v3.4). Kept after the custom styles above so utility classes like .hidden win, as they did with the CDN build. -->
+  <style id="tailwind-utilities">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-3{bottom:.75rem}.left-1\/2{left:50%}.left-2\.5{left:.625rem}.right-2\.5{right:.625rem}.right-\[346px\]{right:346px}.top-2\.5{top:.625rem}.top-\[64px\]{top:64px}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.col-span-2{grid-column:span 2/span 2}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.contents{display:contents}.hidden{display:none}.\!h-8{height:2rem!important}.h-3{height:.75rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-\[132px\]{height:132px}.h-full{height:100%}.max-h-\[82vh\]{max-height:82vh}.\!w-8{width:2rem!important}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-\[214px\]{width:214px}.w-\[2px\]{width:2px}.w-\[308px\]{width:308px}.w-\[332px\]{width:332px}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[440px\]{max-width:440px}.max-w-\[460px\]{max-width:460px}.max-w-\[560px\]{max-width:560px}.max-w-\[calc\(100vw-20px\)\]{max-width:calc(100vw - 20px)}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.\!justify-start{justify-content:flex-start!important}.justify-end{justify-content:flex-end}.\!justify-center{justify-content:center!important}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.rounded-\[2px\]{border-radius:2px}.\!rounded-b-none{border-bottom-right-radius:0!important;border-bottom-left-radius:0!important}.border{border-width:1px}.border-2{border-width:2px}.\!border-b-0{border-bottom-width:0!important}.border-b-2{border-bottom-width:2px}.border-l-2{border-left-width:2px}.border-t-2{border-top-width:2px}.border-dashed{border-style:dashed}.border-\[\#2B343B\]{--tw-border-opacity:1;border-color:rgb(43 52 59/var(--tw-border-opacity,1))}.border-\[\#387D55\]{--tw-border-opacity:1;border-color:rgb(56 125 85/var(--tw-border-opacity,1))}.border-\[\#626C73\]{--tw-border-opacity:1;border-color:rgb(98 108 115/var(--tw-border-opacity,1))}.border-\[\#C85A3A\]{--tw-border-opacity:1;border-color:rgb(200 90 58/var(--tw-border-opacity,1))}.border-\[\#C98A2C\]{--tw-border-opacity:1;border-color:rgb(201 138 44/var(--tw-border-opacity,1))}.border-\[\#E4DDD0\]{--tw-border-opacity:1;border-color:rgb(228 221 208/var(--tw-border-opacity,1))}.bg-\[\#165E70\]{--tw-bg-opacity:1;background-color:rgb(22 94 112/var(--tw-bg-opacity,1))}.bg-\[\#2B343B\]{--tw-bg-opacity:1;background-color:rgb(43 52 59/var(--tw-bg-opacity,1))}.bg-\[\#2B343B\]\/45{background-color:rgba(43,52,59,.45)}.bg-\[\#E4DDD0\]{--tw-bg-opacity:1;background-color:rgb(228 221 208/var(--tw-bg-opacity,1))}.bg-\[\#EAE3D2\]{--tw-bg-opacity:1;background-color:rgb(234 227 210/var(--tw-bg-opacity,1))}.bg-\[\#EDF7F0\]{--tw-bg-opacity:1;background-color:rgb(237 247 240/var(--tw-bg-opacity,1))}.bg-\[\#F5F1E8\]{--tw-bg-opacity:1;background-color:rgb(245 241 232/var(--tw-bg-opacity,1))}.bg-\[\#FAF7F0\]{--tw-bg-opacity:1;background-color:rgb(250 247 240/var(--tw-bg-opacity,1))}.bg-\[\#FDF3EE\]{--tw-bg-opacity:1;background-color:rgb(253 243 238/var(--tw-bg-opacity,1))}.bg-\[\#FDF8EC\]{--tw-bg-opacity:1;background-color:rgb(253 248 236/var(--tw-bg-opacity,1))}.\!p-0{padding:0!important}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-4{padding:1rem}.\!px-1{padding-left:.25rem!important;padding-right:.25rem!important}.\!px-1\.5{padding-left:.375rem!important;padding-right:.375rem!important}.\!px-2{padding-left:.5rem!important;padding-right:.5rem!important}.\!px-2\.5{padding-left:.625rem!important;padding-right:.625rem!important}.\!px-3{padding-left:.75rem!important;padding-right:.75rem!important}.\!py-0{padding-top:0!important;padding-bottom:0!important}.\!py-0\.5{padding-top:.125rem!important;padding-bottom:.125rem!important}.\!py-1{padding-top:.25rem!important;padding-bottom:.25rem!important}.\!py-1\.5{padding-top:.375rem!important;padding-bottom:.375rem!important}.\!py-2{padding-top:.5rem!important;padding-bottom:.5rem!important}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.pl-2{padding-left:.5rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.text-center{text-align:center}.text-right{text-align:right}.\!text-\[14px\]{font-size:14px!important}.\!text-\[8px\]{font-size:8px!important}.\!text-\[9px\]{font-size:9px!important}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-\[13px\]{font-size:13px}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[18px\]{font-size:18px}.text-\[8px\]{font-size:8px}.text-\[9px\]{font-size:9px}.font-bold{font-weight:700}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.text-\[\#165E70\]{--tw-text-opacity:1;color:rgb(22 94 112/var(--tw-text-opacity,1))}.text-\[\#2B343B\]{--tw-text-opacity:1;color:rgb(43 52 59/var(--tw-text-opacity,1))}.text-\[\#387D55\]{--tw-text-opacity:1;color:rgb(56 125 85/var(--tw-text-opacity,1))}.text-\[\#626C73\]{--tw-text-opacity:1;color:rgb(98 108 115/var(--tw-text-opacity,1))}.text-\[\#B83535\]{--tw-text-opacity:1;color:rgb(184 53 53/var(--tw-text-opacity,1))}.text-\[\#C85A3A\]{--tw-text-opacity:1;color:rgb(200 90 58/var(--tw-text-opacity,1))}.text-\[\#FAF7F0\]{--tw-text-opacity:1;color:rgb(250 247 240/var(--tw-text-opacity,1))}.\!shadow-none{--tw-shadow:0 0 #0000!important;--tw-shadow-colored:0 0 #0000!important;box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)!important}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.invert{--tw-invert:invert(100%)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px)}.backdrop-blur-\[2px\],.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:bg-\[\#FFFDF8\]:hover{--tw-bg-opacity:1;background-color:rgb(255 253 248/var(--tw-bg-opacity,1))}@media (min-width:640px){.sm\:inline{display:inline}.sm\:hidden{display:none}.sm\:w-auto{width:auto}.sm\:flex-none{flex:none}}@media (min-width:768px){.md\:inline{display:inline}}@media (min-width:1024px){.lg\:flex{display:flex}}</style>
 </head>
 <body>
   <!-- Toast Banner -->
@@ -804,7 +975,7 @@
         </div>
         <h1 id="briefTitle" class="font-retro font-bold text-[18px] leading-tight text-[#2B343B]">First Quadrant</h1>
       </div>
-      <button id="btnBriefCollapse" class="atlas-btn !px-1.5 !py-0.5 !text-[9px]" title="Toggle brief">–</button>
+      <button id="btnBriefCollapse" class="atlas-btn !px-1.5 !py-0.5 !text-[9px]" title="Collapse puzzle brief" aria-label="Collapse puzzle brief" aria-expanded="true">–</button>
       <button id="btnMobileBriefToggle" class="mobile-only atlas-btn !px-2 !py-1 !text-[9px]" aria-expanded="false">HINT / ?</button>
     </div>
 
@@ -887,35 +1058,35 @@
         <button id="btnMobileInspectClear" class="atlas-btn !px-1.5 !py-0.5 !text-[9px]" aria-label="Clear inspect pin">✕</button>
       </div>
 
-      <!-- Floating Bottom-Left Start Domain (D₀) Cartouche Inset (Toggleable Overlay on Mobile) -->
-      <section id="insetCard" class="atlas-card fixed bottom-3 left-2.5 z-20 w-[212px] p-2 pointer-events-auto">
+      <!-- Floating Bottom-Left Start Domain (D₀) Cartouche Inset -->
+      <aside id="insetCard" class="atlas-card fixed bottom-3 left-2.5 z-20 w-[214px] p-2 pointer-events-auto">
         <div class="flex items-center justify-between gap-1 mb-1">
-          <span class="font-pixel text-[9px] text-[#165E70]">START DOMAIN D₀</span>
+          <span class="font-pixel text-[8px] text-[#165E70] shrink-0">START DOMAIN D₀</span>
           <div class="flex items-center gap-1 min-w-0">
             <span id="hoverCoordReadout" class="desktop-only font-math text-[10px] text-[#626C73] truncate">w = —</span>
-            <button id="btnMobileInsetClose" class="hidden atlas-btn" aria-label="Close start domain inset">✕</button>
+            <button id="btnMobileInsetClose" class="mobile-only atlas-btn !px-1 !py-0 !text-[9px]" aria-label="Close inset">✕</button>
           </div>
         </div>
-        <div id="insetCanvasBox" class="relative w-full h-[148px] border-2 border-[#2B343B] bg-[#F5F1E8] overflow-hidden">
+        <div id="insetCanvasBox" class="w-full h-[132px] border border-[#2B343B] bg-[#F5F1E8] overflow-hidden">
           <canvas id="insetCanvas" class="w-full h-full block"></canvas>
         </div>
-        <div id="preimageReadout" class="mt-1 font-math text-[10px] text-[#626C73] truncate">Hover plane to trace z₀</div>
-      </section>
+        <div id="preimageReadout" class="font-math text-[10px] text-[#2B343B] mt-1 truncate">Hover plane to trace z₀</div>
+      </aside>
     </div>
 
-    <!-- Floating Bottom-Center Live Verification Pill (Full-Width Bar Below Canvas on Mobile) -->
-    <section id="verifyPill" class="atlas-card fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 pointer-events-auto flex flex-col items-center gap-1 max-w-[460px]">
-      <div class="flex items-center gap-3 flex-wrap justify-center">
+    <!-- Floating Bottom-Center Live Verification Pill (Floats Gently Over Canvas Bottom on Mobile) -->
+    <section id="verifyPill" aria-label="Live verification" class="atlas-card fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 pointer-events-auto flex flex-col items-center gap-1 max-w-[460px]">
+      <div class="verify-gap flex items-center gap-3 flex-wrap justify-center">
         <div class="flex items-center gap-1.5" title="No poles or branch cuts inside D₀">
-          <span id="pipHolo" class="pip"></span>
+          <span id="pipHolo" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">HOLO</span>
         </div>
         <div class="flex items-center gap-1.5" title="One-to-one (no folds or overlaps)">
-          <span id="pipInj" class="pip"></span>
+          <span id="pipInj" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">1-TO-1</span>
         </div>
         <div class="flex items-center gap-1.5" title="Surjective onto target (no omitted slits)">
-          <span id="pipOnto" class="pip"></span>
+          <span id="pipOnto" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">ONTO</span>
         </div>
         <div class="h-3 w-[2px] bg-[#E4DDD0]"></div>
@@ -924,82 +1095,99 @@
           <span id="matchPctText" class="font-math font-bold text-[12px] text-[#2B343B]">0%</span>
         </div>
       </div>
+      <div id="verifyStatusSr" class="sr-only-text" aria-live="polite"></div>
       <div id="verifyNote" class="hidden font-retro text-[11px] text-[#B83535] text-center leading-tight"></div>
     </section>
   </div>
 
-  <!-- Floating Right-Side Map Composition Dock (Expandable Bottom Drawer on Mobile) -->
+  <!-- Floating Right-Side Map Composition Dock (Swipeable & Collapsible Bottom Drawer on Mobile) -->
   <aside id="dockPanel" class="atlas-card fixed top-[64px] right-2.5 bottom-3 z-20 w-[332px] flex flex-col pointer-events-auto overflow-hidden">
     <!-- Dock Header -->
     <div id="dockHeader" class="px-3 py-2 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <span class="desktop-only font-pixel text-[10px] text-[#2B343B]">MAP PIPELINE</span>
         <span id="stepCountBadge" class="desktop-only font-math text-[11px] font-bold px-1.5 py-0.2 border border-[#2B343B] bg-[#FAF7F0]">0 steps</span>
-        <span id="mobileDockTitle" class="mobile-only font-pixel text-[10px] text-[#2B343B] truncate">MAPS (0) · PAR 2</span>
+        <!-- Mobile 2-Pane Switcher (Swipe right from + MAPS to view STACK) -->
+        <div id="mobilePaneTabs" class="mobile-only">
+          <button id="btnMobilePaneStack" class="atlas-btn !py-1 !px-2 !text-[9px]">◀ STACK (0)</button>
+          <button id="btnMobilePaneMaps" class="atlas-btn active !py-1 !px-2 !text-[9px]">+ MAPS</button>
+        </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnMobileDockExpand" class="mobile-only atlas-btn !py-0.5 !px-2 !text-[8px]" aria-expanded="false">EXPAND ▲</button>
         <button id="btnInspectFinal" class="hidden atlas-btn primary !py-0.5 !px-2 !text-[8px]">SHOW FINAL</button>
         <button id="btnClearSteps" class="atlas-btn !py-0.5 !px-2 !text-[8px]" title="Clear all maps">CLEAR</button>
+        <button id="btnMobileDockExpand" class="mobile-only atlas-btn !py-0.5 !px-2 !text-[8px]" aria-expanded="true">HIDE ▼</button>
       </div>
     </div>
 
-    <!-- Active Pipeline List -->
-    <div id="pipelineList" class="flex-1 overflow-y-auto atlas-scroll p-2.5 space-y-2 bg-[#F5F1E8]">
-      <!-- Rendered dynamically -->
-    </div>
-
-    <!-- Elementary Map Palette (2-Col Grid on Desktop; 1-Row Horizontal Ribbon on Mobile) -->
-    <div id="mapPalette" class="p-2.5 border-t-2 border-[#2B343B] bg-[#FAF7F0]">
-      <div id="mapPaletteHeader" class="flex items-center justify-between mb-1.5">
-        <span class="font-pixel text-[9px] text-[#626C73]">APPEND CONFORMAL MAP</span>
-        <span id="inspectHint" class="font-retro text-[11px] text-[#626C73]">Tap step to inspect</span>
+    <!-- Desktop: transparent flex wrapper; Mobile: 2-pane horizontal swipe track -->
+    <div id="dockPanes">
+      <!-- Active Pipeline List (Left swipe pane on mobile) -->
+      <div id="pipelineList" class="flex-1 overflow-y-auto atlas-scroll p-2.5 space-y-2 bg-[#F5F1E8]">
+        <!-- Rendered dynamically -->
       </div>
-      <div id="mapPaletteGrid" class="grid grid-cols-2 gap-1.5">
-        <button data-add="mobius" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
-          <span class="font-math font-bold text-[#165E70]">M</span>
-          <span>MÖBIUS</span>
-        </button>
-        <button data-add="power" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
-          <span class="font-math font-bold text-[#165E70]">zᵅ</span>
-          <span>POWER</span>
-        </button>
-        <button data-add="rotscale" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
-          <span class="font-math font-bold text-[#165E70]">reⁱᶿ</span>
-          <span>ROT/SCALE</span>
-        </button>
-        <button data-add="translate" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
-          <span class="font-math font-bold text-[#165E70]">+b</span>
-          <span>SHIFT</span>
-        </button>
-        <button data-add="exp" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
-          <span class="font-math font-bold text-[#165E70]">eᵏᶻ</span>
-          <span>EXP</span>
-        </button>
-        <button data-add="log" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
-          <span class="font-math font-bold text-[#165E70]">Log</span>
-          <span>LOG</span>
-        </button>
-        <button data-add="joukowsky" class="add-map-btn atlas-btn col-span-2 !justify-center !px-2 !py-1.5">
-          <span class="font-math font-bold text-[#165E70]">½(z+1/z)</span>
-          <span>JOUKOWSKY</span>
-        </button>
+
+      <!-- Elementary Map Palette (Right default pane on mobile: scrollable square tiles) -->
+      <div id="mapPalette" class="p-2.5 border-t-2 border-[#2B343B] bg-[#FAF7F0]">
+        <div id="mapPaletteHeader" class="flex items-center justify-between mb-1.5">
+          <span class="desktop-only font-pixel text-[9px] text-[#626C73]">APPEND CONFORMAL MAP</span>
+          <span id="inspectHint" class="desktop-only font-retro text-[11px] text-[#626C73]">Click step to inspect</span>
+          <span class="mobile-only font-pixel text-[9px] text-[#626C73]">TAP TO ADD MAP</span>
+          <span class="mobile-only font-retro text-[11px] text-[#165E70]">Swipe right → Stack</span>
+        </div>
+        <div id="mapPaletteGrid" class="grid grid-cols-2 gap-1.5">
+          <button data-add="mobius" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+            <span class="map-glyph font-math font-bold text-[#165E70]">M</span>
+            <span class="map-name">MÖBIUS</span>
+            <span class="mobile-map-sub mobile-only">(az+b)/(cz+d)</span>
+          </button>
+          <button data-add="power" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+            <span class="map-glyph font-math font-bold text-[#165E70]">zᵅ</span>
+            <span class="map-name">POWER</span>
+            <span class="mobile-map-sub mobile-only">z^α</span>
+          </button>
+          <button data-add="rotscale" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+            <span class="map-glyph font-math font-bold text-[#165E70]">reⁱᶿ</span>
+            <span class="map-name">ROT/SCALE</span>
+            <span class="mobile-map-sub mobile-only">r·e^(iθ)·z</span>
+          </button>
+          <button data-add="translate" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+            <span class="map-glyph font-math font-bold text-[#165E70]">+b</span>
+            <span class="map-name">SHIFT</span>
+            <span class="mobile-map-sub mobile-only">z + b</span>
+          </button>
+          <button data-add="exp" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+            <span class="map-glyph font-math font-bold text-[#165E70]">eᵏᶻ</span>
+            <span class="map-name">EXP</span>
+            <span class="mobile-map-sub mobile-only">e^(kz)</span>
+          </button>
+          <button data-add="log" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
+            <span class="map-glyph font-math font-bold text-[#165E70]">Log</span>
+            <span class="map-name">LOG</span>
+            <span class="mobile-map-sub mobile-only">Log(z)</span>
+          </button>
+          <button data-add="joukowsky" class="add-map-btn atlas-btn col-span-2 !justify-center !px-2 !py-1.5">
+            <span class="map-glyph font-math font-bold text-[#165E70]">½(z+1/z)</span>
+            <span class="map-name">JOUKOWSKY</span>
+            <span class="mobile-map-sub mobile-only">Airfoil map</span>
+          </button>
+        </div>
       </div>
     </div>
   </aside>
 
   <!-- Zoom Controls (Desktop: bottom right of plane, left of dock) -->
   <div class="desktop-only fixed bottom-3 right-[346px] z-20 hidden lg:flex flex-col gap-1 pointer-events-auto">
-    <button id="btnZoomIn" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">+</button>
-    <button id="btnZoomOut" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">−</button>
+    <button id="btnZoomIn" aria-label="Zoom in" title="Zoom in" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">+</button>
+    <button id="btnZoomOut" aria-label="Zoom out" title="Zoom out" class="atlas-btn !w-8 !h-8 !p-0 font-math !text-[14px]">−</button>
   </div>
 
   <!-- Daily Scorecard Modal (Bottom Sheet on Mobile) -->
   <div id="scorecardModal" class="atlas-modal-backdrop hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="atlas-modal-sheet atlas-card w-full max-w-[440px] bg-[#FAF7F0] overflow-hidden">
+    <div role="dialog" aria-modal="true" aria-labelledby="scTitle" class="atlas-modal-sheet atlas-card w-full max-w-[440px] bg-[#FAF7F0] overflow-hidden">
       <div class="atlas-modal-header px-4 py-3 flex items-start justify-between border-b-2 border-[#2B343B] bg-[#EAE3D2]">
         <div>
-          <div class="font-pixel text-[14px] text-[#2B343B]">CONFORMDLE SCORECARD</div>
+          <div id="scTitle" class="font-pixel text-[14px] text-[#2B343B]">CONFORMDLE SCORECARD</div>
           <div id="scEdition" class="font-retro text-[13px] text-[#626C73]">Daily Atlas #15 · 2026-11-29</div>
         </div>
         <button id="btnCloseScorecard" class="atlas-modal-close atlas-btn !px-2 !py-1" aria-label="Close scorecard">✕</button>
@@ -1037,9 +1225,9 @@
 
   <!-- Archive & Classic Backlog Modal (Bottom Sheet on Mobile) -->
   <div id="archiveModal" class="atlas-modal-backdrop hidden fixed inset-0 z-50 bg-[#2B343B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="atlas-modal-sheet atlas-card w-full max-w-[560px] max-h-[82vh] flex flex-col bg-[#FAF7F0] overflow-hidden">
+    <div role="dialog" aria-modal="true" aria-labelledby="archiveTitle" class="atlas-modal-sheet atlas-card w-full max-w-[560px] max-h-[82vh] flex flex-col bg-[#FAF7F0] overflow-hidden">
       <div class="atlas-modal-header px-4 py-3 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between">
-        <div class="font-pixel text-[13px] text-[#2B343B]">ATLAS ARCHIVE &amp; BACKLOG</div>
+        <div id="archiveTitle" class="font-pixel text-[13px] text-[#2B343B]">ATLAS ARCHIVE &amp; BACKLOG</div>
         <button id="btnCloseArchive" class="atlas-modal-close atlas-btn !px-2 !py-1" aria-label="Close archive">✕</button>
       </div>
 
@@ -3406,7 +3594,8 @@
         dragStart: null,
         hoverWorld: null,
         lastVerify: null,
-        archiveTab: 'daily'
+        archiveTab: 'daily',
+        mobileDockPane: 'maps' // 'maps' (right pane) | 'stack' (left pane)
       };
 
       function getDailyRecord(iso, diff) {
@@ -3434,8 +3623,12 @@
         let checkIso = state.todayIso;
         for (let i = 0; i < 365; i++) {
           const day = store.daily[checkIso];
-          const done = day && (day.easy || day.medium || day.hard) &&
-            ['easy', 'medium', 'hard'].some(function (k) { return day[k] && day[k].status === 'solved'; });
+          // Only solves made on the puzzle's own day count. Records saved before
+          // solvedOn existed have no date and are treated as on-the-day.
+          const done = day && ['easy', 'medium', 'hard'].some(function (k) {
+            const r = day[k];
+            return r && r.status === 'solved' && (!r.solvedOn || r.solvedOn === checkIso);
+          });
           if (done) {
             streak++;
             checkIso = shiftIsoDate(checkIso, -1);
@@ -4197,6 +4390,13 @@
           const cls = rec ? (rec.status === 'solved' ? 'ok' : 'skip') : '';
           const el = document.getElementById('pip-' + d);
           if (el) el.className = 'pip ' + cls;
+          const tab = document.querySelector('.triad-tab[data-diff="' + d + '"]');
+          if (tab) {
+            const label = d.charAt(0).toUpperCase() + d.slice(1);
+            const status = rec ? (rec.status === 'solved' ? 'solved' : 'gave up') : 'not yet mapped';
+            tab.title = label + ' — ' + status;
+            tab.setAttribute('aria-label', label + ' puzzle, ' + status);
+          }
         }
         document.querySelectorAll('.triad-tab').forEach(function (btn) {
           const active = state.mode === 'daily' && btn.dataset.diff === state.activeDiff;
@@ -4218,18 +4418,16 @@
             : 'C#' + (state.activeClassicIdx + 1);
         }
 
-        document.getElementById('briefBadge').textContent = state.mode === 'daily'
+        const briefBadge = document.getElementById('briefBadge');
+        briefBadge.textContent = state.mode === 'daily'
           ? 'DAILY · ' + state.activeDiff.toUpperCase()
           : 'CLASSIC #' + (state.activeClassicIdx + 1);
+        // In daily mode the highlighted EASY/MED/HARD tab already says this
+        briefBadge.classList.toggle('hidden', state.mode === 'daily');
         document.getElementById('briefPar').textContent = 'PAR ' + p.par;
         document.getElementById('briefTitle').textContent = p.title;
         document.getElementById('briefStartDesc').textContent = p.startDesc;
         document.getElementById('briefTargetDesc').textContent = p.targetDesc;
-
-        const mobileDockTitle = document.getElementById('mobileDockTitle');
-        if (mobileDockTitle) {
-          mobileDockTitle.textContent = 'MAPS (' + state.steps.length + ') · PAR ' + p.par;
-        }
 
         const hintBox = document.getElementById('hintBox');
         hintBox.textContent = p.hint;
@@ -4239,29 +4437,98 @@
         document.getElementById('giveUpConfirmWrap').classList.add('hidden');
 
         const rec = getCurrentRecord();
-        const revealBox = document.getElementById('revealBox');
         const solvedBanner = document.getElementById('solvedBanner');
-
-        if (rec && rec.status === 'skipped') {
-          revealBox.classList.remove('hidden');
-          document.getElementById('revealStepsText').innerHTML = p.parSteps.map(function (st, idx) {
-            return '<div>' + (idx + 1) + '. ' + describeStepHuman(st) + '</div>';
-          }).join('');
-          setMobileBriefExpanded(true);
-        } else {
-          revealBox.classList.add('hidden');
-        }
+        const revealBox = document.getElementById('revealBox');
 
         if (rec && rec.status === 'solved') {
-          solvedBanner.classList.remove('hidden');
-          const diffPar = rec.stepsCount - p.par;
-          const parText = diffPar < 0 ? Math.abs(diffPar) + ' under Par!' : (diffPar === 0 ? 'Even Par' : '+' + diffPar + ' over Par');
+          const delta = rec.stepsCount - p.par;
+          const parText = delta < 0 ? Math.abs(delta) + ' under Par' : (delta === 0 ? 'Even Par' : '+' + delta + ' over Par');
+          document.getElementById('solvedTitle').textContent = delta <= 0 ? 'CONFORMAL PAR!' : 'DOMAIN MAPPED!';
           document.getElementById('solvedSub').textContent = rec.stepsCount + ' step' + (rec.stepsCount === 1 ? '' : 's') + ' · ' + parText;
+          solvedBanner.classList.remove('hidden');
         } else {
           solvedBanner.classList.add('hidden');
         }
 
+        if (rec && rec.status === 'skipped') {
+          const revealText = document.getElementById('revealStepsText');
+          revealText.innerHTML = p.parSteps.map(function (st, idx) {
+            return '<div>' + (idx + 1) + '. ' + describeStepHuman(st) + '</div>';
+          }).join('');
+          revealBox.classList.remove('hidden');
+        } else {
+          revealBox.classList.add('hidden');
+        }
+
         updateTriadPips();
+        updateMobileDockHeaderUI();
+      }
+
+      function updateMobileDockHeaderUI() {
+        const stackBtn = document.getElementById('btnMobilePaneStack');
+        const mapsBtn = document.getElementById('btnMobilePaneMaps');
+        const clearBtn = document.getElementById('btnClearSteps');
+        const dock = document.getElementById('dockPanel');
+        const isCollapsed = dock && dock.classList.contains('mobile-collapsed');
+
+        if (stackBtn) {
+          stackBtn.textContent = '◀ STACK (' + state.steps.length + ')';
+          stackBtn.classList.toggle('active', !isCollapsed && state.mobileDockPane === 'stack');
+        }
+        if (mapsBtn) {
+          mapsBtn.classList.toggle('active', !isCollapsed && state.mobileDockPane === 'maps');
+        }
+        if (clearBtn && window.innerWidth <= 900) {
+          clearBtn.classList.toggle('hidden', isCollapsed || state.mobileDockPane !== 'stack' || state.steps.length === 0);
+        } else if (clearBtn) {
+          clearBtn.classList.remove('hidden');
+        }
+      }
+
+      function setMobileDockCollapsed(collapsed) {
+        const dock = document.getElementById('dockPanel');
+        const btn = document.getElementById('btnMobileDockExpand');
+        if (!dock || !btn) return;
+        dock.classList.toggle('mobile-collapsed', collapsed);
+        btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        btn.textContent = collapsed ? 'SHOW ▲' : 'HIDE ▼';
+        updateMobileDockHeaderUI();
+        if (!collapsed) {
+          requestAnimationFrame(function () {
+            syncMobileDockScroll(false);
+            scheduleRender(true, false);
+          });
+        } else {
+          requestAnimationFrame(function () {
+            scheduleRender(true, false);
+          });
+        }
+      }
+
+      function syncMobileDockScroll(smooth) {
+        if (window.innerWidth > 900) return;
+        const panes = document.getElementById('dockPanes');
+        if (!panes || panes.clientWidth < 10) return;
+        const targetX = state.mobileDockPane === 'maps' ? panes.clientWidth : 0;
+        if (smooth && panes.scrollTo) {
+          panes.scrollTo({ left: targetX, behavior: 'smooth' });
+        } else {
+          panes.scrollLeft = targetX;
+        }
+      }
+
+      function setMobileDockPane(pane, smooth) {
+        state.mobileDockPane = pane === 'stack' ? 'stack' : 'maps';
+        const dock = document.getElementById('dockPanel');
+        if (dock && dock.classList.contains('mobile-collapsed')) {
+          setMobileDockCollapsed(false);
+          requestAnimationFrame(function () {
+            syncMobileDockScroll(false);
+          });
+          return;
+        }
+        updateMobileDockHeaderUI();
+        syncMobileDockScroll(!!smooth);
       }
 
       function renderPipelineUI() {
@@ -4270,17 +4537,15 @@
         const finalBtn = document.getElementById('btnInspectFinal');
 
         countBadge.textContent = state.steps.length + ' step' + (state.steps.length === 1 ? '' : 's');
-        const mobileDockTitle = document.getElementById('mobileDockTitle');
-        if (mobileDockTitle && state.puzzle) {
-          mobileDockTitle.textContent = 'MAPS (' + state.steps.length + ') · PAR ' + state.puzzle.par;
-        }
+        updateMobileDockHeaderUI();
         finalBtn.classList.toggle('hidden', state.inspectStage === null);
 
         if (state.steps.length === 0) {
           list.innerHTML =
             '<div class="border-2 border-dashed border-[#626C73] p-4 text-center space-y-1 bg-[#FAF7F0]">' +
               '<div class="font-pixel text-[10px] text-[#2B343B]">IDENTITY MAP (w = z)</div>' +
-              '<div class="font-retro text-[12px] text-[#626C73]">Choose an elementary conformal map below to start deforming D₀ into the terracotta target.</div>' +
+              '<div class="desktop-only font-retro text-[12px] text-[#626C73]">Choose an elementary conformal map below to start deforming D₀ into the terracotta target.</div>' +
+              '<div class="mobile-only-block hidden font-retro text-[12px] text-[#626C73]">Swipe left or tap + MAPS to add your first conformal map.</div>' +
             '</div>';
           return;
         }
@@ -4440,9 +4705,18 @@
         const pct = document.getElementById('matchPctText');
         const note = document.getElementById('verifyNote');
 
-        pipHolo.className = 'pip ' + (res.holomorphicOk ? 'ok' : 'bad');
-        pipInj.className = 'pip ' + (res.injectiveOk ? 'ok' : 'warn');
-        pipOnto.className = 'pip ' + (res.surjectiveOk ? 'ok' : 'bad');
+        pipHolo.className = 'pip glyph ' + (res.holomorphicOk ? 'ok' : 'bad');
+        pipInj.className = 'pip glyph ' + (res.injectiveOk ? 'ok' : 'warn');
+        pipOnto.className = 'pip glyph ' + (res.surjectiveOk ? 'ok' : 'bad');
+        const srEl = document.getElementById('verifyStatusSr');
+        if (srEl) {
+          srEl.textContent = res.solved
+            ? 'Solved. Match ' + Math.round(res.iou * 100) + ' percent.'
+            : 'Holomorphic ' + (res.holomorphicOk ? 'yes' : 'no') +
+              ', one-to-one ' + (res.injectiveOk ? 'yes' : 'no') +
+              ', onto ' + (res.surjectiveOk ? 'yes' : 'no') +
+              ', match ' + Math.round(res.iou * 100) + ' percent.' + (res.note ? ' ' + res.note : '');
+        }
         pct.textContent = Math.round(res.iou * 100) + '%';
         pct.style.color = res.solved ? '#387D55' : (res.iou >= 0.85 ? '#165E70' : '#2B343B');
 
@@ -4468,7 +4742,14 @@
 
         if (!existing || (existing.status === 'solved' && stepsCount < existing.stepsCount)) {
           const isFirstTime = !existing;
-          const rec = { status: 'solved', stepsCount, par: p.par, emojis };
+          const rec = {
+            status: 'solved',
+            stepsCount,
+            par: p.par,
+            emojis,
+            // Keep the date of the first solve so improving an old score never changes the streak
+            solvedOn: existing && existing.solvedOn ? existing.solvedOn : getTodayIso()
+          };
           if (state.mode === 'daily') {
             setDailyRecord(state.activeIso, state.activeDiff, rec);
           } else {
@@ -4548,6 +4829,11 @@
         resetViewportToPuzzle();
         updateBriefUI();
         renderPipelineUI();
+        if (window.innerWidth <= 900) {
+          state.mobileDockPane = 'maps';
+          updateMobileDockHeaderUI();
+          requestAnimationFrame(function () { syncMobileDockScroll(false); });
+        }
         scheduleRender(true, true);
         runVerifyNow();
       }
@@ -4564,8 +4850,61 @@
         resetViewportToPuzzle();
         updateBriefUI();
         renderPipelineUI();
+        if (window.innerWidth <= 900) {
+          state.mobileDockPane = 'maps';
+          updateMobileDockHeaderUI();
+          requestAnimationFrame(function () { syncMobileDockScroll(false); });
+        }
         scheduleRender(true, true);
         runVerifyNow();
+      }
+
+      /* Accessible modal helpers: focus moves into the dialog, Escape closes, focus returns */
+      const MODAL_IDS = ['scorecardModal', 'archiveModal'];
+      let modalReturnFocus = null;
+
+      function getOpenModalId() {
+        for (let i = 0; i < MODAL_IDS.length; i++) {
+          const el = document.getElementById(MODAL_IDS[i]);
+          if (el && !el.classList.contains('hidden')) return MODAL_IDS[i];
+        }
+        return null;
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const wasOpen = !el.classList.contains('hidden');
+        if (!wasOpen && !getOpenModalId()) modalReturnFocus = document.activeElement;
+        el.classList.remove('hidden');
+        if (!wasOpen) {
+          const closeBtn = el.querySelector('.atlas-modal-close');
+          if (closeBtn) closeBtn.focus({ preventScroll: true });
+        }
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden')) return;
+        el.classList.add('hidden');
+        if (!getOpenModalId() && modalReturnFocus && document.contains(modalReturnFocus)) {
+          try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
+        modalReturnFocus = null;
+      }
+
+      // Clickable rows inside dialogs: reachable and activatable from the keyboard
+      function makeRowActivatable(row, label) {
+        row.setAttribute('role', 'button');
+        row.setAttribute('tabindex', '0');
+        row.setAttribute('data-focusable-row', '');
+        if (label) row.setAttribute('aria-label', label);
+        row.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            row.click();
+          }
+        });
       }
 
       /* =========================================================================
@@ -4654,9 +4993,10 @@
 
           row.style.cursor = 'pointer';
           row.addEventListener('click', function () {
-            document.getElementById('scorecardModal').classList.add('hidden');
+            closeModal('scorecardModal');
             loadDaily(iso, d);
           });
+          makeRowActivatable(row, 'Open ' + d + ' puzzle: ' + p.title);
           rows.appendChild(row);
         });
 
@@ -4670,7 +5010,7 @@
         document.getElementById('scStreak').textContent = String(computeStreak());
         document.getElementById('scSolvedCount').textContent = solvedCount + '/3';
         document.getElementById('sharePreview').textContent = buildShareText();
-        document.getElementById('scorecardModal').classList.remove('hidden');
+        openModal('scorecardModal');
       }
 
       /* =========================================================================
@@ -4706,7 +5046,7 @@
               btn.innerHTML = '<span class="pip ' + cls + '"></span><span>' + d.slice(0, 3).toUpperCase() + '</span>';
               btn.title = triad[d].title + ' (Par ' + triad[d].par + ')';
               btn.addEventListener('click', function () {
-                document.getElementById('archiveModal').classList.add('hidden');
+                closeModal('archiveModal');
                 loadDaily(iso, d);
               });
               right.appendChild(btn);
@@ -4732,9 +5072,10 @@
               '</div>' +
               '<span class="font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#EAE3D2] shrink-0">PAR ' + p.par + '</span>';
             row.addEventListener('click', function () {
-              document.getElementById('archiveModal').classList.add('hidden');
+              closeModal('archiveModal');
               loadClassic(idx);
             });
+            makeRowActivatable(row, 'Open classic puzzle ' + (idx + 1) + ': ' + p.title);
             body.appendChild(row);
           });
         }
@@ -4897,17 +5238,6 @@
       });
 
       /* Map pipeline & triad navigation listeners */
-      document.querySelectorAll('.add-map-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const type = btn.dataset.add;
-          state.steps.push(createDefaultStep(type));
-          state.inspectStage = null;
-          onPipelineChanged(true);
-          const list = document.getElementById('pipelineList');
-          if (list) list.scrollTop = list.scrollHeight;
-        });
-      });
-
       document.querySelectorAll('.triad-tab').forEach(function (btn) {
         btn.addEventListener('click', function () {
           loadDaily(state.activeIso, btn.dataset.diff);
@@ -4938,6 +5268,60 @@
         state.showTarget = !state.showTarget;
         syncTargetToggleUI();
         scheduleRender(true, false);
+      });
+
+      document.querySelectorAll('.add-map-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const type = btn.dataset.add;
+          state.steps.push(createDefaultStep(type));
+          state.inspectStage = null;
+          onPipelineChanged(true);
+          const list = document.getElementById('pipelineList');
+          if (list) list.scrollTop = list.scrollHeight;
+          if (window.innerWidth <= 900) {
+            const stackBtn = document.getElementById('btnMobilePaneStack');
+            if (stackBtn) {
+              stackBtn.classList.remove('tab-pulse');
+              void stackBtn.offsetWidth;
+              stackBtn.classList.add('tab-pulse');
+            }
+            const meta = MAP_META[type];
+            showToast('ADDED ' + (meta ? meta.name.toUpperCase() : type.toUpperCase()) + ' · SWIPE RIGHT TO EDIT');
+          }
+        });
+      });
+
+      document.getElementById('btnMobilePaneStack').addEventListener('click', function () {
+        setMobileDockPane('stack', true);
+      });
+
+      document.getElementById('btnMobilePaneMaps').addEventListener('click', function () {
+        setMobileDockPane('maps', true);
+      });
+
+      let dockScrollRaf = null;
+      const dockPanesEl = document.getElementById('dockPanes');
+      if (dockPanesEl) {
+        dockPanesEl.addEventListener('scroll', function () {
+          if (window.innerWidth > 900) return;
+          if (dockScrollRaf) return;
+          dockScrollRaf = requestAnimationFrame(function () {
+            dockScrollRaf = null;
+            const w = dockPanesEl.clientWidth;
+            if (w < 10) return;
+            const nextPane = dockPanesEl.scrollLeft < w * 0.5 ? 'stack' : 'maps';
+            if (nextPane !== state.mobileDockPane) {
+              state.mobileDockPane = nextPane;
+              updateMobileDockHeaderUI();
+            }
+          });
+        }, { passive: true });
+      }
+
+      document.getElementById('btnMobileDockExpand').addEventListener('click', function () {
+        const dock = document.getElementById('dockPanel');
+        const currentlyCollapsed = dock.classList.contains('mobile-collapsed');
+        setMobileDockCollapsed(!currentlyCollapsed);
       });
 
       document.getElementById('btnMobileTarget').addEventListener('click', function () {
@@ -4981,20 +5365,16 @@
       document.getElementById('btnBriefCollapse').addEventListener('click', function (e) {
         const body = document.getElementById('briefBody');
         const hidden = body.classList.toggle('hidden');
-        e.currentTarget.textContent = hidden ? '+' : '–';
+        const btn = e.currentTarget;
+        btn.textContent = hidden ? '+' : '–';
+        btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+        btn.title = hidden ? 'Expand puzzle brief' : 'Collapse puzzle brief';
+        btn.setAttribute('aria-label', btn.title);
       });
 
       document.getElementById('btnMobileBriefToggle').addEventListener('click', function () {
         const card = document.getElementById('briefCard');
         setMobileBriefExpanded(!card.classList.contains('mobile-expanded'));
-      });
-
-      document.getElementById('btnMobileDockExpand').addEventListener('click', function (e) {
-        const dock = document.getElementById('dockPanel');
-        const expanded = dock.classList.toggle('mobile-expanded');
-        e.currentTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        e.currentTarget.textContent = expanded ? 'COMPACT ▼' : 'EXPAND ▲';
-        setTimeout(function () { scheduleRender(true, false); }, 210);
       });
 
       document.getElementById('btnHint').addEventListener('click', function () {
@@ -5064,7 +5444,9 @@
           btn.id === 'btnMobileTarget' ||
           btn.id === 'btnMobileInset' ||
           btn.id === 'btnMobileBriefToggle' ||
-          btn.id === 'btnMobileDockExpand'
+          btn.id === 'btnMobileDockExpand' ||
+          btn.id === 'btnMobilePaneStack' ||
+          btn.id === 'btnMobilePaneMaps'
         ) {
           SoundFX.playTab();
         } else if (btn.classList.contains('atlas-btn')) {
@@ -5079,6 +5461,9 @@
         });
         state.inspectStage = null;
         onPipelineChanged(true);
+        if (window.innerWidth <= 900) {
+          setMobileDockPane('stack', true);
+        }
         showToast('LOADED PAR SOLUTION');
       });
 
@@ -5094,7 +5479,7 @@
 
       document.getElementById('btnScorecard').addEventListener('click', openScorecard);
       document.getElementById('btnCloseScorecard').addEventListener('click', function () {
-        document.getElementById('scorecardModal').classList.add('hidden');
+        closeModal('scorecardModal');
       });
       document.getElementById('btnCopyShare').addEventListener('click', function () {
         const text = buildShareText();
@@ -5127,10 +5512,10 @@
 
       document.getElementById('btnArchive').addEventListener('click', function () {
         renderArchiveModal();
-        document.getElementById('archiveModal').classList.remove('hidden');
+        openModal('archiveModal');
       });
       document.getElementById('btnCloseArchive').addEventListener('click', function () {
-        document.getElementById('archiveModal').classList.add('hidden');
+        closeModal('archiveModal');
       });
       document.getElementById('tabDailyArchive').addEventListener('click', function () {
         state.archiveTab = 'daily';
@@ -5144,11 +5529,60 @@
       ['scorecardModal', 'archiveModal'].forEach(function (id) {
         const el = document.getElementById(id);
         el.addEventListener('click', function (ev) {
-          if (ev.target === el) el.classList.add('hidden');
+          if (ev.target === el) closeModal(id);
         });
       });
 
+      document.addEventListener('keydown', function (ev) {
+        const openId = getOpenModalId();
+        if (!openId) return;
+        const modal = document.getElementById(openId);
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          closeModal(openId);
+          return;
+        }
+        if (ev.key === 'Tab') {
+          // Keep keyboard focus inside the open dialog
+          const focusables = Array.prototype.filter.call(
+            modal.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])'),
+            function (n) { return n.offsetParent !== null && !n.disabled; }
+          );
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (ev.shiftKey && document.activeElement === first) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && document.activeElement === last) {
+            ev.preventDefault();
+            first.focus();
+          } else if (!modal.contains(document.activeElement)) {
+            ev.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      /* Desktop: give the puzzle brief the same width as the masthead card above it,
+       * so the two top-left cards share one clean edge. */
+      function syncBriefWidth() {
+        const brief = document.getElementById('briefCard');
+        const brand = document.getElementById('brandCard');
+        if (!brief || !brand) return;
+        if (window.innerWidth <= 900) {
+          brief.style.width = '';
+          return;
+        }
+        brief.style.width = Math.max(308, Math.round(brand.getBoundingClientRect().width)) + 'px';
+      }
+
       window.addEventListener('resize', function () {
+        syncBriefWidth();
+        updateMobileDockHeaderUI();
+        if (window.innerWidth <= 900) {
+          syncMobileDockScroll(false);
+        }
         scheduleRender(true, true);
       });
 
@@ -5161,7 +5595,34 @@
         if (insetCanvas.parentElement) ro.observe(insetCanvas.parentElement);
       }
 
+      /* New day while the tab stays open: move players to the new edition,
+       * but never throw away a pipeline they are in the middle of building. */
+      function checkForNewDay() {
+        const nowIso = getTodayIso();
+        if (nowIso === state.todayIso) return;
+        const previousToday = state.todayIso;
+        state.todayIso = nowIso;
+        const onOldToday = state.mode === 'daily' && state.activeIso === previousToday;
+        const rec = getCurrentRecord();
+        const midPuzzle = state.steps.length > 0 && !(rec && (rec.status === 'solved' || rec.status === 'skipped'));
+        if (onOldToday && !midPuzzle && getOpenModalId() === null) {
+          loadDaily(nowIso, 'easy');
+          showToast('NEW DAILY ATLAS #' + getEditionNumber(nowIso) + '!');
+        } else {
+          showToast('NEW DAILY ATLAS #' + getEditionNumber(nowIso) + ' IS OUT · SEE ARCHIVE');
+        }
+        if (getOpenModalId() === 'archiveModal') renderArchiveModal();
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkForNewDay();
+      });
+      window.addEventListener('focus', checkForNewDay);
+      setInterval(checkForNewDay, 60000);
+
       window.addEventListener('load', function () {
+        syncBriefWidth();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncBriefWidth);
         syncSoundToggleUI();
         syncTargetToggleUI();
         loadDaily(state.todayIso, 'easy');
