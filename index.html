@@ -23,7 +23,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23165E70'/%3E%3Cpath d='M2 13 C5 13, 6 4, 14 3' stroke='%23FAF7F0' stroke-width='2' fill='none'/%3E%3Cpath d='M2 8 L14 8' stroke='%23E4DDD0' stroke-width='1' stroke-dasharray='2 2'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23C85A3A'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Zilla+Slab:wght@400;500;600;700&family=Silkscreen:wght@400&display=swap" rel="stylesheet" />
   <style>
     :root {
       --parchment: #F5F1E8;
@@ -55,20 +55,46 @@
       overflow: hidden;
       background-color: var(--parchment);
       color: var(--ink);
-      font-family: 'Pixelify Sans', system-ui, sans-serif;
+      font-family: var(--font-text);
+    }
+
+    /*
+     * Typography: a slab serif for titles and prose (printed-atlas feel), a retro
+     * typewriter-style mono in small caps for labels and buttons, and JetBrains Mono for math.
+     * The pixel font is kept only for the CONFORMDLE wordmark.
+     */
+    :root {
+      --font-brand: 'Silkscreen', 'Space Mono', monospace;
+      --font-label: 'Space Mono', ui-monospace, monospace;
+      --font-text: 'Zilla Slab', Georgia, 'Times New Roman', serif;
+      --font-math: 'JetBrains Mono', ui-monospace, monospace;
     }
 
     .font-pixel {
-      font-family: 'Silkscreen', monospace;
+      font-family: var(--font-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    #brandWordmark {
+      font-family: var(--font-brand);
+      font-weight: 400;
       letter-spacing: -0.02em;
     }
 
     .font-retro {
-      font-family: 'Pixelify Sans', system-ui, sans-serif;
+      font-family: var(--font-text);
+    }
+
+    body, .font-retro {
+      /* Zilla Slab defaults to old-style figures; lining figures read better beside math. */
+      font-variant-numeric: lining-nums;
+      font-feature-settings: 'lnum' 1;
     }
 
     .font-math {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-math);
     }
 
     /* Full-bleed interactive canvas & desktop wrapper (no stacking context on desktop) */
@@ -138,7 +164,10 @@
     }
 
     .atlas-btn {
-      font-family: 'Silkscreen', monospace;
+      font-family: var(--font-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
       font-size: 10px;
       line-height: 1.2;
       padding: 6px 10px;
@@ -188,6 +217,15 @@
     .atlas-btn.active {
       background: var(--ink);
       color: var(--parchment);
+    }
+
+    /* Math inside labels/buttons keeps its case: z ≠ Z, Log ≠ LOG. */
+    .font-math,
+    .atlas-btn.font-math,
+    .atlas-btn .font-math,
+    .mobile-map-sub {
+      text-transform: none;
+      letter-spacing: normal;
     }
 
     .atlas-input {
@@ -2401,7 +2439,7 @@
             : 'ℂ \\ {t' + (tipY === 0 ? '' : (tipY > 0 ? ' + ' + (tipY === 1 ? 'i' : tipY + 'i') : ' - ' + (tipY === -1 ? 'i' : Math.abs(tipY) + 'i'))) + ' : t ≤ ' + tipX + '}',
           targetDesc: tgt.desc,
           hint: (tipX !== 0 || tipY !== 0 ? 'Shift the branch tip ' + tipLabel + ' to the origin, then ' : '') +
-            'apply z^(1/2) to unfold the slit plane into the right half-plane.',
+            (tipX !== 0 || tipY !== 0 ? 'a' : 'A') + 'pply z^(1/2) to unfold the slit plane into the right half-plane.',
           parSteps,
           inStart: function (x, y) {
             return !(x <= tipX + 1e-6 && Math.abs(y - tipY) < 1e-6);
@@ -2473,7 +2511,7 @@
           id, family: 'airfoil', title, diff, par: parSteps.length,
           startDesc, targetDesc: tgt.desc,
           hint: (cx !== 0 ? 'Center the semicircular bump at the origin, then ' : '') +
-            'apply the Joukowsky map ½(z + 1/z) to flatten the bump right onto the real axis.',
+            (cx !== 0 ? 'a' : 'A') + 'pply the Joukowsky map ½(z + 1/z) to flatten the bump right onto the real axis.',
           parSteps,
           inStart: function (x, y) {
             const dx = x - cx;
@@ -4782,7 +4820,7 @@
         // Crisp pixel-sans axis tick labels
         if (!compact) {
           ctx.fillStyle = '#626C73';
-          ctx.font = '500 11px "Pixelify Sans", sans-serif';
+          ctx.font = '500 11px "JetBrains Mono", monospace';
           const axisY = Math.max(14, Math.min(cssH - 18, ucy + 14));
           ctx.textAlign = 'center';
           for (let x = gx0; x <= xMax + step; x += step) {
