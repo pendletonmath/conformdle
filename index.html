@@ -5074,7 +5074,8 @@
         if (rec && rec.status === 'solved') {
           const delta = rec.stepsCount - p.par;
           const parText = delta < 0 ? Math.abs(delta) + ' under Par' : (delta === 0 ? 'Even Par' : '+' + delta + ' over Par');
-          document.getElementById('solvedTitle').textContent = delta <= 0 ? 'CONFORMAL PAR!' : 'DOMAIN MAPPED!';
+          const g = golfScore(rec.stepsCount, p.par);
+          document.getElementById('solvedTitle').textContent = g.emoji + ' ' + g.name.toUpperCase() + '!';
           document.getElementById('solvedSub').textContent = rec.stepsCount + ' step' + (rec.stepsCount === 1 ? '' : 's') + ' · ' + parText;
           solvedBanner.classList.remove('hidden');
         } else {
@@ -5549,6 +5550,20 @@
       /* =========================================================================
        * 12. SCORECARD & SPOILER-FREE SHARING
        * ========================================================================= */
+      // Golf-style result for a solved puzzle, used on the share card and the scorecard.
+      // It says how a solve compared with par without revealing which maps were used.
+      function golfScore(steps, par) {
+        const d = steps - par;
+        if (steps === 1 && par > 1) return { emoji: '🎯', name: 'Hole-in-one' };
+        if (d <= -3) return { emoji: '🦢', name: 'Albatross' };
+        if (d === -2) return { emoji: '🦅', name: 'Eagle' };
+        if (d === -1) return { emoji: '🐦', name: 'Birdie' };
+        if (d === 0) return { emoji: '⛳', name: 'Par' };
+        if (d === 1) return { emoji: '🌳', name: 'Bogey' };
+        if (d === 2) return { emoji: '🏖️', name: 'Double bogey' };
+        return { emoji: '🌊', name: 'Triple bogey+' };
+      }
+
       function buildShareText() {
         const iso = state.activeIso;
         const ed = getEditionNumber(iso);
@@ -5567,13 +5582,11 @@
             totalPar += p.par;
             const delta = rec.stepsCount - p.par;
             const tag = delta < 0 ? String(delta) : (delta === 0 ? 'E' : '+' + delta);
-            // One square per step (green up to par, yellow beyond), so the card shows
-            // how it went without revealing which maps were used.
-            const blocks = '🟩'.repeat(Math.min(rec.stepsCount, p.par)) + '🟨'.repeat(Math.max(0, delta)) + (delta < 0 ? '⭐' : '');
-            lines.push(labels[d] + ' ' + blocks + ' ' + rec.stepsCount + '/' + p.par + ' (' + tag + ')');
+            const g = golfScore(rec.stepsCount, p.par);
+            lines.push(labels[d] + ' ' + g.emoji + ' ' + g.name + ' · ' + rec.stepsCount + '/' + p.par + ' (' + tag + ')');
           } else if (rec && rec.status === 'skipped') {
             solvedAll = false;
-            lines.push(labels[d] + ' 🟧 Gave up (Par ' + p.par + ')');
+            lines.push(labels[d] + ' 🏳️ Gave up (Par ' + p.par + ')');
           } else {
             solvedAll = false;
             lines.push(labels[d] + ' ⬜ Unmapped');
@@ -5615,9 +5628,8 @@
             stepSum += rec.stepsCount;
             parSum += p.par;
             pipCls = 'ok';
-            const delta = rec.stepsCount - p.par;
-            const deltaStr = delta < 0 ? String(delta) : (delta === 0 ? 'PAR' : '+' + delta);
-            badge = '<span class="font-math font-bold text-[11px] text-[#387D55]">' + rec.stepsCount + ' / ' + p.par + ' (' + deltaStr + ')</span>';
+            const g = golfScore(rec.stepsCount, p.par);
+            badge = '<span class="font-math font-bold text-[11px] text-[#387D55] text-right">' + g.emoji + ' ' + g.name.toUpperCase() + '<br>' + rec.stepsCount + ' / ' + p.par + '</span>';
           } else if (rec && rec.status === 'skipped') {
             pipCls = 'skip';
             badge = '<span class="font-pixel text-[9px] text-[#C85A3A]">SKIPPED</span>';
