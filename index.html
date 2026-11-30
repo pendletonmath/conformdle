@@ -1513,13 +1513,13 @@
        * 2. ELEMENTARY CONFORMAL MAPS: COMPILE, FORWARD & ZERO-ALLOC DFS INVERSE
        * ========================================================================= */
       const MAP_META = {
-        mobius: { name: 'Möbius (FLT)', emoji: '🌀', formula: '(az+b)/(cz+d)' },
-        power: { name: 'Power / Root', emoji: '⚡', formula: 'z^α' },
-        rotscale: { name: 'Rotate & Scale', emoji: '🧭', formula: 'r·e^(iθ)·z' },
-        translate: { name: 'Shift', emoji: '➡️', formula: 'z + b' },
-        exp: { name: 'Exponential', emoji: '🌱', formula: 'e^(kz)' },
-        log: { name: 'Logarithm', emoji: '🪵', formula: 'Log(z)' },
-        joukowsky: { name: 'Joukowsky', emoji: '✈️', formula: '½(z + 1/z)' }
+        mobius: { name: 'Möbius (FLT)', formula: '(az+b)/(cz+d)' },
+        power: { name: 'Power / Root', formula: 'z^α' },
+        rotscale: { name: 'Rotate & Scale', formula: 'r·e^(iθ)·z' },
+        translate: { name: 'Shift', formula: 'z + b' },
+        exp: { name: 'Exponential', formula: 'e^(kz)' },
+        log: { name: 'Logarithm', formula: 'Log(z)' },
+        joukowsky: { name: 'Joukowsky', formula: '½(z + 1/z)' }
       };
 
       const EXP_BRANCHES = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8];
@@ -5074,7 +5074,8 @@
         if (rec && rec.status === 'solved') {
           const delta = rec.stepsCount - p.par;
           const parText = delta < 0 ? Math.abs(delta) + ' under Par' : (delta === 0 ? 'Even Par' : '+' + delta + ' over Par');
-          document.getElementById('solvedTitle').textContent = delta <= 0 ? 'CONFORMAL PAR!' : 'DOMAIN MAPPED!';
+          const g = golfScore(rec.stepsCount, p.par);
+          document.getElementById('solvedTitle').textContent = g.emoji + ' ' + g.name.toUpperCase() + '!';
           document.getElementById('solvedSub').textContent = rec.stepsCount + ' step' + (rec.stepsCount === 1 ? '' : 's') + ' · ' + parText;
           solvedBanner.classList.remove('hidden');
         } else {
@@ -5370,7 +5371,6 @@
       function recordWin() {
         const p = state.puzzle;
         const stepsCount = state.steps.length;
-        const emojis = state.steps.map(function (s) { return MAP_META[s.type].emoji; });
         const existing = getCurrentRecord();
 
         if (!existing || (existing.status === 'solved' && stepsCount < existing.stepsCount)) {
@@ -5379,7 +5379,6 @@
             status: 'solved',
             stepsCount,
             par: p.par,
-            emojis,
             // Keep the date of the first solve so improving an old score never changes the streak
             solvedOn: existing && existing.solvedOn ? existing.solvedOn : getTodayIso()
           };
@@ -5393,9 +5392,6 @@
 
           if (isFirstTime) {
             if (state.mode === 'daily') {
-              const allDone = ['easy', 'medium', 'hard'].every(function (d) {
-                return !!getDailyRecord(state.activeIso, d);
-              });
               const allSolved = ['easy', 'medium', 'hard'].every(function (d) {
                 const r = getDailyRecord(state.activeIso, d);
                 return r && r.status === 'solved';
@@ -5407,14 +5403,25 @@
               } else {
                 SoundFX.playStageWin();
               }
-              if (allDone) {
-                setTimeout(openScorecard, 780);
-              }
+              maybeAutoOpenScorecard(780);
             } else {
               SoundFX.playStageWin();
             }
           }
         }
+      }
+
+      // Opens the scorecard once per day, as soon as all three dailies are finished
+      // (solved or given up), whichever way the last one ended.
+      function maybeAutoOpenScorecard(delayMs) {
+        const iso = state.activeIso;
+        const allDone = ['easy', 'medium', 'hard'].every(function (d) { return !!getDailyRecord(iso, d); });
+        if (!allDone || store.daily[iso]._scorecardShown) return;
+        store.daily[iso]._scorecardShown = true;
+        saveStorage(store);
+        setTimeout(function () {
+          if (state.mode === 'daily' && state.activeIso === iso && !getOpenModalId()) openScorecard();
+        }, delayMs);
       }
 
       function onPipelineChanged(rebuildDom) {
@@ -5543,6 +5550,20 @@
       /* =========================================================================
        * 12. SCORECARD & SPOILER-FREE SHARING
        * ========================================================================= */
+      // Golf-style result for a solved puzzle, used on the share card and the scorecard.
+      // It says how a solve compared with par without revealing which maps were used.
+      function golfScore(steps, par) {
+        const d = steps - par;
+        if (steps === 1 && par > 1) return { emoji: '🎯', name: 'Hole-in-one' };
+        if (d <= -3) return { emoji: '🦢', name: 'Albatross' };
+        if (d === -2) return { emoji: '🦅', name: 'Eagle' };
+        if (d === -1) return { emoji: '🐦', name: 'Birdie' };
+        if (d === 0) return { emoji: '⛳', name: 'Par' };
+        if (d === 1) return { emoji: '🌳', name: 'Bogey' };
+        if (d === 2) return { emoji: '🏖️', name: 'Double bogey' };
+        return { emoji: '🌊', name: 'Triple bogey+' };
+      }
+
       function buildShareText() {
         const iso = state.activeIso;
         const ed = getEditionNumber(iso);
@@ -5561,10 +5582,11 @@
             totalPar += p.par;
             const delta = rec.stepsCount - p.par;
             const tag = delta < 0 ? String(delta) : (delta === 0 ? 'E' : '+' + delta);
-            lines.push(labels[d] + ' 🟩 ' + rec.stepsCount + '/' + p.par + ' (' + tag + ') ' + rec.emojis.join('→'));
+            const g = golfScore(rec.stepsCount, p.par);
+            lines.push(labels[d] + ' ' + g.emoji + ' ' + g.name + ' · ' + rec.stepsCount + '/' + p.par + ' (' + tag + ')');
           } else if (rec && rec.status === 'skipped') {
             solvedAll = false;
-            lines.push(labels[d] + ' 🟧 Gave up (Par ' + p.par + ')');
+            lines.push(labels[d] + ' 🏳️ Gave up (Par ' + p.par + ')');
           } else {
             solvedAll = false;
             lines.push(labels[d] + ' ⬜ Unmapped');
@@ -5606,9 +5628,8 @@
             stepSum += rec.stepsCount;
             parSum += p.par;
             pipCls = 'ok';
-            const delta = rec.stepsCount - p.par;
-            const deltaStr = delta < 0 ? String(delta) : (delta === 0 ? 'PAR' : '+' + delta);
-            badge = '<span class="font-math font-bold text-[11px] text-[#387D55]">' + rec.stepsCount + ' / ' + p.par + ' (' + deltaStr + ')</span>';
+            const g = golfScore(rec.stepsCount, p.par);
+            badge = '<span class="font-math font-bold text-[11px] text-[#387D55] text-right">' + g.emoji + ' ' + g.name.toUpperCase() + '<br>' + rec.stepsCount + ' / ' + p.par + '</span>';
           } else if (rec && rec.status === 'skipped') {
             pipCls = 'skip';
             badge = '<span class="font-pixel text-[9px] text-[#C85A3A]">SKIPPED</span>';
@@ -6058,6 +6079,7 @@
         updateBriefUI();
         SoundFX.playReveal();
         showToast('PAR SOLUTION REVEALED');
+        if (state.mode === 'daily') maybeAutoOpenScorecard(1200);
       });
 
       function syncSoundToggleUI() {
