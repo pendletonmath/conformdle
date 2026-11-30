@@ -1513,13 +1513,13 @@
        * 2. ELEMENTARY CONFORMAL MAPS: COMPILE, FORWARD & ZERO-ALLOC DFS INVERSE
        * ========================================================================= */
       const MAP_META = {
-        mobius: { name: 'Möbius (FLT)', emoji: '🌀', formula: '(az+b)/(cz+d)' },
-        power: { name: 'Power / Root', emoji: '⚡', formula: 'z^α' },
-        rotscale: { name: 'Rotate & Scale', emoji: '🧭', formula: 'r·e^(iθ)·z' },
-        translate: { name: 'Shift', emoji: '➡️', formula: 'z + b' },
-        exp: { name: 'Exponential', emoji: '🌱', formula: 'e^(kz)' },
-        log: { name: 'Logarithm', emoji: '🪵', formula: 'Log(z)' },
-        joukowsky: { name: 'Joukowsky', emoji: '✈️', formula: '½(z + 1/z)' }
+        mobius: { name: 'Möbius (FLT)', formula: '(az+b)/(cz+d)' },
+        power: { name: 'Power / Root', formula: 'z^α' },
+        rotscale: { name: 'Rotate & Scale', formula: 'r·e^(iθ)·z' },
+        translate: { name: 'Shift', formula: 'z + b' },
+        exp: { name: 'Exponential', formula: 'e^(kz)' },
+        log: { name: 'Logarithm', formula: 'Log(z)' },
+        joukowsky: { name: 'Joukowsky', formula: '½(z + 1/z)' }
       };
 
       const EXP_BRANCHES = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8];
@@ -5370,7 +5370,6 @@
       function recordWin() {
         const p = state.puzzle;
         const stepsCount = state.steps.length;
-        const emojis = state.steps.map(function (s) { return MAP_META[s.type].emoji; });
         const existing = getCurrentRecord();
 
         if (!existing || (existing.status === 'solved' && stepsCount < existing.stepsCount)) {
@@ -5379,7 +5378,6 @@
             status: 'solved',
             stepsCount,
             par: p.par,
-            emojis,
             // Keep the date of the first solve so improving an old score never changes the streak
             solvedOn: existing && existing.solvedOn ? existing.solvedOn : getTodayIso()
           };
@@ -5393,9 +5391,6 @@
 
           if (isFirstTime) {
             if (state.mode === 'daily') {
-              const allDone = ['easy', 'medium', 'hard'].every(function (d) {
-                return !!getDailyRecord(state.activeIso, d);
-              });
               const allSolved = ['easy', 'medium', 'hard'].every(function (d) {
                 const r = getDailyRecord(state.activeIso, d);
                 return r && r.status === 'solved';
@@ -5407,14 +5402,25 @@
               } else {
                 SoundFX.playStageWin();
               }
-              if (allDone) {
-                setTimeout(openScorecard, 780);
-              }
+              maybeAutoOpenScorecard(780);
             } else {
               SoundFX.playStageWin();
             }
           }
         }
+      }
+
+      // Opens the scorecard once per day, as soon as all three dailies are finished
+      // (solved or given up), whichever way the last one ended.
+      function maybeAutoOpenScorecard(delayMs) {
+        const iso = state.activeIso;
+        const allDone = ['easy', 'medium', 'hard'].every(function (d) { return !!getDailyRecord(iso, d); });
+        if (!allDone || store.daily[iso]._scorecardShown) return;
+        store.daily[iso]._scorecardShown = true;
+        saveStorage(store);
+        setTimeout(function () {
+          if (state.mode === 'daily' && state.activeIso === iso && !getOpenModalId()) openScorecard();
+        }, delayMs);
       }
 
       function onPipelineChanged(rebuildDom) {
@@ -5561,7 +5567,10 @@
             totalPar += p.par;
             const delta = rec.stepsCount - p.par;
             const tag = delta < 0 ? String(delta) : (delta === 0 ? 'E' : '+' + delta);
-            lines.push(labels[d] + ' 🟩 ' + rec.stepsCount + '/' + p.par + ' (' + tag + ') ' + rec.emojis.join('→'));
+            // One square per step (green up to par, yellow beyond), so the card shows
+            // how it went without revealing which maps were used.
+            const blocks = '🟩'.repeat(Math.min(rec.stepsCount, p.par)) + '🟨'.repeat(Math.max(0, delta)) + (delta < 0 ? '⭐' : '');
+            lines.push(labels[d] + ' ' + blocks + ' ' + rec.stepsCount + '/' + p.par + ' (' + tag + ')');
           } else if (rec && rec.status === 'skipped') {
             solvedAll = false;
             lines.push(labels[d] + ' 🟧 Gave up (Par ' + p.par + ')');
@@ -6058,6 +6067,7 @@
         updateBriefUI();
         SoundFX.playReveal();
         showToast('PAR SOLUTION REVEALED');
+        if (state.mode === 'daily') maybeAutoOpenScorecard(1200);
       });
 
       function syncSoundToggleUI() {
