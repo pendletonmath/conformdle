@@ -15,15 +15,15 @@
   <meta property="og:image" content="https://pendletonmath.github.io/conformdle/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="A CONFORMDLE puzzle: a teal start domain on a parchment grid beside a terracotta target region." />
+  <meta property="og:image:alt" content="The Conformdle logo, a blackboard-bold C on a teal tile, beside a teal lune on a grid with an arrow f to a terracotta unit disk." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="CONFORMDLE · Daily Conformal Mapping Puzzles" />
   <meta name="twitter:description" content="Three conformal-mapping puzzles a day. Map the domain onto the target, in as few steps as you can." />
   <meta name="twitter:image" content="https://pendletonmath.github.io/conformdle/og-image.png" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23165E70'/%3E%3Cpath d='M2 13 C5 13, 6 4, 14 3' stroke='%23FAF7F0' stroke-width='2' fill='none'/%3E%3Cpath d='M2 8 L14 8' stroke='%23E4DDD0' stroke-width='1' stroke-dasharray='2 2'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23C85A3A'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23165E70'/%3E%3Csvg x='1.6' y='1' width='12.8' height='14' viewBox='38 -704 647 723'%3E%3Cg transform='scale%281,-1%29'%3E%3Cpath fill='%23FAF7F0' d='M214 341Q214 30 407 30Q432 30 440 31Q501 39 557 68Q613 97 646 138Q657 149 665 149Q674 149 680.5 140.5Q687 132 684 123Q677 107 631 68Q526 -19 390 -19Q312 -19 247 8Q165 40 112 106.5Q59 173 44 263Q38 298 38 343Q38 497 125 595Q209 687 346 701Q360 703 365 703Q366 703 374 703.5Q382 704 388 704Q444 704 507 679Q554 658 591 658Q604 658 613 666Q622 674 622 686Q622 694 627.5 699Q633 704 640 704Q647 704 651 700Q656 695 656.5 682.5Q657 670 657 588Q657 505 656.5 492.5Q656 480 651 475Q647 471 640 471Q633 471 628.5 475.5Q624 480 623 483Q622 486 618 497Q605 540 561 584.5Q517 629 465 652Q425 669 392 669Q368 669 346 660Q300 642 267.5 588.5Q235 535 222 455Q214 410 214 341ZM264 643Q269 648 268 648Q261 648 230 631Q72 551 72 342Q72 110 270 36Q273 35 276 34Q279 33 281 32H283Q279 36 274 40Q178 125 178 342Q178 476 217 565Q238 616 264 643ZM622 630Q608 623 585 623L572 624L587 608Q594 601 622 568Z'/%3E%3Cpath fill='%23C85A3A' d='M264 643Q269 648 268 648Q261 648 230 631Q72 551 72 342Q72 110 270 36Q273 35 276 34Q279 33 281 32H283Q279 36 274 40Q178 125 178 342Q178 476 217 565Q238 616 264 643ZM622 630Q608 623 585 623L572 624L587 608Q594 601 622 568Z'/%3E%3C/g%3E%3C/svg%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Zilla+Slab:wght@400;500;600;700&family=Silkscreen:wght@400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Zilla+Slab:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --parchment: #F5F1E8;
@@ -61,10 +61,8 @@
     /*
      * Typography: a slab serif for titles and prose (printed-atlas feel), a retro
      * typewriter-style mono in small caps for labels and buttons, and JetBrains Mono for math.
-     * The pixel font is kept only for the CONFORMDLE wordmark.
      */
     :root {
-      --font-brand: 'Silkscreen', 'Space Mono', monospace;
       --font-label: 'Space Mono', ui-monospace, monospace;
       --font-text: 'Zilla Slab', Georgia, 'Times New Roman', serif;
       --font-math: 'JetBrains Mono', ui-monospace, monospace;
@@ -77,10 +75,13 @@
       letter-spacing: 0.04em;
     }
 
-    #brandWordmark {
-      font-family: var(--font-brand);
-      font-weight: 400;
-      letter-spacing: -0.02em;
+    /* Logo: the AMSFonts blackboard-bold C (SIL OFL) on a teal tile; glyph defined once in #amsC. */
+    #brandWordmark svg {
+      display: inline-block;
+      height: 0.75em;
+      width: 0.67em;
+      vertical-align: -0.02em;
+      margin-right: 0.02em;
     }
 
     .font-retro {
@@ -251,6 +252,20 @@
     }
 
     /* Square pixel status pips */
+    #settingsMenu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 60;
+      width: 200px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #settingsMenu[hidden] { display: none; }
+    #settingsMenu .settings-item { justify-content: space-between; width: 100%; padding: 8px 10px; }
+
     .pip {
       display: inline-block;
       width: 8px;
@@ -941,6 +956,9 @@
   <style id="tailwind-utilities">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-3{bottom:.75rem}.left-1\/2{left:50%}.left-2\.5{left:.625rem}.right-2\.5{right:.625rem}.right-\[346px\]{right:346px}.top-2\.5{top:.625rem}.top-\[64px\]{top:64px}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.col-span-2{grid-column:span 2/span 2}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.contents{display:contents}.hidden{display:none}.\!h-8{height:2rem!important}.h-3{height:.75rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-\[132px\]{height:132px}.h-full{height:100%}.max-h-\[82vh\]{max-height:82vh}.\!w-8{width:2rem!important}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-\[214px\]{width:214px}.w-\[2px\]{width:2px}.w-\[308px\]{width:308px}.w-\[332px\]{width:332px}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[440px\]{max-width:440px}.max-w-\[460px\]{max-width:460px}.max-w-\[560px\]{max-width:560px}.max-w-\[calc\(100vw-20px\)\]{max-width:calc(100vw - 20px)}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.\!justify-start{justify-content:flex-start!important}.justify-end{justify-content:flex-end}.\!justify-center{justify-content:center!important}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.rounded-\[2px\]{border-radius:2px}.\!rounded-b-none{border-bottom-right-radius:0!important;border-bottom-left-radius:0!important}.border{border-width:1px}.border-2{border-width:2px}.\!border-b-0{border-bottom-width:0!important}.border-b-2{border-bottom-width:2px}.border-l-2{border-left-width:2px}.border-t-2{border-top-width:2px}.border-dashed{border-style:dashed}.border-\[\#2B343B\]{--tw-border-opacity:1;border-color:rgb(43 52 59/var(--tw-border-opacity,1))}.border-\[\#387D55\]{--tw-border-opacity:1;border-color:rgb(56 125 85/var(--tw-border-opacity,1))}.border-\[\#626C73\]{--tw-border-opacity:1;border-color:rgb(98 108 115/var(--tw-border-opacity,1))}.border-\[\#C85A3A\]{--tw-border-opacity:1;border-color:rgb(200 90 58/var(--tw-border-opacity,1))}.border-\[\#C98A2C\]{--tw-border-opacity:1;border-color:rgb(201 138 44/var(--tw-border-opacity,1))}.border-\[\#E4DDD0\]{--tw-border-opacity:1;border-color:rgb(228 221 208/var(--tw-border-opacity,1))}.bg-\[\#165E70\]{--tw-bg-opacity:1;background-color:rgb(22 94 112/var(--tw-bg-opacity,1))}.bg-\[\#2B343B\]{--tw-bg-opacity:1;background-color:rgb(43 52 59/var(--tw-bg-opacity,1))}.bg-\[\#2B343B\]\/45{background-color:rgba(43,52,59,.45)}.bg-\[\#E4DDD0\]{--tw-bg-opacity:1;background-color:rgb(228 221 208/var(--tw-bg-opacity,1))}.bg-\[\#EAE3D2\]{--tw-bg-opacity:1;background-color:rgb(234 227 210/var(--tw-bg-opacity,1))}.bg-\[\#EDF7F0\]{--tw-bg-opacity:1;background-color:rgb(237 247 240/var(--tw-bg-opacity,1))}.bg-\[\#F5F1E8\]{--tw-bg-opacity:1;background-color:rgb(245 241 232/var(--tw-bg-opacity,1))}.bg-\[\#FAF7F0\]{--tw-bg-opacity:1;background-color:rgb(250 247 240/var(--tw-bg-opacity,1))}.bg-\[\#FDF3EE\]{--tw-bg-opacity:1;background-color:rgb(253 243 238/var(--tw-bg-opacity,1))}.bg-\[\#FDF8EC\]{--tw-bg-opacity:1;background-color:rgb(253 248 236/var(--tw-bg-opacity,1))}.\!p-0{padding:0!important}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-4{padding:1rem}.\!px-1{padding-left:.25rem!important;padding-right:.25rem!important}.\!px-1\.5{padding-left:.375rem!important;padding-right:.375rem!important}.\!px-2{padding-left:.5rem!important;padding-right:.5rem!important}.\!px-2\.5{padding-left:.625rem!important;padding-right:.625rem!important}.\!px-3{padding-left:.75rem!important;padding-right:.75rem!important}.\!py-0{padding-top:0!important;padding-bottom:0!important}.\!py-0\.5{padding-top:.125rem!important;padding-bottom:.125rem!important}.\!py-1{padding-top:.25rem!important;padding-bottom:.25rem!important}.\!py-1\.5{padding-top:.375rem!important;padding-bottom:.375rem!important}.\!py-2{padding-top:.5rem!important;padding-bottom:.5rem!important}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.pl-2{padding-left:.5rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.text-center{text-align:center}.text-right{text-align:right}.\!text-\[14px\]{font-size:14px!important}.\!text-\[8px\]{font-size:8px!important}.\!text-\[9px\]{font-size:9px!important}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-\[13px\]{font-size:13px}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[18px\]{font-size:18px}.text-\[8px\]{font-size:8px}.text-\[9px\]{font-size:9px}.font-bold{font-weight:700}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.text-\[\#165E70\]{--tw-text-opacity:1;color:rgb(22 94 112/var(--tw-text-opacity,1))}.text-\[\#2B343B\]{--tw-text-opacity:1;color:rgb(43 52 59/var(--tw-text-opacity,1))}.text-\[\#387D55\]{--tw-text-opacity:1;color:rgb(56 125 85/var(--tw-text-opacity,1))}.text-\[\#626C73\]{--tw-text-opacity:1;color:rgb(98 108 115/var(--tw-text-opacity,1))}.text-\[\#B83535\]{--tw-text-opacity:1;color:rgb(184 53 53/var(--tw-text-opacity,1))}.text-\[\#C85A3A\]{--tw-text-opacity:1;color:rgb(200 90 58/var(--tw-text-opacity,1))}.text-\[\#FAF7F0\]{--tw-text-opacity:1;color:rgb(250 247 240/var(--tw-text-opacity,1))}.\!shadow-none{--tw-shadow:0 0 #0000!important;--tw-shadow-colored:0 0 #0000!important;box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)!important}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.invert{--tw-invert:invert(100%)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px)}.backdrop-blur-\[2px\],.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:bg-\[\#FFFDF8\]:hover{--tw-bg-opacity:1;background-color:rgb(255 253 248/var(--tw-bg-opacity,1))}@media (min-width:640px){.sm\:inline{display:inline}.sm\:hidden{display:none}.sm\:w-auto{width:auto}.sm\:flex-none{flex:none}}@media (min-width:768px){.md\:inline{display:inline}}@media (min-width:1024px){.lg\:flex{display:flex}}</style>
 </head>
 <body>
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="amsC" viewBox="38 -704 647 723"><g transform="scale(1,-1)"><path fill="currentColor" d="M214 341Q214 30 407 30Q432 30 440 31Q501 39 557 68Q613 97 646 138Q657 149 665 149Q674 149 680.5 140.5Q687 132 684 123Q677 107 631 68Q526 -19 390 -19Q312 -19 247 8Q165 40 112 106.5Q59 173 44 263Q38 298 38 343Q38 497 125 595Q209 687 346 701Q360 703 365 703Q366 703 374 703.5Q382 704 388 704Q444 704 507 679Q554 658 591 658Q604 658 613 666Q622 674 622 686Q622 694 627.5 699Q633 704 640 704Q647 704 651 700Q656 695 656.5 682.5Q657 670 657 588Q657 505 656.5 492.5Q656 480 651 475Q647 471 640 471Q633 471 628.5 475.5Q624 480 623 483Q622 486 618 497Q605 540 561 584.5Q517 629 465 652Q425 669 392 669Q368 669 346 660Q300 642 267.5 588.5Q235 535 222 455Q214 410 214 341ZM264 643Q269 648 268 648Q261 648 230 631Q72 551 72 342Q72 110 270 36Q273 35 276 34Q279 33 281 32H283Q279 36 274 40Q178 125 178 342Q178 476 217 565Q238 616 264 643ZM622 630Q608 623 585 623L572 624L587 608Q594 601 622 568Z"/><path fill="#C85A3A" d="M264 643Q269 648 268 648Q261 648 230 631Q72 551 72 342Q72 110 270 36Q273 35 276 34Q279 33 281 32H283Q279 36 274 40Q178 125 178 342Q178 476 217 565Q238 616 264 643ZM622 630Q608 623 585 623L572 624L587 608Q594 601 622 568Z"/></g></symbol>
+  </svg>
   <!-- Toast Banner -->
   <div id="toast" class="atlas-card px-3 py-1.5 font-pixel text-[11px] text-[#2B343B]"></div>
 
@@ -951,14 +969,10 @@
       <div id="brandCard" class="atlas-card px-3 py-1.5 flex items-center gap-3 pointer-events-auto">
         <div class="flex items-center gap-2 min-w-0">
           <div class="w-6 h-6 border-2 border-[#2B343B] bg-[#165E70] flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 16 16" class="w-4 h-4" fill="none">
-              <path d="M2 13 C5 13, 6 4, 14 3" stroke="#FAF7F0" stroke-width="2" />
-              <path d="M2 8 L14 8" stroke="#E4DDD0" stroke-width="1" stroke-dasharray="2 2" />
-              <circle cx="8" cy="8" r="2" fill="#C85A3A" />
-            </svg>
+            <svg class="w-4 h-4" style="color: #FAF7F0" aria-hidden="true"><use href="#amsC"></use></svg>
           </div>
           <div id="brandWordmarkWrap" class="min-w-0">
-            <div id="brandWordmark" class="font-pixel text-[13px] leading-none tracking-tight text-[#2B343B]">CONFORMDLE</div>
+            <div id="brandWordmark" class="font-retro font-bold text-[17px] leading-none text-[#2B343B]" role="img" aria-label="Conformdle"><svg aria-hidden="true"><use href="#amsC"></use></svg>onformdle</div>
             <div id="editionMeta" class="font-retro text-[11px] leading-tight text-[#626C73] truncate">Daily Atlas #15</div>
           </div>
         </div>
@@ -990,14 +1004,16 @@
           <span class="hidden md:inline">TARGET</span>
         </button>
         <button id="btnResetView" class="desktop-only atlas-btn !px-2.5 !py-1.5" title="Reset camera viewport">VIEW</button>
-        <button id="btnSoundToggle" class="desktop-only atlas-btn !px-2 !py-1.5" title="Toggle retro sound effects">
-          <span id="pipSound" class="pip ok"></span>
-          <span>SFX</span>
-        </button>
-        <button id="btnScorecard" class="atlas-btn !px-2.5 !py-1.5">
-          <span class="hidden sm:inline">SCORECARD</span>
-          <span class="sm:hidden">SCORE</span>
-        </button>
+        <div id="settingsWrap" class="relative">
+          <button id="btnSettings" class="atlas-btn !px-2.5 !py-1.5" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsMenu">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"></path></svg>
+            <span class="hidden sm:inline">SETTINGS</span>
+          </button>
+          <div id="settingsMenu" class="atlas-card" hidden>
+            <button id="btnScorecard" class="atlas-btn settings-item">SCORECARD</button>
+            <button id="btnSoundToggle" class="atlas-btn settings-item" aria-pressed="true"><span>SOUND EFFECTS</span><span id="pipSound" class="pip ok"></span></button>
+          </div>
+        </div>
         <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
       </div>
     </div>
@@ -1060,10 +1076,6 @@
             <button id="btnMobileTarget" class="mobile-only atlas-btn active !py-1 !px-2 !text-[9px]" title="Toggle target overlay">
               <span class="pip" style="background:#C85A3A"></span>
               <span>TARGET</span>
-            </button>
-            <button id="btnMobileSound" class="mobile-only atlas-btn !py-1 !px-2 !text-[9px]" title="Toggle sound">
-              <span id="pipMobileSound" class="pip ok"></span>
-              <span>SFX</span>
             </button>
           </div>
           <div id="giveUpWrap" class="flex items-center gap-1">
@@ -3404,10 +3416,6 @@
         };
       }
 
-      function pick(rng, arr) {
-        return arr[Math.floor(rng() * arr.length)];
-      }
-
       function shuffleCopy(rng, arr) {
         const out = arr.slice();
         for (let i = out.length - 1; i > 0; i--) {
@@ -3419,304 +3427,6 @@
         return out;
       }
 
-      /**
-       * Selects a verified candidate puzzle for a given tier, guaranteeing:
-       * 1. No family overlap with already-picked tiers on the same day.
-       * 2. Prefers avoiding the exact family used in yesterday's same tier.
-       * 3. Passes verifySolution(candidate, candidate.parSteps).solved === true.
-       */
-      function selectVerifiedCandidate(rng, factories, usedFamilies, avoidFamily) {
-        const ordered = shuffleCopy(rng, factories);
-        if (avoidFamily) {
-          ordered.sort(function (a, b) {
-            return (a.family === avoidFamily ? 1 : 0) - (b.family === avoidFamily ? 1 : 0);
-          });
-        }
-        for (let i = 0; i < ordered.length; i++) {
-          const item = ordered[i];
-          if (usedFamilies[item.family]) continue;
-          const cand = item.build();
-          const check = verifySolution(cand, cand.parSteps);
-          if (check.solved) {
-            usedFamilies[cand.family] = true;
-            return cand;
-          }
-        }
-        for (let i = 0; i < ordered.length; i++) {
-          const cand = ordered[i].build();
-          if (verifySolution(cand, cand.parSteps).solved) return cand;
-        }
-        return ordered[0].build();
-      }
-
-      function buildDailyTriadInternal(iso, prevFamilies) {
-        const rng = mulberry32(hashStr('CONFORMDLE_ATLAS_V2_' + iso));
-        const usedFamilies = {};
-
-        // EASY POOL (Par 1-2)
-        const easyFactories = [
-          {
-            family: 'wedge',
-            build: function () {
-              const n = pick(rng, [2, 3, 4]);
-              const rot = pick(rng, [[0, 1], [1, 4], [1, 6], [1, 2]]);
-              const tgt = rot[0] === 0 ? pick(rng, ['uhp', 'rhp']) : 'uhp';
-              const names = { 2: 'Quarter Plane', 3: '60° Wedge', 4: '45° Wedge' };
-              return buildWedgePuzzle('d_' + iso + '_e', (rot[0] ? 'Tilted ' : '') + names[n], 'easy', n, rot[0], rot[1], tgt);
-            }
-          },
-          {
-            family: 'strip',
-            build: function () {
-              const hSpec = pick(rng, [
-                { h: Math.PI, lbl: 'π', ex: 'pi' },
-                { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
-                { h: 2, lbl: '2', ex: '2' },
-                { h: 1, lbl: '1', ex: '1' }
-              ]);
-              const y0 = pick(rng, [0, -1, 1]);
-              const vert = rng() < 0.35;
-              return buildStripPuzzle('d_' + iso + '_e', (vert ? 'Vertical' : 'Horizontal') + ' Strip', 'easy', y0, hSpec.h, hSpec.lbl, hSpec.ex, vert, 'uhp');
-            }
-          },
-          {
-            family: 'disk',
-            build: function () {
-              const c = pick(rng, [
-                { x: 0, y: 0, lbl: '0', name: 'Unit Disk' },
-                { x: 1, y: 0, lbl: '1', name: 'Shifted Disk' },
-                { x: 0, y: 1, lbl: 'i', name: 'Upper Disk' },
-                { x: 1, y: 1, lbl: '1+i', name: 'Offset Disk' }
-              ]);
-              const R = c.x === 0 && c.y === 0 ? pick(rng, [1, 2]) : 1;
-              const tgt = pick(rng, ['uhp', 'rhp', 'q1']);
-              return buildDiskPuzzle('d_' + iso + '_e', c.name + (R > 1 ? ' (R=2)' : ''), 'easy', c.x, c.y, R, c.lbl, tgt);
-            }
-          },
-          {
-            family: 'airfoil',
-            build: function () {
-              const cx = pick(rng, [0, 1, -1]);
-              return buildAirfoilPuzzle('d_' + iso + '_e', cx === 0 ? 'Airfoil Bump' : 'Shifted Bump', 'easy', cx, 'uhp');
-            }
-          },
-          {
-            family: 'sector',
-            build: function () {
-              const sec = pick(rng, [
-                { n: 2, d: 3, name: '120° Sector to Half-Disk' },
-                { n: 1, d: 2, name: 'Quarter Disk to Half-Disk' },
-                { n: 1, d: 3, name: '60° Sector to Half-Disk' }
-              ]);
-              return buildSectorDiskPuzzle('d_' + iso + '_e', sec.name, 'easy', sec.n, sec.d, 'upperHalfDisk');
-            }
-          },
-          {
-            family: 'slitplane',
-            build: function () {
-              const tip = pick(rng, [[0, 0], [1, 0], [-1, 0]]);
-              return buildSlitPlanePuzzle('d_' + iso + '_e', (tip[0] ? 'Offset ' : '') + 'Slit Plane', 'easy', tip[0], tip[1], 'rhp');
-            }
-          },
-          {
-            family: 'annulus',
-            build: function () {
-              const spec = pick(rng, [
-                { cx: 0, cy: 0, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Scaled Annulus' },
-                { cx: 0, cy: 0, rIn: 1, rOut: 3, tgt: 'annulusThird', name: 'Wide Annulus' },
-                { cx: 1, cy: 0, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Shifted Annulus' },
-                { cx: 0, cy: 1, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Upper Annulus' }
-              ]);
-              return buildConcentricAnnulusPuzzle('d_' + iso + '_e', spec.name, 'easy', spec.cx, spec.cy, spec.rIn, spec.rOut, spec.tgt);
-            }
-          },
-          {
-            family: 'rectannulus',
-            build: function () {
-              return buildRectToHalfAnnulusPuzzle('d_' + iso + '_e', 'Rectangle to Half-Annulus', 'easy', false);
-            }
-          }
-        ];
-
-        // MEDIUM POOL (Par 2-3)
-        const medFactories = [
-          {
-            family: 'halfdisk',
-            build: function () {
-              const orient = pick(rng, ['upper', 'right']);
-              const tgt = orient === 'right' ? pick(rng, ['uhp', 'disk', 'q1']) : pick(rng, ['uhp', 'disk', 'rhp']);
-              return buildHalfDiskPuzzle('d_' + iso + '_m', orient === 'upper' ? 'Upper Half-Disk' : 'Right Half-Disk', 'medium', orient, tgt);
-            }
-          },
-          {
-            family: 'sector',
-            build: function () {
-              const sec = pick(rng, [
-                { n: 2, d: 3, name: '120° Disk Sector' },
-                { n: 1, d: 2, name: 'Quarter Disk' },
-                { n: 1, d: 3, name: '60° Disk Sector' }
-              ]);
-              return buildSectorDiskPuzzle('d_' + iso + '_m', sec.name, 'medium', sec.n, sec.d, 'uhp');
-            }
-          },
-          {
-            family: 'slitplane',
-            build: function () {
-              const tip = pick(rng, [[0, 0], [1, 0], [-1, 0], [0, 1]]);
-              const tgt = pick(rng, ['disk', 'uhp']);
-              return buildSlitPlanePuzzle('d_' + iso + '_m', (tip[0] || tip[1] ? 'Offset ' : '') + 'Slit Plane', 'medium', tip[0], tip[1], tgt);
-            }
-          },
-          {
-            family: 'wedge',
-            build: function () {
-              const n = pick(rng, [2, 3, 4]);
-              const shifted = rng() < 0.45;
-              if (shifted) {
-                const s = pick(rng, [[1, 0], [0, 1], [-1, 0]]);
-                return buildWedgePuzzle('d_' + iso + '_m', 'Shifted ' + (180 / n) + '° Wedge', 'medium', n, 0, 1, 'uhp', s[0], s[1]);
-              }
-              return buildWedgePuzzle('d_' + iso + '_m', (180 / n) + '° Wedge to Strip', 'medium', n, 0, 1, 'stripPi');
-            }
-          },
-          {
-            family: 'airfoil',
-            build: function () {
-              const cx = pick(rng, [0, 1, -1]);
-              const tgt = pick(rng, ['disk', 'stripPi']);
-              return buildAirfoilPuzzle('d_' + iso + '_m', tgt === 'disk' ? 'Airfoil to Disk' : 'Airfoil to Strip', 'medium', cx, tgt);
-            }
-          },
-          {
-            family: 'quadbump',
-            build: function () {
-              const tgt = pick(rng, ['uhp', 'rhp']);
-              return buildQuadBumpPuzzle('d_' + iso + '_m', 'Notched Quadrant', 'medium', tgt);
-            }
-          },
-          {
-            family: 'halfstrip',
-            build: function () {
-              const hSpec = pick(rng, [
-                { h: Math.PI, lbl: 'π', ex: 'pi' },
-                { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
-                { h: 2, lbl: '2', ex: '2' }
-              ]);
-              return buildHalfStripPuzzle('d_' + iso + '_m', 'Right Half-Strip', 'medium', hSpec.h, hSpec.lbl, hSpec.ex, 'right', 'uhp');
-            }
-          },
-          {
-            family: 'halfplanedisk',
-            build: function () {
-              const v = pick(rng, [0, 1, 2, 3]);
-              return buildHalfPlaneMinusDiskPuzzle('d_' + iso + '_m', v % 2 === 0 ? 'Half-Plane Minus Disk' : 'Right Half-Plane Minus Disk', 'medium', v);
-            }
-          },
-          {
-            family: 'slitannulus',
-            build: function () {
-              return buildSlitAnnulusPuzzle('d_' + iso + '_m', 'Slit Annulus', 'medium');
-            }
-          },
-          {
-            family: 'rectannulus',
-            build: function () {
-              return buildRectToHalfAnnulusPuzzle('d_' + iso + '_m', 'Shifted Rectangle to Half-Annulus', 'medium', true);
-            }
-          }
-        ];
-
-        // HARD POOL (Par 2-4)
-        const hardFactories = [
-          {
-            family: 'lune',
-            build: function () {
-              const variant = pick(rng, [0, 1]);
-              const tgt = pick(rng, ['uhp', 'disk']);
-              return buildOrthogonalLunePuzzle('d_' + iso + '_h', variant === 1 ? 'Second-Quadrant Lune' : 'Orthogonal Lune', 'hard', variant, tgt);
-            }
-          },
-          {
-            family: 'lens',
-            build: function () {
-              const vert = rng() < 0.5;
-              const tgt = pick(rng, ['uhp', 'disk']);
-              return buildSymmetricLensPuzzle('d_' + iso + '_h', (vert ? 'Vertical ' : '') + 'Symmetric Lens', 'hard', vert, tgt);
-            }
-          },
-          {
-            family: 'vesica',
-            build: function () {
-              const tgt = pick(rng, ['uhp', 'disk']);
-              return buildVesicaLensPuzzle('d_' + iso + '_h', '120° Vesica Lens', 'hard', tgt);
-            }
-          },
-          {
-            family: 'halfstrip',
-            build: function () {
-              const hSpec = pick(rng, [
-                { h: Math.PI, lbl: 'π', ex: 'pi' },
-                { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
-                { h: 2, lbl: '2', ex: '2' }
-              ]);
-              const side = pick(rng, ['left', 'upper']);
-              const tgt = pick(rng, ['disk', 'uhp']);
-              return buildHalfStripPuzzle('d_' + iso + '_h', (side === 'left' ? 'Left' : 'Upper') + ' Half-Strip', 'hard', hSpec.h, hSpec.lbl, hSpec.ex, side, tgt);
-            }
-          },
-          {
-            family: 'crescent',
-            build: function () {
-              const variant = pick(rng, [0, 1]);
-              const tgt = pick(rng, ['uhp', 'disk']);
-              return buildTangentCrescentPuzzle('d_' + iso + '_h', (variant === 1 ? 'Vertical ' : '') + 'Tangent Crescent', 'hard', variant, tgt);
-            }
-          },
-          {
-            family: 'slithalf',
-            build: function () {
-              const h = pick(rng, [1, 2]);
-              const rightMode = rng() < 0.45;
-              const tgt = rightMode ? pick(rng, ['rhp', 'uhp']) : 'uhp';
-              return buildSlitHalfPlanePuzzle('d_' + iso + '_h', (rightMode ? 'Slit Right Half-Plane' : 'Slit Half-Plane'), 'hard', h, rightMode, tgt);
-            }
-          },
-          {
-            family: 'slitdisk',
-            build: function () {
-              const tgt = pick(rng, ['uhp', 'q1']);
-              return buildSlitDiskPuzzle('d_' + iso + '_h', 'Slit Unit Disk', 'hard', tgt);
-            }
-          },
-          {
-            family: 'sector',
-            build: function () {
-              return buildSectorDiskPuzzle('d_' + iso + '_h', '120° Sector to Disk', 'hard', 2, 3, 'disk');
-            }
-          },
-          {
-            family: 'eccentric',
-            build: function () {
-              const v = pick(rng, [0, 1, 2, 3, 4]);
-              const names = [
-                'Eccentric Annulus',
-                'Left Eccentric Annulus',
-                'Vertical Eccentric Annulus',
-                'Off-Center Annulus (1/3)',
-                'Wide Eccentric Annulus'
-              ];
-              return buildEccentricAnnulusPuzzle('d_' + iso + '_h', names[v], 'hard', v);
-            }
-          }
-        ];
-
-        const easy = selectVerifiedCandidate(rng, easyFactories, usedFamilies, prevFamilies ? prevFamilies.easy : null);
-        const medium = selectVerifiedCandidate(rng, medFactories, usedFamilies, prevFamilies ? prevFamilies.medium : null);
-        const hard = selectVerifiedCandidate(rng, hardFactories, usedFamilies, prevFamilies ? prevFamilies.hard : null);
-
-        return { easy, medium, hard };
-      }
-
       /* -------------------------------------------------------------------------
        * 6B. DAILY GENERATOR V3 — SCORED CATALOG, DIFFICULTY BANDS, FAMILY ROTATION
        *
@@ -3725,10 +3435,10 @@
        *        score = Σ step costs of the par chain + a per-family "insight" bonus
        *    (e.g. eccentric annuli need you to *solve* for α, so they carry a big bonus).
        *  • Tiers are disjoint score bands, so every day EASY < MEDIUM < HARD strictly.
-       *  • For each tier, families are dealt from a seeded shuffled deck: every family
-       *    in a tier appears once before any family repeats in that tier.
+       *  • Families rotate least-recently-used first, and catalog edits only take effect
+       *    from a stated date, so published days never change (see below).
        * ------------------------------------------------------------------------- */
-      const V3_START_ISO = '2026-12-01'; // earlier editions keep the legacy V2 generator
+      const V3_START_ISO = '2026-12-01'; // earlier editions are pinned in LEGACY_DAILIES
 
       const STEP_COST = {
         translate: function () { return 0.5; },
@@ -3778,7 +3488,11 @@
 
       function enumerateCatalog() {
         const cat = [];
-        function add(family, key, make) { cat.push({ family, key: family + ':' + key, make }); }
+        // Published days must never change. To add puzzles later, pass { since: 'YYYY-MM-DD' }
+        // with a future date; to drop one, don't delete it, pass { until: 'YYYY-MM-DD' }.
+        function add(family, key, make, opts) {
+          cat.push({ family, key: family + ':' + key, make, since: opts && opts.since, until: opts && opts.until });
+        }
         function each(arr, fn) { for (let i = 0; i < arr.length; i++) fn(arr[i], i); }
 
         // Wedges (optionally tilted and/or with the apex off the origin)
@@ -4025,9 +3739,16 @@
        *   • within a tier, the least-recently-used families are always preferred
        *     (random choice among the stalest third), so every family comes round regularly,
        *   • within a family, exact variants are not repeated until the others have been used.
-       * Picks depend only on the catalog and the date, never on verification, so the history
-       * is cheap to replay; each day's picks are still verified before they are served.
+       * Picks depend only on the date and the catalog entries active on each earlier day, never
+       * on verification, so the history is cheap to replay and is causal: an entry added with a
+       * future `since` date (or retired with `until`) cannot change any day before that date.
+       * Re-tuning STEP_COST / FAMILY_INSIGHT / TIER_BANDS moves entries between tiers and DOES
+       * rewrite history; tests/stability.js fails if a published day changes.
        */
+      function activeOn(entry, iso) {
+        return iso >= (entry.since || V3_START_ISO) && (!entry.until || iso < entry.until);
+      }
+
       const V3_FAMILY_GAP_DAYS = 2;
       const v3History = {
         day: -1,
@@ -4038,8 +3759,8 @@
       };
 
       function v3PickEntry(rng, d, tier, usedToday) {
-        const cat = getScoredCatalog();
-        const inTier = cat.filter(function (c) { return c.tier === tier; });
+        const iso = shiftIsoDate(V3_START_ISO, d);
+        const inTier = getScoredCatalog().filter(function (c) { return c.tier === tier && activeOn(c, iso); });
         const fams = [];
         inTier.forEach(function (c) { if (fams.indexOf(c.family) < 0) fams.push(c.family); });
         fams.sort();
@@ -4106,7 +3827,7 @@
           if (!verifySolution(cand, cand.parSteps).solved) {
             // Safety net only (the test suite checks every catalog par): fall back to any
             // verified variant from the same tier.
-            const alts = getScoredCatalog().filter(function (c) { return c.tier === tier && c !== entry; });
+            const alts = getScoredCatalog().filter(function (c) { return c.tier === tier && c !== entry && activeOn(c, iso); });
             for (let i = 0; i < alts.length; i++) {
               const alt = alts[i].make(id, tier);
               if (verifySolution(alt, alt.parSteps).solved) { entry = alts[i]; cand = alt; break; }
@@ -4119,21 +3840,43 @@
         return out;
       }
 
+      // Editions #1–#16 were made by an earlier generator; every one of those puzzles is also a
+      // catalog entry, so they are pinned here by key (easy, medium, hard).
+      const LEGACY_DAILIES = {
+        '2026-11-15': ['sector:1/2|upperHalfDisk', 'rectannulus:true', 'eccentric:1'],
+        '2026-11-16': ['strip:1|1|false|uhp', 'wedge:4|0,1|-1,0|uhp', 'crescent:0|disk'],
+        '2026-11-17': ['rectannulus:false', 'halfplanedisk:0', 'halfstrip:2|upper|uhp'],
+        '2026-11-18': ['wedge:3|1,6|0,0|uhp', 'sector:1/2|uhp', 'lens:true|uhp'],
+        '2026-11-19': ['rectannulus:false', 'slitplane:0,0|uhp', 'eccentric:3'],
+        '2026-11-20': ['disk:1|0|1|rhp', 'wedge:2|0,1|0,0|stripPi', 'slithalf:1|false|uhp'],
+        '2026-11-21': ['airfoil:0|uhp', 'sector:2/3|uhp', 'lune:1|disk'],
+        '2026-11-22': ['annulus:0|0|2', 'halfplanedisk:3', 'vesica:disk'],
+        '2026-11-23': ['strip:pi/2|1|false|uhp', 'halfstrip:2|right|uhp', 'lune:0|uhp'],
+        '2026-11-24': ['wedge:2|1,2|0,0|uhp', 'slitplane:1,0|uhp', 'eccentric:3'],
+        '2026-11-25': ['rectannulus:false', 'halfplanedisk:0', 'halfstrip:pi/2|left|uhp'],
+        '2026-11-26': ['strip:pi/2|0|false|uhp', 'quadbump:rhp', 'lens:true|uhp'],
+        '2026-11-27': ['sector:1/3|upperHalfDisk', 'slitplane:0,0|uhp', 'crescent:0|uhp'],
+        '2026-11-28': ['annulus:1|0|2', 'halfplanedisk:1', 'eccentric:0'],
+        '2026-11-29': ['rectannulus:false', 'slitplane:0,1|uhp', 'lens:true|disk'],
+        '2026-11-30': ['airfoil:0|uhp', 'rectannulus:true', 'eccentric:3']
+      };
+
       function getDailyTriad(iso) {
         if (dailyTriadCache[iso]) return dailyTriadCache[iso];
-        if (iso >= V3_START_ISO) {
-          const t3 = buildDailyTriadV3(iso);
-          dailyTriadCache[iso] = t3;
-          return t3;
+        let triad;
+        const legacy = LEGACY_DAILIES[iso];
+        if (legacy) {
+          triad = {};
+          ['easy', 'medium', 'hard'].forEach(function (tier, i) {
+            const entry = getScoredCatalog().find(function (c) { return c.key === legacy[i]; });
+            const p = entry.make('d_' + iso + '_' + tier[0], tier);
+            p.rating = entry.score;
+            p.variantKey = entry.key;
+            triad[tier] = p;
+          });
+        } else {
+          triad = buildDailyTriadV3(iso < V3_START_ISO ? V3_START_ISO : iso);
         }
-        const prevIso = shiftIsoDate(iso, -1);
-        const prevTriad = dailyTriadCache[prevIso] || buildDailyTriadInternal(prevIso, null);
-        const prevFamilies = {
-          easy: prevTriad.easy.family,
-          medium: prevTriad.medium.family,
-          hard: prevTriad.hard.family
-        };
-        const triad = buildDailyTriadInternal(iso, prevFamilies);
         dailyTriadCache[iso] = triad;
         return triad;
       }
@@ -6319,12 +6062,8 @@
 
       function syncSoundToggleUI() {
         const on = !SoundFX.isMuted();
-        ['pipSound', 'pipMobileSound'].forEach(function (id) {
-          const pip = document.getElementById(id);
-          if (pip) pip.className = 'pip ' + (on ? 'ok' : '');
-        });
-        const btn = document.getElementById('btnSoundToggle');
-        if (btn) btn.title = on ? 'Mute retro sound effects' : 'Enable retro sound effects';
+        document.getElementById('pipSound').className = 'pip ' + (on ? 'ok' : '');
+        document.getElementById('btnSoundToggle').setAttribute('aria-pressed', String(on));
       }
 
       function toggleSound() {
@@ -6335,13 +6074,28 @@
       }
 
       document.getElementById('btnSoundToggle').addEventListener('click', toggleSound);
-      document.getElementById('btnMobileSound').addEventListener('click', toggleSound);
+
+      // Settings menu: opens under its button; closes on outside click, Escape, or opening the scorecard.
+      const settingsBtn = document.getElementById('btnSettings');
+      const settingsMenu = document.getElementById('settingsMenu');
+      function setSettingsOpen(open) {
+        settingsMenu.hidden = !open;
+        settingsBtn.setAttribute('aria-expanded', String(open));
+      }
+      settingsBtn.addEventListener('click', function () { setSettingsOpen(settingsMenu.hidden); });
+      document.getElementById('btnScorecard').addEventListener('click', function () { setSettingsOpen(false); });
+      document.addEventListener('click', function (ev) {
+        if (!settingsMenu.hidden && !ev.target.closest('#settingsWrap')) setSettingsOpen(false);
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !settingsMenu.hidden) { setSettingsOpen(false); settingsBtn.focus(); }
+      });
 
       // Delegated subtle retro UI clicks for buttons
       document.addEventListener('click', function (ev) {
         const btn = ev.target.closest('button');
         if (!btn) return;
-        if (btn.id === 'btnSoundToggle' || btn.id === 'btnMobileSound' || btn.id === 'btnGiveUpYes') return;
+        if (btn.id === 'btnSoundToggle' || btn.id === 'btnGiveUpYes') return;
         if (btn.classList.contains('add-map-btn')) {
           SoundFX.playAddMap();
         } else if (btn.id === 'btnClearSteps' || btn.dataset.act === 'del') {
