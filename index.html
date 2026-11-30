@@ -23,7 +23,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23165E70'/%3E%3Cpath d='M2 13 C5 13, 6 4, 14 3' stroke='%23FAF7F0' stroke-width='2' fill='none'/%3E%3Cpath d='M2 8 L14 8' stroke='%23E4DDD0' stroke-width='1' stroke-dasharray='2 2'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23C85A3A'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Zilla+Slab:wght@400;500;600;700&family=Silkscreen:wght@400&display=swap" rel="stylesheet" />
   <style>
     :root {
       --parchment: #F5F1E8;
@@ -55,20 +55,46 @@
       overflow: hidden;
       background-color: var(--parchment);
       color: var(--ink);
-      font-family: 'Pixelify Sans', system-ui, sans-serif;
+      font-family: var(--font-text);
+    }
+
+    /*
+     * Typography: a slab serif for titles and prose (printed-atlas feel), a retro
+     * typewriter-style mono in small caps for labels and buttons, and JetBrains Mono for math.
+     * The pixel font is kept only for the CONFORMDLE wordmark.
+     */
+    :root {
+      --font-brand: 'Silkscreen', 'Space Mono', monospace;
+      --font-label: 'Space Mono', ui-monospace, monospace;
+      --font-text: 'Zilla Slab', Georgia, 'Times New Roman', serif;
+      --font-math: 'JetBrains Mono', ui-monospace, monospace;
     }
 
     .font-pixel {
-      font-family: 'Silkscreen', monospace;
+      font-family: var(--font-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    #brandWordmark {
+      font-family: var(--font-brand);
+      font-weight: 400;
       letter-spacing: -0.02em;
     }
 
     .font-retro {
-      font-family: 'Pixelify Sans', system-ui, sans-serif;
+      font-family: var(--font-text);
+    }
+
+    body, .font-retro {
+      /* Zilla Slab defaults to old-style figures; lining figures read better beside math. */
+      font-variant-numeric: lining-nums;
+      font-feature-settings: 'lnum' 1;
     }
 
     .font-math {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-math);
     }
 
     /* Full-bleed interactive canvas & desktop wrapper (no stacking context on desktop) */
@@ -138,7 +164,10 @@
     }
 
     .atlas-btn {
-      font-family: 'Silkscreen', monospace;
+      font-family: var(--font-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
       font-size: 10px;
       line-height: 1.2;
       padding: 6px 10px;
@@ -188,6 +217,15 @@
     .atlas-btn.active {
       background: var(--ink);
       color: var(--parchment);
+    }
+
+    /* Math inside labels/buttons keeps its case: z ≠ Z, Log ≠ LOG. */
+    .font-math,
+    .atlas-btn.font-math,
+    .atlas-btn .font-math,
+    .mobile-map-sub {
+      text-transform: none;
+      letter-spacing: normal;
     }
 
     .atlas-input {
@@ -1234,7 +1272,7 @@
       <!-- Modal Tabs -->
       <div class="flex border-b-2 border-[#2B343B] bg-[#F5F1E8] px-4 pt-2 gap-2 shrink-0">
         <button id="tabDailyArchive" class="atlas-btn active !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">14-DAY ARCHIVE</button>
-        <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">CLASSIC BACKLOG (15)</button>
+        <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">CLASSIC BACKLOG</button>
       </div>
 
       <!-- Modal Content -->
@@ -2401,7 +2439,7 @@
             : 'ℂ \\ {t' + (tipY === 0 ? '' : (tipY > 0 ? ' + ' + (tipY === 1 ? 'i' : tipY + 'i') : ' - ' + (tipY === -1 ? 'i' : Math.abs(tipY) + 'i'))) + ' : t ≤ ' + tipX + '}',
           targetDesc: tgt.desc,
           hint: (tipX !== 0 || tipY !== 0 ? 'Shift the branch tip ' + tipLabel + ' to the origin, then ' : '') +
-            'apply z^(1/2) to unfold the slit plane into the right half-plane.',
+            (tipX !== 0 || tipY !== 0 ? 'a' : 'A') + 'pply z^(1/2) to unfold the slit plane into the right half-plane.',
           parSteps,
           inStart: function (x, y) {
             return !(x <= tipX + 1e-6 && Math.abs(y - tipY) < 1e-6);
@@ -2473,7 +2511,7 @@
           id, family: 'airfoil', title, diff, par: parSteps.length,
           startDesc, targetDesc: tgt.desc,
           hint: (cx !== 0 ? 'Center the semicircular bump at the origin, then ' : '') +
-            'apply the Joukowsky map ½(z + 1/z) to flatten the bump right onto the real axis.',
+            (cx !== 0 ? 'a' : 'A') + 'pply the Joukowsky map ½(z + 1/z) to flatten the bump right onto the real axis.',
           parSteps,
           inStart: function (x, y) {
             const dx = x - cx;
@@ -3319,7 +3357,7 @@
       }
 
       /* =========================================================================
-       * 6. SELF-VERIFYING DAILY TRIAD GENERATOR & 15-PUZZLE CLASSIC BACKLOG
+       * 6. SELF-VERIFYING DAILY TRIAD GENERATOR & QUAL-STYLE CLASSIC BACKLOG
        * ========================================================================= */
       const EPOCH_UTC_MS = Date.UTC(2026, 10, 15); // Nov 15, 2026 -> Edition #1
       const dailyTriadCache = {};
@@ -4100,23 +4138,69 @@
         return triad;
       }
 
-      const CLASSIC_BACKLOG = [
-        buildWedgePuzzle('c_1', 'First Quadrant', 'classic', 2, 0, 1, 'uhp'),
-        buildDiskPuzzle('c_2', 'Unit Disk to ℍ', 'classic', 0, 0, 1, '0', 'uhp'),
-        buildStripPuzzle('c_3', 'Horizontal Strip', 'classic', 0, Math.PI, 'π', 'pi', false, 'uhp'),
-        buildHalfDiskPuzzle('c_4', 'Upper Half-Disk', 'classic', 'upper', 'uhp'),
-        buildSectorDiskPuzzle('c_5', '120° Disk Sector', 'classic', 2, 3, 'uhp'),
-        buildSlitPlanePuzzle('c_6', 'Slit Plane to Disk', 'classic', 0, 0, 'disk'),
-        buildWedgePuzzle('c_7', '60° Wedge to Strip', 'classic', 3, 0, 1, 'stripPi'),
-        buildOrthogonalLunePuzzle('c_8', 'Orthogonal Lune', 'classic', 0, 'uhp'),
-        buildAirfoilPuzzle('c_9', 'Airfoil Bump', 'classic', 0, 'uhp'),
-        buildHalfStripPuzzle('c_10', 'Left Half-Strip to 𝔻', 'classic', Math.PI, 'π', 'pi', 'left', 'disk'),
-        buildTangentCrescentPuzzle('c_11', 'Tangent Crescent', 'classic', 0, 'uhp'),
-        buildSlitHalfPlanePuzzle('c_12', 'Slit Half-Plane', 'classic', 1, false, 'uhp'),
-        buildEccentricAnnulusPuzzle('c_13', 'Eccentric Annulus', 'classic', 0),
-        buildHalfPlaneMinusDiskPuzzle('c_14', 'Half-Plane Minus Disk', 'classic', 0),
-        buildSlitAnnulusPuzzle('c_15', 'Slit Annulus', 'classic')
+      /*
+       * CLASSIC BACKLOG — qualifying-exam style problems.
+       * Every domain family in the game appears at least once. The list is sorted by the
+       * same difficulty score the daily generator uses and split into three sections, so
+       * difficulty never decreases as you work down the list.
+       */
+      const CLASSIC_SECTIONS = [
+        { key: 'warmup', label: 'I · WARM-UP', blurb: 'One-map classics every qual expects you to know cold.' },
+        { key: 'core', label: 'II · CORE QUAL PROBLEMS', blurb: 'Two- and three-step compositions: the bread and butter of the exam.' },
+        { key: 'boss', label: 'III · HARD QUAL PROBLEMS', blurb: 'Lunes, crescents, slits and doubly connected regions; budget real time.' }
       ];
+
+      function buildClassicBacklog() {
+        const Q = [
+          // Elementary maps
+          buildWedgePuzzle('q_wedge', 'Open a 45° sector of the plane onto ℍ', 'classic', 4, 0, 1, 'uhp'),
+          buildStripPuzzle('q_strip', 'A horizontal strip onto ℍ', 'classic', 0, Math.PI, 'π', 'pi', false, 'uhp'),
+          buildDiskPuzzle('q_disk', 'The unit disk onto the upper half-plane', 'classic', 0, 0, 1, '0', 'uhp'),
+          buildConcentricAnnulusPuzzle('q_annulus', 'Normalize the annulus 1 < |z| < 3', 'classic', 0, 0, 1, 3, 'annulusThird'),
+          buildSlitPlanePuzzle('q_slitplane', 'The slit plane ℂ \\ (-∞, 0] onto ℍ', 'classic', 0, 0, 'uhp'),
+          buildDiskExteriorPuzzle('q_diskext', 'The exterior of the unit disk onto 𝔻', 'classic', 0, 0, 1, 'disk'),
+          buildSectorDiskPuzzle('q_sector_hd', 'A quarter disk onto the half-disk', 'classic', 1, 2, 'upperHalfDisk'),
+          buildRectToHalfAnnulusPuzzle('q_rect', 'A rectangle onto a half-annulus', 'classic', false),
+          buildAirfoilPuzzle('q_airfoil', 'ℍ minus the closed unit half-disk onto ℍ', 'classic', 0, 'uhp'),
+          // Compositions
+          buildWedgePuzzle('q_wedge_disk', 'The first quadrant onto the unit disk', 'classic', 2, 0, 1, 'disk'),
+          buildStripPuzzle('q_strip_disk', 'The strip 0 < Im z < 1 onto 𝔻', 'classic', 0, 1, '1', '1', false, 'disk'),
+          buildHalfDiskPuzzle('q_halfdisk', 'The upper half-disk onto the unit disk', 'classic', 'upper', 'disk'),
+          buildAnnularSectorPuzzle('q_annsector', 'A quarter annulus onto a half-annulus', 'classic',
+            { r0: 1, r1: Math.SQRT2, r0Label: '1', r1Label: '√2', rotNum: 0, rotDen: 1, n: 2, scaleExpr: '1/2' }),
+          buildSlitAnnulusPuzzle('q_slitannulus', 'Unfold a slit annulus', 'classic'),
+          buildSlitPlanePuzzle('q_slitplane_disk', 'ℂ minus the ray (-∞, 1] onto 𝔻', 'classic', 1, 0, 'disk'),
+          buildDiskExteriorPuzzle('q_diskext_uhp', 'The exterior of |z − 1| ≤ 1 onto ℍ', 'classic', 1, 0, 1, 'uhp'),
+          buildOrthogonalLunePuzzle('q_lune', 'An orthogonal lune onto the first quadrant', 'classic', 0, 'q1'),
+          buildHalfStripPuzzle('q_halfstrip', 'The half-strip Re z > 0, 0 < Im z < π onto ℍ', 'classic', Math.PI, 'π', 'pi', 'right', 'uhp'),
+          buildSectorDiskPuzzle('q_sector_disk', 'The sector |z| < 1, 0 < Arg z < π/4 onto 𝔻', 'classic', 1, 4, 'disk'),
+          buildQuadBumpPuzzle('q_quadbump', 'The first quadrant minus the unit disk onto ℍ', 'classic', 'uhp'),
+          buildParabolaPuzzle('q_parabola', 'The region to the right of the parabola y² = 4(1 − x)', 'classic', 1, false, 'uhp'),
+          buildSlitDiskPuzzle('q_slitdisk', 'The slit disk 𝔻 \\ (-1, 0] onto 𝔻', 'classic', 'disk'),
+          buildSymmetricLensPuzzle('q_lens', 'A symmetric lens onto the unit disk', 'classic', false, 'disk'),
+          // Hard classics
+          buildCircularWedgePuzzle('q_cap', 'A circular segment (cap) onto ℍ', 'classic', 'cap120', 'uhp'),
+          buildHalfPlaneMinusDiskPuzzle('q_hpdisk', 'ℍ minus a disk onto an annulus', 'classic', 0),
+          buildVesicaLensPuzzle('q_vesica', 'The lens |z| < 1, |z − 1| < 1 onto 𝔻', 'classic', 'disk'),
+          buildSlitExteriorPuzzle('q_slitext', 'The complement of [−1, 1] onto 𝔻', 'classic', -1, 1, false, 'disk'),
+          buildHalfStripPuzzle('q_halfstrip_disk', 'The half-strip Re z < 0, 0 < Im z < π onto 𝔻', 'classic', Math.PI, 'π', 'pi', 'left', 'disk'),
+          buildEccentricAnnulusPuzzle('q_eccentric', 'Concentrate a non-concentric annulus', 'classic', 3),
+          buildCircularWedgePuzzle('q_lune60', 'A 60° lune between two circles onto 𝔻', 'classic', 'lune60', 'disk'),
+          buildSlitHalfPlanePuzzle('q_slithalf', 'ℍ minus the segment (0, i] onto ℍ', 'classic', 1, false, 'uhp'),
+          buildTangentCrescentPuzzle('q_crescent', 'Between two tangent circles onto 𝔻', 'classic', 0, 'disk')
+        ];
+        Q.forEach(function (p) { p.rating = difficultyScore(p); });
+        // Stable sort by score (ties keep the authored order).
+        const sorted = Q.map(function (p, i) { return { p: p, i: i }; })
+          .sort(function (a, b) { return (a.p.rating - b.p.rating) || (a.i - b.i); })
+          .map(function (o) { return o.p; });
+        sorted.forEach(function (p) {
+          p.section = p.rating < TIER_BANDS.easy[1] ? 'warmup' : (p.rating < TIER_BANDS.medium[1] ? 'core' : 'boss');
+        });
+        return sorted;
+      }
+
+      const CLASSIC_BACKLOG = buildClassicBacklog();
 
       /* =========================================================================
        * 7. STORAGE & STATE MANAGEMENT
@@ -4736,7 +4820,7 @@
         // Crisp pixel-sans axis tick labels
         if (!compact) {
           ctx.fillStyle = '#626C73';
-          ctx.font = '500 11px "Pixelify Sans", sans-serif';
+          ctx.font = '500 11px "JetBrains Mono", monospace';
           const axisY = Math.max(14, Math.min(cssH - 18, ucy + 14));
           ctx.textAlign = 'center';
           for (let x = gx0; x <= xMax + step; x += step) {
@@ -5828,6 +5912,7 @@
 
         document.getElementById('tabDailyArchive').classList.toggle('active', state.archiveTab === 'daily');
         document.getElementById('tabClassicBacklog').classList.toggle('active', state.archiveTab === 'classic');
+        document.getElementById('tabClassicBacklog').textContent = 'CLASSIC BACKLOG (' + CLASSIC_BACKLOG.length + ')';
 
         if (state.archiveTab === 'daily') {
           for (let offset = 0; offset < 14; offset++) {
@@ -5863,7 +5948,26 @@
             body.appendChild(card);
           }
         } else {
+          let lastSection = null;
           CLASSIC_BACKLOG.forEach(function (p, idx) {
+            if (p.section !== lastSection) {
+              lastSection = p.section;
+              const sec = CLASSIC_SECTIONS.find(function (x) { return x.key === p.section; });
+              const solvedInSec = CLASSIC_BACKLOG.filter(function (q) {
+                const r = q.section === p.section ? getClassicRecord(q.id) : null;
+                return r && r.status === 'solved';
+              }).length;
+              const totalInSec = CLASSIC_BACKLOG.filter(function (q) { return q.section === p.section; }).length;
+              const head = document.createElement('div');
+              head.className = 'pt-2 first:pt-0';
+              head.innerHTML =
+                '<div class="flex items-baseline justify-between gap-2">' +
+                  '<div class="font-pixel text-[10px] text-[#2B343B]">' + sec.label + '</div>' +
+                  '<div class="font-pixel text-[9px] text-[#626C73] shrink-0">' + solvedInSec + ' / ' + totalInSec + '</div>' +
+                '</div>' +
+                '<div class="font-retro text-[11px] text-[#626C73] leading-tight">' + sec.blurb + '</div>';
+              body.appendChild(head);
+            }
             const rec = getClassicRecord(p.id);
             const cls = rec ? (rec.status === 'solved' ? 'ok' : 'skip') : '';
             const row = document.createElement('div');
