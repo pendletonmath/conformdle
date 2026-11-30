@@ -1895,9 +1895,34 @@
       /* =========================================================================
        * 4. TARGET DOMAIN TEMPLATES
        * ========================================================================= */
+      /* Distance helpers used by the exact boundary-correspondence check. */
+      function distToSeg(x, y, x0, y0, x1, y1) {
+        const dx = x1 - x0, dy = y1 - y0;
+        const L2 = dx * dx + dy * dy;
+        let t = L2 > 0 ? ((x - x0) * dx + (y - y0) * dy) / L2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy));
+      }
+      function distToRay(x, y, ox, oy, dx, dy) {
+        const t = Math.max(0, (x - ox) * dx + (y - oy) * dy);
+        return Math.hypot(x - (ox + t * dx), y - (oy + t * dy));
+      }
+      function distToArc(x, y, cx, cy, R, a0, a1) {
+        const span = a1 - a0;
+        if (span >= 2 * Math.PI - 1e-9) return Math.abs(Math.hypot(x - cx, y - cy) - R);
+        let d = Math.atan2(y - cy, x - cx) - a0;
+        d = ((d % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        if (d <= span) return Math.abs(Math.hypot(x - cx, y - cy) - R);
+        return Math.min(
+          Math.hypot(x - cx - R * Math.cos(a0), y - cy - R * Math.sin(a0)),
+          Math.hypot(x - cx - R * Math.cos(a1), y - cy - R * Math.sin(a1))
+        );
+      }
+
       const TARGETS = {
         uhp: {
           desc: 'ℍ = {w : Im(w) > 0}',
+          dist: function (x, y) { return Math.abs(y); },
           inTarget: function (x, y) { return y > 0; },
           inTargetStrict: function (x, y) { return y > 0.045; },
           viewport: { cx: 0, cy: 1.15, scale: 85 },
@@ -1909,6 +1934,7 @@
         },
         rhp: {
           desc: '{w : Re(w) > 0}',
+          dist: function (x, y) { return Math.abs(x); },
           inTarget: function (x, y) { return x > 0; },
           inTargetStrict: function (x, y) { return x > 0.045; },
           viewport: { cx: 1.15, cy: 0, scale: 85 },
@@ -1920,6 +1946,7 @@
         },
         q1: {
           desc: '{w : Re(w) > 0, Im(w) > 0}',
+          dist: function (x, y) { return Math.min(distToRay(x, y, 0, 0, 1, 0), distToRay(x, y, 0, 0, 0, 1)); },
           inTarget: function (x, y) { return x > 0 && y > 0; },
           inTargetStrict: function (x, y) { return x > 0.045 && y > 0.045; },
           viewport: { cx: 1.1, cy: 1.1, scale: 85 },
@@ -1931,6 +1958,7 @@
         },
         disk: {
           desc: '𝔻 = {w : |w| < 1}',
+          dist: function (x, y) { return Math.abs(Math.hypot(x, y) - 1); },
           inTarget: function (x, y) { return x * x + y * y < 1; },
           inTargetStrict: function (x, y) { return x * x + y * y < 0.91; },
           viewport: { cx: 0, cy: 0, scale: 145 },
@@ -1942,6 +1970,7 @@
         },
         upperHalfDisk: {
           desc: '{w : |w| < 1, Im(w) > 0}',
+          dist: function (x, y) { return Math.min(distToArc(x, y, 0, 0, 1, 0, Math.PI), distToSeg(x, y, -1, 0, 1, 0)); },
           inTarget: function (x, y) { return x * x + y * y < 1 && y > 0; },
           inTargetStrict: function (x, y) { return x * x + y * y < 0.91 && y > 0.045; },
           viewport: { cx: 0, cy: 0.45, scale: 160 },
@@ -1953,6 +1982,7 @@
         },
         stripPi: {
           desc: '{w : 0 < Im(w) < π}',
+          dist: function (x, y) { return Math.min(Math.abs(y), Math.abs(y - Math.PI)); },
           inTarget: function (x, y) { return y > 0 && y < Math.PI; },
           inTargetStrict: function (x, y) { return y > 0.06 && y < Math.PI - 0.06; },
           viewport: { cx: 0, cy: Math.PI * 0.5, scale: 72 },
@@ -1964,6 +1994,7 @@
         },
         annulusHalf: {
           desc: 'A(1/2, 1) = {w : 1/2 < |w| < 1}',
+          dist: function (x, y) { const r = Math.hypot(x, y); return Math.min(Math.abs(r - 1), Math.abs(r - 0.5)); },
           inTarget: function (x, y) {
             const r2 = x * x + y * y;
             return r2 > 0.25 && r2 < 1;
@@ -1984,6 +2015,7 @@
         },
         annulusThird: {
           desc: 'A(1/3, 1) = {w : 1/3 < |w| < 1}',
+          dist: function (x, y) { const r = Math.hypot(x, y); return Math.min(Math.abs(r - 1), Math.abs(r - 1 / 3)); },
           inTarget: function (x, y) {
             const r2 = x * x + y * y;
             return r2 > (1 / 9) && r2 < 1;
@@ -2004,6 +2036,12 @@
         },
         upperHalfAnnulus: {
           desc: '{w : 1/2 < |w| < 1, Im(w) > 0}',
+          dist: function (x, y) {
+            return Math.min(
+              distToArc(x, y, 0, 0, 1, 0, Math.PI), distToArc(x, y, 0, 0, 0.5, 0, Math.PI),
+              distToSeg(x, y, 0.5, 0, 1, 0), distToSeg(x, y, -1, 0, -0.5, 0)
+            );
+          },
           inTarget: function (x, y) {
             const r2 = x * x + y * y;
             return r2 > 0.25 && r2 < 1 && y > 0;
@@ -2156,7 +2194,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: sx + Math.cos(a0 + span * 0.5) * 1.2, cy: sy + Math.sin(a0 + span * 0.5) * 1.2, scale: 52 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2205,7 +2244,8 @@
           startViewport: vertical
             ? { cx: y0 + h * 0.5, cy: 0, scale: 44 }
             : { cx: 0, cy: y0 + h * 0.5, scale: 44 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2249,7 +2289,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx, cy, scale: 52 / Math.max(1, R * 0.75) },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2289,7 +2330,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: orient === 'upper' ? { cx: 0, cy: 0.4, scale: 76 } : { cx: 0.4, cy: 0, scale: 76 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2327,7 +2369,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: Math.cos(theta * 0.5) * 0.38, cy: Math.sin(theta * 0.5) * 0.38, scale: 76 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2372,7 +2415,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: tipX, cy: tipY, scale: 42 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2407,7 +2451,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: 0, cy: 0, scale: 72 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2444,7 +2489,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx, cy: 1.15, scale: 46 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2475,7 +2521,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: 1.25, cy: 1.25, scale: 44 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2537,7 +2584,8 @@
           startViewport: side === 'left'
             ? { cx: -1.4, cy: h * 0.5, scale: 36 }
             : (side === 'right' ? { cx: 1.4, cy: h * 0.5, scale: 36 } : { cx: h * 0.5, cy: 1.4, scale: 36 }),
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2576,7 +2624,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: variant === 1 ? -0.5 : 0.5, cy: 0.5, scale: 95 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2615,7 +2664,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: 0, cy: 0, scale: 76 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2645,7 +2695,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: 0.5, cy: 0, scale: 88 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2686,7 +2737,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: variant === 1 ? { cx: 0, cy: 1.0, scale: 68 } : { cx: 1.0, cy: 0, scale: 68 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2749,7 +2801,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: rightMode ? { cx: h * 0.9, cy: 0, scale: 48 } : { cx: 0, cy: h * 0.9, scale: 48 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2794,7 +2847,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx, cy, scale: 52 / Math.max(1, rOut * 0.65) },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2854,7 +2908,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: 0, cy: 0, scale: 56 / sp.rOut },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2909,7 +2964,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: sp.half === 'uhp' ? { cx: 0, cy: 1.5, scale: 34 } : { cx: 1.5, cy: 0, scale: 34 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2942,7 +2998,8 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: 0, cy: 0, scale: 62 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
       }
 
@@ -2979,8 +3036,286 @@
           targetCurves: tgt.curves,
           targetEvalBoxes: tgt.evalBoxes,
           startViewport: { cx: (x0 + x1) * 0.5, cy: Math.PI * 0.5, scale: 34 },
-          targetViewport: tgt.viewport
+          targetViewport: tgt.viewport,
+          targetDist: tgt.dist
         };
+      }
+
+      /* -------------------------------------------------------------------------
+       * 5B. ADDITIONAL DOMAIN FAMILIES (exteriors, slit exteriors, parabolas,
+       *     circular-arc wedges, annular sectors)
+       * ------------------------------------------------------------------------- */
+      function fmtNum(v) {
+        return String(Number(v.toPrecision(10)));
+      }
+
+      // Parser-friendly complex literal, e.g. "1", "-i", "2*i", "1-2*i".
+      function cplxExpr(x, y) {
+        if (y === 0) return fmtNum(x);
+        const im = Math.abs(y) === 1 ? 'i' : fmtNum(Math.abs(y)) + '*i';
+        if (x === 0) return (y < 0 ? '-' : '') + im;
+        return fmtNum(x) + (y < 0 ? '-' : '+') + im;
+      }
+
+      // Display label, e.g. "1", "-i", "2i", "1 - 2i".
+      function cplxLabel(x, y) {
+        if (y === 0) return fmtNum(x);
+        const im = Math.abs(y) === 1 ? 'i' : fmtNum(Math.abs(y)) + 'i';
+        if (x === 0) return (y < 0 ? '-' : '') + im;
+        return fmtNum(x) + (y < 0 ? ' - ' : ' + ') + im;
+      }
+
+      function appendFromRhp(parSteps, targetKey) {
+        if (targetKey === 'uhp') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+        } else if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '1', b: '-1', c: '1', d: '1' });
+        } else if (targetKey === 'q1') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+          parSteps.push({ type: 'power', alpha: '1/2' });
+        } else if (targetKey === 'stripPi') {
+          parSteps.push({ type: 'rotscale', scale: '1', angle: 'pi/2' });
+          parSteps.push({ type: 'log' });
+        }
+      }
+
+      function finishPuzzle(base, tgt) {
+        base.par = base.parSteps.length;
+        base.targetDesc = tgt.desc;
+        base.inTarget = tgt.inTarget;
+        base.inTargetStrict = tgt.inTargetStrict;
+        base.targetCurves = tgt.curves;
+        base.targetEvalBoxes = tgt.evalBoxes;
+        base.targetViewport = tgt.viewport;
+        base.targetDist = tgt.dist;
+        return base;
+      }
+
+      /** Exterior of a disk {|z - c| > R} (contains ∞). One well-chosen Möbius map does it. */
+      function buildDiskExteriorPuzzle(id, title, diff, cx, cy, R, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const centered = cx === 0 && cy === 0;
+        const parSteps = [];
+        if (targetKey === 'disk') {
+          parSteps.push({ type: 'mobius', a: '0', b: fmtNum(R), c: '1', d: cplxExpr(-cx, -cy) });
+        } else {
+          // u = (z - c + R)/(z - c - R) sends ∞ → 1, c - R → 0, c + R → ∞ (times i for ℍ).
+          const dE = cplxExpr(-cx - R, -cy);
+          if (targetKey === 'rhp') {
+            parSteps.push({ type: 'mobius', a: '1', b: cplxExpr(R - cx, -cy), c: '1', d: dE });
+          } else {
+            parSteps.push({ type: 'mobius', a: 'i', b: cplxExpr(cy, R - cx), c: '1', d: dE });
+            if (targetKey === 'stripPi') parSteps.push({ type: 'log' });
+          }
+        }
+        const zTerm = centered ? '|z|' : '|z - (' + cplxLabel(cx, cy) + ')|';
+        return finishPuzzle({
+          id, family: 'diskext', title, diff,
+          startDesc: '{z : ' + zTerm + ' > ' + fmtNum(R) + '}  (∞ included)',
+          hint: targetKey === 'disk'
+            ? 'Turn the disk inside out: an inversion centred at the disk\'s centre swaps the exterior with a disk.'
+            : 'Send one boundary point to ∞ and the opposite boundary point to 0 with a single Möbius map; check where ∞ lands.',
+          parSteps,
+          inStart: function (x, y) {
+            const dx = x - cx, dy = y - cy;
+            return dx * dx + dy * dy > R * R;
+          },
+          startCurves: [makeArcCurve(cx, cy, R, 0, Math.PI * 2)],
+          startViewport: { cx, cy, scale: 40 / Math.max(1, R * 0.8) }
+        }, tgt);
+      }
+
+      /** Plane minus a straight segment [p, q] (horizontal or vertical); ∞ is an interior point. */
+      function buildSlitExteriorPuzzle(id, title, diff, a, b, vertical, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const negP = vertical ? cplxExpr(0, -a) : cplxExpr(-a, 0);
+        const negQ = vertical ? cplxExpr(0, -b) : cplxExpr(-b, 0);
+        // (z - q)/(z - p) sends the segment onto (-∞, 0], p → ∞, q → 0.
+        const parSteps = [
+          { type: 'mobius', a: '1', b: negQ, c: '1', d: negP },
+          { type: 'power', alpha: '1/2' }
+        ];
+        appendFromRhp(parSteps, targetKey);
+        const pL = vertical ? cplxLabel(0, a) : cplxLabel(a, 0);
+        const qL = vertical ? cplxLabel(0, b) : cplxLabel(b, 0);
+        const eps = 1e-5;
+        const p0 = vertical ? [0, a] : [a, 0];
+        const p1 = vertical ? [0, b] : [b, 0];
+        const nx = vertical ? eps : 0;
+        const ny = vertical ? 0 : eps;
+        const onSeg = function (x, y, tol) {
+          return vertical
+            ? (Math.abs(x) < tol && y >= a - tol && y <= b + tol)
+            : (Math.abs(y) < tol && x >= a - tol && x <= b + tol);
+        };
+        return finishPuzzle({
+          id, family: 'slitext', title, diff,
+          startDesc: 'ℂ \\ [' + pL + ', ' + qL + ']  (∞ included)',
+          hint: 'A Möbius map sending one endpoint to 0 and the other to ∞ opens the slit into the ray (-∞, 0]; a square root then unfolds it.',
+          parSteps,
+          inStart: function (x, y) { return !onSeg(x, y, 1e-6); },
+          inStartStrict: function (x, y) { return !onSeg(x, y, 3e-3); },
+          startCurves: [
+            makeSegCurve(p0[0] + nx, p0[1] + ny, p1[0] + nx, p1[1] + ny, true),
+            makeSegCurve(p0[0] - nx, p0[1] - ny, p1[0] - nx, p1[1] - ny, true)
+          ],
+          startViewport: { cx: (p0[0] + p1[0]) / 2, cy: (p0[1] + p1[1]) / 2, scale: 48 }
+        }, tgt);
+      }
+
+      /**
+       * Region beyond a parabola: {Re √ζ > s} where ζ = z (opening left) or ζ = -iz (opening down).
+       * Its boundary is the parabola y² = 4s²(s² - x).
+       */
+      function buildParabolaPuzzle(id, title, diff, s, up, targetKey) {
+        const tgt = TARGETS[targetKey];
+        const parSteps = [];
+        if (up) parSteps.push({ type: 'rotscale', scale: '1', angle: '-pi/2' });
+        parSteps.push({ type: 'power', alpha: '1/2' });
+        parSteps.push({ type: 'translate', b: fmtNum(-s) });
+        appendFromRhp(parSteps, targetKey);
+        const c4 = fmtNum(4 * s * s);
+        const v = fmtNum(s * s);
+        const coef = c4 === '4' ? '4' : c4;
+        const startDesc = up
+          ? '{x + iy : x² > ' + coef + '(' + v + ' − y)}'
+          : '{x + iy : y² > ' + coef + '(' + v + ' − x)}';
+        const inRight = function (X, Y) { return Y * Y > 4 * s * s * (s * s - X); };
+        return finishPuzzle({
+          id, family: 'parabola', title, diff,
+          startDesc,
+          hint: (up ? 'Rotate the parabola so it opens to the left, then ' : '') +
+            'note that z = (' + fmtNum(s) + ' + it)² traces the boundary: the principal square root straightens the parabola into the line Re(w) = ' + fmtNum(s) + '.',
+          parSteps,
+          inStart: function (x, y) { return up ? inRight(y, -x) : inRight(x, y); },
+          startCurves: [{
+            tMin: -1, tMax: 1,
+            fn: function (t) {
+              const u = (t < 0 ? -1 : 1) * rayDist(Math.abs(t)) * 0.6;
+              const X = s * s - u * u;
+              const Y = 2 * s * u;
+              return up ? [-Y, X] : [X, Y];
+            }
+          }],
+          startViewport: up ? { cx: 0, cy: s * s + 1.5, scale: 34 / s } : { cx: s * s + 1.5, cy: 0, scale: 34 / s }
+        }, tgt);
+      }
+
+      /**
+       * Circular-arc regions with corners at ±1: {θ₁ < Arg((1 + z)/(1 - z)) < θ₂}.
+       * Covers circular caps, lunes and "notched" half-planes.
+       */
+      const CIRC_WEDGE_SPECS = {
+        cap60: {
+          t1: [0, 1], t2: [1, 3], name: 'Shallow Circular Cap',
+          desc: '{z : Im(z) > 0, |z + i/√3| < 2/√3}',
+          corners: 'meet at ±1 with interior angle π/3'
+        },
+        cap120: {
+          t1: [0, 1], t2: [2, 3], name: 'Deep Circular Cap',
+          desc: '{z : Im(z) > 0, |z - i/√3| < 2/√3}',
+          corners: 'meet at ±1 with interior angle 2π/3'
+        },
+        lune60: {
+          t1: [1, 3], t2: [2, 3], name: '60° Crescent Lune',
+          desc: '{z : |z - i/√3| < 2/√3, |z + i/√3| > 2/√3}',
+          corners: 'meet at ±1 with interior angle π/3'
+        },
+        lune90: {
+          t1: [1, 4], t2: [3, 4], name: 'Right-Angle Lune',
+          desc: '{z : |z - i| < √2, |z + i| > √2}',
+          corners: 'meet at ±1 with interior angle π/2'
+        },
+        notch60: {
+          t1: [1, 3], t2: [1, 1], name: 'Half-Plane Minus Cap',
+          desc: '{z : Im(z) > 0, |z + i/√3| > 2/√3}',
+          corners: 'meet at ±1 with interior angle 2π/3'
+        }
+      };
+
+      function arcThroughPlusMinusOne(theta) {
+        // Image of the ray Arg w = θ under z = (w - 1)/(w + 1); passes through i·tan(θ/2).
+        if (Math.abs(theta) < 1e-12) return [makeSegCurve(-1, 0, 1, 0)];
+        if (Math.abs(theta - Math.PI) < 1e-12) return [makeRayCurve(-1, 0, -1, 0), makeRayCurve(1, 0, 1, 0)];
+        const t = Math.tan(theta / 2);
+        const k = (t * t - 1) / (2 * t);
+        const R = Math.hypot(1, k);
+        const a0 = Math.atan2(-k, 1);
+        return [makeArcCurve(0, k, R, a0, Math.PI - a0)];
+      }
+
+      function buildCircularWedgePuzzle(id, title, diff, variant, targetKey) {
+        const sp = CIRC_WEDGE_SPECS[variant];
+        const tgt = TARGETS[targetKey];
+        const th1 = sp.t1[0] / sp.t1[1] * Math.PI;
+        const th2 = sp.t2[0] / sp.t2[1] * Math.PI;
+        // span = (t2 - t1)·π  →  power = 1/(t2 - t1) as a reduced fraction
+        const num = sp.t2[0] * sp.t1[1] - sp.t1[0] * sp.t2[1];
+        const den = sp.t2[1] * sp.t1[1];
+        const g = gcd(num, den);
+        const pN = den / g, pD = num / g;
+        const parSteps = [{ type: 'mobius', a: '1', b: '1', c: '-1', d: '1' }];
+        if (sp.t1[0] !== 0) parSteps.push({ type: 'rotscale', scale: '1', angle: exprPiFrac(-sp.t1[0], sp.t1[1]) });
+        if (!(pN === 1 && pD === 1)) parSteps.push({ type: 'power', alpha: pD === 1 ? String(pN) : pN + '/' + pD });
+        appendFromUhp(parSteps, targetKey);
+        const curves = arcThroughPlusMinusOne(th1).concat(arcThroughPlusMinusOne(th2));
+        const bounded = th2 < Math.PI - 1e-9;
+        return finishPuzzle({
+          id, family: 'circwedge', title, diff,
+          startDesc: sp.desc,
+          hint: 'Both boundary arcs ' + sp.corners + '. Send −1 → 0 and 1 → ∞ with a Möbius map to get a straight-edged wedge, then rotate and open it with a power.',
+          parSteps,
+          inStart: function (x, y) {
+            const dr = 1 - x, di = -y;
+            const den2 = dr * dr + di * di;
+            if (den2 < 1e-18) return false;
+            const nr = 1 + x, ni = y;
+            const wr = (nr * dr + ni * di) / den2;
+            const wi = (ni * dr - nr * di) / den2;
+            if (wr * wr + wi * wi < 1e-18) return false;
+            const a = Math.atan2(wi, wr);
+            return a > th1 && a < th2;
+          },
+          startCurves: curves,
+          startViewport: bounded ? { cx: 0, cy: 0.45, scale: 110 } : { cx: 0, cy: 1.2, scale: 46 }
+        }, tgt);
+      }
+
+      /** Annular sector {r₀ < |z| < r₁, φ < Arg z < φ + π/n} onto the upper half-annulus A(1/2, 1). */
+      function buildAnnularSectorPuzzle(id, title, diff, spec) {
+        const tgt = TARGETS.upperHalfAnnulus;
+        const parSteps = [];
+        if (spec.rotNum !== 0) parSteps.push({ type: 'rotscale', scale: '1', angle: exprPiFrac(-spec.rotNum, spec.rotDen) });
+        if (spec.n !== 1) parSteps.push({ type: 'power', alpha: String(spec.n) });
+        if (spec.scaleExpr !== '1') parSteps.push({ type: 'rotscale', scale: spec.scaleExpr, angle: '0' });
+        const a0 = spec.rotNum / spec.rotDen * Math.PI;
+        const span = Math.PI / spec.n;
+        const r0 = spec.r0, r1 = spec.r1;
+        return finishPuzzle({
+          id, family: 'annsector', title, diff,
+          startDesc: '{z : ' + spec.r0Label + ' < |z| < ' + spec.r1Label + ', ' +
+            (spec.rotNum === 0 ? '0' : fmtPiFrac(spec.rotNum, spec.rotDen)) + ' < Arg(z) < ' +
+            fmtPiFrac(spec.rotNum * spec.n + spec.rotDen, spec.rotDen * spec.n) + '}',
+          hint: 'Rotate the sector to start on the positive real axis, open its angle to π with a power map (radii get raised to the same power), then rescale.',
+          parSteps,
+          inStart: function (x, y) {
+            const r2 = x * x + y * y;
+            if (r2 <= r0 * r0 || r2 >= r1 * r1) return false;
+            const d = normalizeAngle(Math.atan2(y, x) - a0);
+            return d > 0 && d < span;
+          },
+          startCurves: [
+            makeArcCurve(0, 0, r1, a0, a0 + span),
+            makeArcCurve(0, 0, r0, a0, a0 + span),
+            makeSegCurve(r0 * Math.cos(a0), r0 * Math.sin(a0), r1 * Math.cos(a0), r1 * Math.sin(a0)),
+            makeSegCurve(r0 * Math.cos(a0 + span), r0 * Math.sin(a0 + span), r1 * Math.cos(a0 + span), r1 * Math.sin(a0 + span))
+          ],
+          startViewport: {
+            cx: Math.cos(a0 + span / 2) * (r0 + r1) / 2,
+            cy: Math.sin(a0 + span / 2) * (r0 + r1) / 2,
+            scale: 110 / r1
+          }
+        }, tgt);
       }
 
       /* =========================================================================
@@ -3344,8 +3679,415 @@
         return { easy, medium, hard };
       }
 
+      /* -------------------------------------------------------------------------
+       * 6B. DAILY GENERATOR V3 — SCORED CATALOG, DIFFICULTY BANDS, FAMILY ROTATION
+       *
+       *  • Every concrete puzzle variant (family × parameters × target) is enumerated
+       *    once into a catalog and given a difficulty score:
+       *        score = Σ step costs of the par chain + a per-family "insight" bonus
+       *    (e.g. eccentric annuli need you to *solve* for α, so they carry a big bonus).
+       *  • Tiers are disjoint score bands, so every day EASY < MEDIUM < HARD strictly.
+       *  • For each tier, families are dealt from a seeded shuffled deck: every family
+       *    in a tier appears once before any family repeats in that tier.
+       * ------------------------------------------------------------------------- */
+      const V3_START_ISO = '2026-12-01'; // earlier editions keep the legacy V2 generator
+
+      const STEP_COST = {
+        translate: function () { return 0.5; },
+        rotscale: function () { return 0.5; },
+        power: function (st) { return /\//.test(String(st.alpha)) ? 1.25 : 1; },
+        log: function () { return 1; },
+        exp: function (st) { return /i/.test(String(st.k)) ? 1.5 : 1.25; },
+        joukowsky: function () { return 1.75; },
+        mobius: function (st) { return String(st.c).trim() === '0' ? 0.75 : 1.75; }
+      };
+
+      // Extra conceptual difficulty beyond the raw length of the par chain.
+      const FAMILY_INSIGHT = {
+        wedge: 0, strip: 0, disk: 0, annulus: 0, annsector: 0.25, diskext: 0.25,
+        sector: 0.25, slitplane: 0.25, airfoil: 0.5, rectannulus: 0.5, halfdisk: 0.5,
+        quadbump: 0.75, slitannulus: 0.75, parabola: 1, halfstrip: 1, slitdisk: 1,
+        lune: 1, lens: 1, circwedge: 1.25, slitext: 1.25, vesica: 1.5, crescent: 1.5,
+        slithalf: 1.5, halfplanedisk: 2.5, eccentric: 3
+      };
+
+      const TIER_BANDS = {
+        easy: [0, 2.5],
+        medium: [2.5, 4.25],
+        hard: [4.25, Infinity]
+      };
+
+      function difficultyScore(puzzle) {
+        let s = FAMILY_INSIGHT[puzzle.family] || 0;
+        for (let i = 0; i < puzzle.parSteps.length; i++) {
+          const st = puzzle.parSteps[i];
+          s += STEP_COST[st.type] ? STEP_COST[st.type](st) : 1;
+        }
+        return Math.round(s * 100) / 100;
+      }
+
+      function tierForScore(score) {
+        if (score < TIER_BANDS.easy[1]) return 'easy';
+        if (score < TIER_BANDS.medium[1]) return 'medium';
+        return 'hard';
+      }
+
+      const TARGET_SUFFIX = {
+        uhp: ' → ℍ', rhp: ' → Right Half-Plane', q1: ' → Quadrant', disk: ' → Disk',
+        stripPi: ' → Strip', upperHalfDisk: ' → Half-Disk', annulusHalf: '', annulusThird: '',
+        upperHalfAnnulus: ''
+      };
+
+      function enumerateCatalog() {
+        const cat = [];
+        function add(family, key, make) { cat.push({ family, key: family + ':' + key, make }); }
+        function each(arr, fn) { for (let i = 0; i < arr.length; i++) fn(arr[i], i); }
+
+        // Wedges (optionally tilted and/or with the apex off the origin)
+        each([2, 3, 4], function (n) {
+          each([[0, 1], [1, 4], [1, 6], [1, 2], [-1, 4]], function (rot) {
+            each([[0, 0], [1, 0], [0, 1], [-1, 0]], function (sh) {
+              each(['uhp', 'rhp', 'disk', 'stripPi'], function (t) {
+                const title = (sh[0] || sh[1] ? 'Shifted ' : '') + (rot[0] ? 'Tilted ' : '') + (180 / n) + '° Wedge' + TARGET_SUFFIX[t];
+                add('wedge', [n, rot, sh, t].join('|'), function (id, diff) {
+                  return buildWedgePuzzle(id, title, diff, n, rot[0], rot[1], t, sh[0], sh[1]);
+                });
+              });
+            });
+          });
+        });
+
+        const H4 = [
+          { h: Math.PI, lbl: 'π', ex: 'pi' }, { h: Math.PI * 0.5, lbl: 'π/2', ex: 'pi/2' },
+          { h: 2, lbl: '2', ex: '2' }, { h: 1, lbl: '1', ex: '1' }
+        ];
+        each(H4, function (hs) {
+          each([0, 1, -1], function (y0) {
+            each([false, true], function (vert) {
+              each(['uhp', 'rhp', 'disk'], function (t) {
+                const title = (vert ? 'Vertical' : 'Horizontal') + ' Strip' + TARGET_SUFFIX[t];
+                add('strip', [hs.ex, y0, vert, t].join('|'), function (id, diff) {
+                  return buildStripPuzzle(id, title, diff, y0, hs.h, hs.lbl, hs.ex, vert, t);
+                });
+              });
+            });
+          });
+        });
+
+        each([
+          { x: 0, y: 0, R: 1, lbl: '0', name: 'Unit Disk' }, { x: 0, y: 0, R: 2, lbl: '0', name: 'Disk (R=2)' },
+          { x: 1, y: 0, R: 1, lbl: '1', name: 'Shifted Disk' }, { x: 0, y: 1, R: 1, lbl: 'i', name: 'Upper Disk' },
+          { x: 1, y: 1, R: 1, lbl: '1+i', name: 'Offset Disk' }
+        ], function (c) {
+          each(['uhp', 'rhp', 'q1', 'stripPi'], function (t) {
+            add('disk', [c.x, c.y, c.R, t].join('|'), function (id, diff) {
+              return buildDiskPuzzle(id, c.name + TARGET_SUFFIX[t], diff, c.x, c.y, c.R, c.lbl, t);
+            });
+          });
+        });
+
+        each([0, 1, -1], function (cx) {
+          each(['uhp', 'disk', 'stripPi', 'rhp', 'q1'], function (t) {
+            add('airfoil', cx + '|' + t, function (id, diff) {
+              return buildAirfoilPuzzle(id, (cx ? 'Shifted ' : '') + 'Airfoil Bump' + TARGET_SUFFIX[t], diff, cx, t);
+            });
+          });
+        });
+
+        each([[2, 3, '120°'], [1, 2, 'Quarter'], [1, 3, '60°'], [1, 4, '45°']], function (sec) {
+          each(['upperHalfDisk', 'uhp', 'disk', 'rhp', 'stripPi'], function (t) {
+            add('sector', sec[0] + '/' + sec[1] + '|' + t, function (id, diff) {
+              return buildSectorDiskPuzzle(id, sec[2] + ' Disk Sector' + TARGET_SUFFIX[t], diff, sec[0], sec[1], t);
+            });
+          });
+        });
+
+        each([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], function (tip) {
+          each(['rhp', 'uhp', 'disk', 'q1'], function (t) {
+            add('slitplane', tip.join(',') + '|' + t, function (id, diff) {
+              return buildSlitPlanePuzzle(id, (tip[0] || tip[1] ? 'Offset ' : '') + 'Slit Plane' + TARGET_SUFFIX[t], diff, tip[0], tip[1], t);
+            });
+          });
+        });
+
+        each([
+          { cx: 0, cy: 0, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Scaled Annulus' },
+          { cx: 0, cy: 0, rIn: 1, rOut: 3, tgt: 'annulusThird', name: 'Wide Annulus' },
+          { cx: 1, cy: 0, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Shifted Annulus' },
+          { cx: 0, cy: 1, rIn: 1, rOut: 2, tgt: 'annulusHalf', name: 'Upper Annulus' }
+        ], function (sp) {
+          add('annulus', [sp.cx, sp.cy, sp.rOut].join('|'), function (id, diff) {
+            return buildConcentricAnnulusPuzzle(id, sp.name, diff, sp.cx, sp.cy, sp.rIn, sp.rOut, sp.tgt);
+          });
+        });
+
+        each([false, true], function (sh) {
+          add('rectannulus', String(sh), function (id, diff) {
+            return buildRectToHalfAnnulusPuzzle(id, (sh ? 'Shifted ' : '') + 'Rectangle to Half-Annulus', diff, sh);
+          });
+        });
+
+        each(['uhp', 'disk', 'rhp', 'stripPi'], function (t) {
+          add('halfdisk', 'upper|' + t, function (id, diff) {
+            return buildHalfDiskPuzzle(id, 'Upper Half-Disk' + TARGET_SUFFIX[t], diff, 'upper', t);
+          });
+        });
+        each(['q1', 'uhp', 'disk', 'rhp', 'stripPi'], function (t) {
+          add('halfdisk', 'right|' + t, function (id, diff) {
+            return buildHalfDiskPuzzle(id, 'Right Half-Disk' + TARGET_SUFFIX[t], diff, 'right', t);
+          });
+        });
+
+        each(['uhp', 'rhp', 'disk', 'stripPi'], function (t) {
+          add('quadbump', t, function (id, diff) {
+            return buildQuadBumpPuzzle(id, 'Notched Quadrant' + TARGET_SUFFIX[t], diff, t);
+          });
+        });
+
+        each(H4.slice(0, 3), function (hs) {
+          each(['left', 'upper'], function (side) {
+            each(['upperHalfDisk', 'uhp', 'disk', 'rhp', 'stripPi'], function (t) {
+              add('halfstrip', [hs.ex, side, t].join('|'), function (id, diff) {
+                return buildHalfStripPuzzle(id, (side === 'left' ? 'Left' : 'Upper') + ' Half-Strip' + TARGET_SUFFIX[t], diff, hs.h, hs.lbl, hs.ex, side, t);
+              });
+            });
+          });
+          each(['uhp', 'disk', 'rhp', 'stripPi', 'q1'], function (t) {
+            add('halfstrip', [hs.ex, 'right', t].join('|'), function (id, diff) {
+              return buildHalfStripPuzzle(id, 'Right Half-Strip' + TARGET_SUFFIX[t], diff, hs.h, hs.lbl, hs.ex, 'right', t);
+            });
+          });
+        });
+
+        each([0, 1, 2, 3], function (v) {
+          add('halfplanedisk', String(v), function (id, diff) {
+            return buildHalfPlaneMinusDiskPuzzle(id, v % 2 === 0 ? 'Half-Plane Minus Disk' : 'Right Half-Plane Minus Disk', diff, v);
+          });
+        });
+
+        add('slitannulus', 'base', function (id, diff) { return buildSlitAnnulusPuzzle(id, 'Slit Annulus', diff); });
+
+        each([0, 1], function (v) {
+          each(['q1', 'uhp', 'disk', 'rhp', 'stripPi'], function (t) {
+            add('lune', v + '|' + t, function (id, diff) {
+              return buildOrthogonalLunePuzzle(id, (v === 1 ? 'Second-Quadrant ' : 'Orthogonal ') + 'Lune' + TARGET_SUFFIX[t], diff, v, t);
+            });
+          });
+        });
+
+        each([false, true], function (vert) {
+          each(['q1', 'uhp', 'disk', 'rhp', 'stripPi'], function (t) {
+            add('lens', vert + '|' + t, function (id, diff) {
+              return buildSymmetricLensPuzzle(id, (vert ? 'Vertical ' : '') + 'Symmetric Lens' + TARGET_SUFFIX[t], diff, vert, t);
+            });
+          });
+        });
+
+        each(['uhp', 'disk', 'rhp', 'stripPi'], function (t) {
+          add('vesica', t, function (id, diff) {
+            return buildVesicaLensPuzzle(id, '120° Vesica Lens' + TARGET_SUFFIX[t], diff, t);
+          });
+        });
+
+        each([0, 1], function (v) {
+          each(['uhp', 'disk', 'rhp'], function (t) {
+            add('crescent', v + '|' + t, function (id, diff) {
+              return buildTangentCrescentPuzzle(id, (v === 1 ? 'Vertical ' : '') + 'Tangent Crescent' + TARGET_SUFFIX[t], diff, v, t);
+            });
+          });
+        });
+
+        each([1, 2], function (h) {
+          each([false, true], function (rm) {
+            each(['rhp', 'uhp', 'disk'], function (t) {
+              add('slithalf', [h, rm, t].join('|'), function (id, diff) {
+                return buildSlitHalfPlanePuzzle(id, (rm ? 'Slit Right Half-Plane' : 'Slit Half-Plane') + TARGET_SUFFIX[t], diff, h, rm, t);
+              });
+            });
+          });
+        });
+
+        each(['uhp', 'q1', 'disk', 'rhp', 'stripPi'], function (t) {
+          add('slitdisk', t, function (id, diff) {
+            return buildSlitDiskPuzzle(id, 'Slit Unit Disk' + TARGET_SUFFIX[t], diff, t);
+          });
+        });
+
+        each(['Eccentric Annulus', 'Left Eccentric Annulus', 'Vertical Eccentric Annulus', 'Off-Center Annulus (1/3)', 'Wide Eccentric Annulus'], function (name, v) {
+          add('eccentric', String(v), function (id, diff) { return buildEccentricAnnulusPuzzle(id, name, diff, v); });
+        });
+
+        // ---- New families ----
+        each([[0, 0, 1], [0, 0, 2], [1, 0, 1], [0, 1, 1], [1, 1, 1]], function (c) {
+          each(['disk', 'uhp', 'rhp', 'stripPi'], function (t) {
+            add('diskext', c.join(',') + '|' + t, function (id, diff) {
+              return buildDiskExteriorPuzzle(id, (c[0] || c[1] ? 'Shifted ' : '') + 'Disk Exterior' + TARGET_SUFFIX[t], diff, c[0], c[1], c[2], t);
+            });
+          });
+        });
+
+        each([[-1, 1, false], [0, 1, false], [0, 2, false], [-1, 1, true], [0, 1, true], [-2, 0, true]], function (sg) {
+          each(['rhp', 'uhp', 'disk', 'q1', 'stripPi'], function (t) {
+            add('slitext', sg.join(',') + '|' + t, function (id, diff) {
+              return buildSlitExteriorPuzzle(id, (sg[2] ? 'Vertical ' : '') + 'Slit Exterior' + TARGET_SUFFIX[t], diff, sg[0], sg[1], sg[2], t);
+            });
+          });
+        });
+
+        each([1, 2], function (s) {
+          each([false, true], function (up) {
+            each(['rhp', 'uhp', 'disk', 'q1', 'stripPi'], function (t) {
+              add('parabola', [s, up, t].join('|'), function (id, diff) {
+                return buildParabolaPuzzle(id, (up ? 'Upturned ' : '') + 'Parabolic Region' + TARGET_SUFFIX[t], diff, s, up, t);
+              });
+            });
+          });
+        });
+
+        each(Object.keys(CIRC_WEDGE_SPECS), function (v) {
+          each(['uhp', 'rhp', 'disk', 'stripPi'], function (t) {
+            add('circwedge', v + '|' + t, function (id, diff) {
+              return buildCircularWedgePuzzle(id, CIRC_WEDGE_SPECS[v].name + TARGET_SUFFIX[t], diff, v, t);
+            });
+          });
+        });
+
+        each([
+          { name: 'Upper Half-Annulus A(2, 4)', r0: 2, r1: 4, r0Label: '2', r1Label: '4', rotNum: 0, rotDen: 1, n: 1, scaleExpr: '1/4' },
+          { name: 'Lower Half-Annulus', r0: 0.5, r1: 1, r0Label: '1/2', r1Label: '1', rotNum: 1, rotDen: 1, n: 1, scaleExpr: '1' },
+          { name: 'Quarter Annulus', r0: 1, r1: Math.SQRT2, r0Label: '1', r1Label: '√2', rotNum: 0, rotDen: 1, n: 2, scaleExpr: '1/2' },
+          { name: 'Second-Quadrant Annulus', r0: 1, r1: Math.SQRT2, r0Label: '1', r1Label: '√2', rotNum: 1, rotDen: 2, n: 2, scaleExpr: '1/2' },
+          { name: '60° Annular Sector', r0: 1, r1: Math.cbrt(2), r0Label: '1', r1Label: '∛2', rotNum: 0, rotDen: 1, n: 3, scaleExpr: '1/2' },
+          { name: 'Tilted 60° Annular Sector', r0: 2, r1: 2 * Math.cbrt(2), r0Label: '2', r1Label: '2∛2', rotNum: 1, rotDen: 3, n: 3, scaleExpr: '1/16' }
+        ], function (sp, i) {
+          add('annsector', String(i), function (id, diff) { return buildAnnularSectorPuzzle(id, sp.name, diff, sp); });
+        });
+
+        return cat;
+      }
+
+      let scoredCatalogCache = null;
+      function getScoredCatalog() {
+        if (scoredCatalogCache) return scoredCatalogCache;
+        const cat = enumerateCatalog();
+        for (let i = 0; i < cat.length; i++) {
+          const probe = cat[i].make('probe', 'probe');
+          cat[i].score = difficultyScore(probe);
+          cat[i].par = probe.par;
+          cat[i].tier = tierForScore(cat[i].score);
+        }
+        scoredCatalogCache = cat;
+        return cat;
+      }
+
+      /*
+       * Selection is a deterministic day-by-day simulation from V3_START_ISO that keeps a
+       * usage history, so it can guarantee variety:
+       *   • a family never appears (in any tier) two days running or two days apart,
+       *   • within a tier, the least-recently-used families are always preferred
+       *     (random choice among the stalest third), so every family comes round regularly,
+       *   • within a family, exact variants are not repeated until the others have been used.
+       * Picks depend only on the catalog and the date, never on verification, so the history
+       * is cheap to replay; each day's picks are still verified before they are served.
+       */
+      const V3_FAMILY_GAP_DAYS = 2;
+      const v3History = {
+        day: -1,
+        famTier: { easy: {}, medium: {}, hard: {} },
+        famAny: {},
+        variant: {},
+        picks: []
+      };
+
+      function v3PickEntry(rng, d, tier, usedToday) {
+        const cat = getScoredCatalog();
+        const inTier = cat.filter(function (c) { return c.tier === tier; });
+        const fams = [];
+        inTier.forEach(function (c) { if (fams.indexOf(c.family) < 0) fams.push(c.family); });
+        fams.sort();
+        const lastTier = v3History.famTier[tier];
+        const recentAny = function (f) {
+          const u = v3History.famAny[f];
+          return u !== undefined && d - u <= V3_FAMILY_GAP_DAYS;
+        };
+        let pool = fams.filter(function (f) { return !usedToday[f] && !recentAny(f); });
+        if (!pool.length) pool = fams.filter(function (f) { return !usedToday[f]; });
+        if (!pool.length) pool = fams.slice();
+        // Shuffle first so equal-age ties are broken randomly, then stable-sort by staleness.
+        pool = shuffleCopy(rng, pool).sort(function (a, b) {
+          const ua = lastTier[a] === undefined ? -1e9 : lastTier[a];
+          const ub = lastTier[b] === undefined ? -1e9 : lastTier[b];
+          return ua - ub;
+        });
+        const k = Math.max(2, Math.floor(fams.length / 3));
+        const fam = pool[Math.floor(rng() * Math.min(k, pool.length))];
+
+        let variants = shuffleCopy(rng, inTier.filter(function (c) { return c.family === fam; }));
+        variants.sort(function (a, b) {
+          const ua = v3History.variant[a.key] === undefined ? -1e9 : v3History.variant[a.key];
+          const ub = v3History.variant[b.key] === undefined ? -1e9 : v3History.variant[b.key];
+          return ua - ub;
+        });
+        return variants[0];
+      }
+
+      function v3PicksForDay(dayIdx) {
+        while (v3History.day < dayIdx) {
+          const d = v3History.day + 1;
+          const iso = shiftIsoDate(V3_START_ISO, d);
+          const rng = mulberry32(hashStr('CONFORMDLE_V3_' + iso));
+          const usedToday = {};
+          const picks = {};
+          // Hard first: its pool is the most specialised, so it gets first pick of families.
+          ['hard', 'medium', 'easy'].forEach(function (tier) {
+            const e = v3PickEntry(rng, d, tier, usedToday);
+            picks[tier] = e;
+            usedToday[e.family] = true;
+          });
+          ['hard', 'medium', 'easy'].forEach(function (tier) {
+            const e = picks[tier];
+            v3History.famTier[tier][e.family] = d;
+            v3History.famAny[e.family] = d;
+            v3History.variant[e.key] = d;
+          });
+          v3History.picks[d] = picks;
+          v3History.day = d;
+        }
+        return v3History.picks[dayIdx];
+      }
+
+      function buildDailyTriadV3(iso) {
+        const dayIdx = Math.max(0, getEditionNumber(iso) - getEditionNumber(V3_START_ISO));
+        const picks = v3PicksForDay(dayIdx);
+        const suffix = { easy: '_e', medium: '_m', hard: '_h' };
+        const out = {};
+        ['easy', 'medium', 'hard'].forEach(function (tier) {
+          const id = 'd_' + iso + suffix[tier];
+          let entry = picks[tier];
+          let cand = entry.make(id, tier);
+          if (!verifySolution(cand, cand.parSteps).solved) {
+            // Safety net only (the test suite checks every catalog par): fall back to any
+            // verified variant from the same tier.
+            const alts = getScoredCatalog().filter(function (c) { return c.tier === tier && c !== entry; });
+            for (let i = 0; i < alts.length; i++) {
+              const alt = alts[i].make(id, tier);
+              if (verifySolution(alt, alt.parSteps).solved) { entry = alts[i]; cand = alt; break; }
+            }
+          }
+          cand.rating = entry.score;
+          cand.variantKey = entry.key;
+          out[tier] = cand;
+        });
+        return out;
+      }
+
       function getDailyTriad(iso) {
         if (dailyTriadCache[iso]) return dailyTriadCache[iso];
+        if (iso >= V3_START_ISO) {
+          const t3 = buildDailyTriadV3(iso);
+          dailyTriadCache[iso] = t3;
+          return t3;
+        }
         const prevIso = shiftIsoDate(iso, -1);
         const prevTriad = dailyTriadCache[prevIso] || buildDailyTriadInternal(prevIso, null);
         const prevFamilies = {
@@ -3690,6 +4432,58 @@
         return found;
       }
 
+      // Relative tolerance for boundary correspondence: |dist(f(z), ∂D₁)| / max(1, |f(z)|).
+      // ~3 significant figures; α = 0.333 for 1/3 passes, α = 0.3 does not.
+      const BOUNDARY_TOL = 2e-3;
+      const BOUNDARY_SAMPLES = 96;
+
+      // A boundary sample can sit exactly on a branch cut (e.g. a negative real point fed to
+      // z^(1/2) or Log), where floating-point signs pick the wrong side. Evaluate the boundary
+      // value as a limit from inside D₀ instead: step a hair's breadth into the domain.
+      const NUDGE_DIRS = [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
+      function nudgeIntoStart(puzzle, pt) {
+        const h = 1e-8 * Math.max(1, Math.hypot(pt[0], pt[1]));
+        for (let i = 0; i < NUDGE_DIRS.length; i++) {
+          const x = pt[0] + h * NUDGE_DIRS[i][0];
+          const y = pt[1] + h * NUDGE_DIRS[i][1];
+          if (puzzle.inStart(x, y)) return [x, y];
+        }
+        return pt;
+      }
+
+      function measureBoundaryError(puzzle, compiled) {
+        if (!puzzle.targetDist) return 0;
+        const curves = puzzle.startCurves || [];
+        let worst = 0;
+        let finite = 0;
+        for (let ci = 0; ci < curves.length; ci++) {
+          const curve = curves[ci];
+          for (let i = 1; i < BOUNDARY_SAMPLES; i++) {
+            const t = curve.tMin + (curve.tMax - curve.tMin) * (i / BOUNDARY_SAMPLES);
+            const raw = curve.fn(t);
+            const w = applyPipelineForward(compiled, raw[0], raw[1]);
+            // Points sent to ∞ (or overflowing) are skipped: ∞ is a boundary point of every
+            // unbounded target, and IoU/injectivity catch maps that wrongly blow up.
+            if (!Number.isFinite(w[0]) || !Number.isFinite(w[1])) continue;
+            const mag = Math.hypot(w[0], w[1]);
+            if (mag > 1e8) continue;
+            finite++;
+            let err = puzzle.targetDist(w[0], w[1]) / Math.max(1, mag);
+            if (err > BOUNDARY_TOL) {
+              // Possibly a branch-cut sign artefact: retry as a limit from inside D₀.
+              const pt = nudgeIntoStart(puzzle, raw);
+              const w2 = applyPipelineForward(compiled, pt[0], pt[1]);
+              if (Number.isFinite(w2[0]) && Number.isFinite(w2[1])) {
+                const err2 = puzzle.targetDist(w2[0], w2[1]) / Math.max(1, Math.hypot(w2[0], w2[1]));
+                if (err2 < err) err = err2;
+              }
+            }
+            if (err > worst) worst = err;
+          }
+        }
+        return finite > 0 ? worst : Infinity;
+      }
+
       function verifySolution(puzzle, steps) {
         const compiled = compilePipeline(steps);
         const allValid = compiled.every(function (c) { return c.valid; });
@@ -3824,13 +4618,23 @@
 
         const surjectiveOk = omittedSamples < 3;
 
+        // 4. Exact Boundary Correspondence: every sampled point of ∂D₀ must land ON ∂D₁
+        //    (to within a tight, scale-relative tolerance). The coarse IoU grid alone
+        //    cannot distinguish e.g. α = 0.3 from α = 1/3 in an eccentric-annulus map.
+        const boundaryErr = measureBoundaryError(puzzle, compiled);
+        const boundaryOk = boundaryErr <= BOUNDARY_TOL;
+
         let note = '';
         if (!holomorphicOk) note = holoReason || 'Map is not holomorphic on D₀.';
         else if (!injectiveOk) note = injReason || 'Domain folds over itself (ochre stripes) — not 1-to-1.';
         else if (!surjectiveOk && iou >= 0.72) note = 'Boundary maps inside target (crimson slit) — not onto!';
+        else if (!boundaryOk && iou >= 0.72) {
+          note = 'Close, but not exact: the boundary misses the target edge by up to ' +
+            (boundaryErr < 0.01 ? boundaryErr.toFixed(4) : boundaryErr.toFixed(3)) + '. Fine-tune your parameters.';
+        }
 
-        const solved = steps.length > 0 && holomorphicOk && injectiveOk && surjectiveOk && iou >= 0.93;
-        return { holomorphicOk, injectiveOk, surjectiveOk, iou, solved, omittedCurves, note };
+        const solved = steps.length > 0 && holomorphicOk && injectiveOk && surjectiveOk && boundaryOk && iou >= 0.93;
+        return { holomorphicOk, injectiveOk, surjectiveOk, boundaryOk, boundaryErr, iou, solved, omittedCurves, note };
       }
 
       /* =========================================================================
@@ -4707,17 +5511,19 @@
 
         pipHolo.className = 'pip glyph ' + (res.holomorphicOk ? 'ok' : 'bad');
         pipInj.className = 'pip glyph ' + (res.injectiveOk ? 'ok' : 'warn');
-        pipOnto.className = 'pip glyph ' + (res.surjectiveOk ? 'ok' : 'bad');
+        pipOnto.className = 'pip glyph ' + (!res.surjectiveOk ? 'bad' : (res.boundaryOk === false ? 'warn' : 'ok'));
+        // A near-miss can cover the target almost perfectly; never show 100% unless truly solved.
+        const shownPct = res.solved ? 100 : Math.min(99, Math.round(res.iou * 100));
         const srEl = document.getElementById('verifyStatusSr');
         if (srEl) {
           srEl.textContent = res.solved
-            ? 'Solved. Match ' + Math.round(res.iou * 100) + ' percent.'
+            ? 'Solved. Match 100 percent.'
             : 'Holomorphic ' + (res.holomorphicOk ? 'yes' : 'no') +
               ', one-to-one ' + (res.injectiveOk ? 'yes' : 'no') +
               ', onto ' + (res.surjectiveOk ? 'yes' : 'no') +
-              ', match ' + Math.round(res.iou * 100) + ' percent.' + (res.note ? ' ' + res.note : '');
+              ', match ' + shownPct + ' percent.' + (res.note ? ' ' + res.note : '');
         }
-        pct.textContent = Math.round(res.iou * 100) + '%';
+        pct.textContent = shownPct + '%';
         pct.style.color = res.solved ? '#387D55' : (res.iou >= 0.85 ? '#165E70' : '#2B343B');
 
         if (res.note) {
