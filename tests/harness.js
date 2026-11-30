@@ -1,6 +1,6 @@
 // Loads the pure math / generator / verifier sections of index.html into Node.
 const fs = require('fs');
-const path = process.argv[2] || require('path').join(__dirname, '..', 'index.html');
+const path = process.env.CONFORMDLE_HTML || require('path').join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(path, 'utf8');
 function slice(a, b) {
   const i = src.indexOf(a), j = src.indexOf(b);
