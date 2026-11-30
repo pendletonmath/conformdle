@@ -252,6 +252,23 @@
     }
 
     /* Square pixel status pips */
+    #settingsMenu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 60;
+      width: 200px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #settingsMenu[hidden] { display: none; }
+    #settingsMenu .settings-item { justify-content: space-between; width: 100%; padding: 8px 10px; }
+
+    /* Grayscale display option (Settings); set on <html> so fixed-position UI is unaffected. */
+    html.grayscale { filter: grayscale(1); }
+
     .pip {
       display: inline-block;
       width: 8px;
@@ -990,14 +1007,17 @@
           <span class="hidden md:inline">TARGET</span>
         </button>
         <button id="btnResetView" class="desktop-only atlas-btn !px-2.5 !py-1.5" title="Reset camera viewport">VIEW</button>
-        <button id="btnSoundToggle" class="desktop-only atlas-btn !px-2 !py-1.5" title="Toggle retro sound effects">
-          <span id="pipSound" class="pip ok"></span>
-          <span>SFX</span>
-        </button>
-        <button id="btnScorecard" class="atlas-btn !px-2.5 !py-1.5">
-          <span class="hidden sm:inline">SCORECARD</span>
-          <span class="sm:hidden">SCORE</span>
-        </button>
+        <div id="settingsWrap" class="relative">
+          <button id="btnSettings" class="atlas-btn !px-2.5 !py-1.5" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsMenu">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"></path></svg>
+            <span class="hidden sm:inline">SETTINGS</span>
+          </button>
+          <div id="settingsMenu" class="atlas-card" hidden>
+            <button id="btnScorecard" class="atlas-btn settings-item">SCORECARD</button>
+            <button id="btnSoundToggle" class="atlas-btn settings-item" aria-pressed="true"><span>SOUND EFFECTS</span><span id="pipSound" class="pip ok"></span></button>
+            <button id="btnGrayscale" class="atlas-btn settings-item" aria-pressed="false"><span>GRAYSCALE</span><span id="pipGray" class="pip"></span></button>
+          </div>
+        </div>
         <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
       </div>
     </div>
@@ -1060,10 +1080,6 @@
             <button id="btnMobileTarget" class="mobile-only atlas-btn active !py-1 !px-2 !text-[9px]" title="Toggle target overlay">
               <span class="pip" style="background:#C85A3A"></span>
               <span>TARGET</span>
-            </button>
-            <button id="btnMobileSound" class="mobile-only atlas-btn !py-1 !px-2 !text-[9px]" title="Toggle sound">
-              <span id="pipMobileSound" class="pip ok"></span>
-              <span>SFX</span>
             </button>
           </div>
           <div id="giveUpWrap" class="flex items-center gap-1">
@@ -6050,12 +6066,8 @@
 
       function syncSoundToggleUI() {
         const on = !SoundFX.isMuted();
-        ['pipSound', 'pipMobileSound'].forEach(function (id) {
-          const pip = document.getElementById(id);
-          if (pip) pip.className = 'pip ' + (on ? 'ok' : '');
-        });
-        const btn = document.getElementById('btnSoundToggle');
-        if (btn) btn.title = on ? 'Mute retro sound effects' : 'Enable retro sound effects';
+        document.getElementById('pipSound').className = 'pip ' + (on ? 'ok' : '');
+        document.getElementById('btnSoundToggle').setAttribute('aria-pressed', String(on));
       }
 
       function toggleSound() {
@@ -6066,13 +6078,41 @@
       }
 
       document.getElementById('btnSoundToggle').addEventListener('click', toggleSound);
-      document.getElementById('btnMobileSound').addEventListener('click', toggleSound);
+
+      function applyGrayscale() {
+        const on = !!store.grayscale;
+        document.documentElement.classList.toggle('grayscale', on);
+        document.getElementById('pipGray').className = 'pip ' + (on ? 'ok' : '');
+        document.getElementById('btnGrayscale').setAttribute('aria-pressed', String(on));
+      }
+      applyGrayscale();
+      document.getElementById('btnGrayscale').addEventListener('click', function () {
+        store.grayscale = !store.grayscale;
+        saveStorage(store);
+        applyGrayscale();
+      });
+
+      // Settings menu: opens under its button; closes on outside click, Escape, or opening the scorecard.
+      const settingsBtn = document.getElementById('btnSettings');
+      const settingsMenu = document.getElementById('settingsMenu');
+      function setSettingsOpen(open) {
+        settingsMenu.hidden = !open;
+        settingsBtn.setAttribute('aria-expanded', String(open));
+      }
+      settingsBtn.addEventListener('click', function () { setSettingsOpen(settingsMenu.hidden); });
+      document.getElementById('btnScorecard').addEventListener('click', function () { setSettingsOpen(false); });
+      document.addEventListener('click', function (ev) {
+        if (!settingsMenu.hidden && !ev.target.closest('#settingsWrap')) setSettingsOpen(false);
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !settingsMenu.hidden) { setSettingsOpen(false); settingsBtn.focus(); }
+      });
 
       // Delegated subtle retro UI clicks for buttons
       document.addEventListener('click', function (ev) {
         const btn = ev.target.closest('button');
         if (!btn) return;
-        if (btn.id === 'btnSoundToggle' || btn.id === 'btnMobileSound' || btn.id === 'btnGiveUpYes') return;
+        if (btn.id === 'btnSoundToggle' || btn.id === 'btnGiveUpYes') return;
         if (btn.classList.contains('add-map-btn')) {
           SoundFX.playAddMap();
         } else if (btn.id === 'btnClearSteps' || btn.dataset.act === 'del') {
