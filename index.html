@@ -266,9 +266,6 @@
     #settingsMenu[hidden] { display: none; }
     #settingsMenu .settings-item { justify-content: space-between; width: 100%; padding: 8px 10px; }
 
-    /* Grayscale display option (Settings); set on <html> so fixed-position UI is unaffected. */
-    html.grayscale { filter: grayscale(1); }
-
     .pip {
       display: inline-block;
       width: 8px;
@@ -1015,7 +1012,6 @@
           <div id="settingsMenu" class="atlas-card" hidden>
             <button id="btnScorecard" class="atlas-btn settings-item">SCORECARD</button>
             <button id="btnSoundToggle" class="atlas-btn settings-item" aria-pressed="true"><span>SOUND EFFECTS</span><span id="pipSound" class="pip ok"></span></button>
-            <button id="btnGrayscale" class="atlas-btn settings-item" aria-pressed="false"><span>GRAYSCALE</span><span id="pipGray" class="pip"></span></button>
           </div>
         </div>
         <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
@@ -6078,19 +6074,6 @@
       }
 
       document.getElementById('btnSoundToggle').addEventListener('click', toggleSound);
-
-      function applyGrayscale() {
-        const on = !!store.grayscale;
-        document.documentElement.classList.toggle('grayscale', on);
-        document.getElementById('pipGray').className = 'pip ' + (on ? 'ok' : '');
-        document.getElementById('btnGrayscale').setAttribute('aria-pressed', String(on));
-      }
-      applyGrayscale();
-      document.getElementById('btnGrayscale').addEventListener('click', function () {
-        store.grayscale = !store.grayscale;
-        saveStorage(store);
-        applyGrayscale();
-      });
 
       // Settings menu: opens under its button; closes on outside click, Escape, or opening the scorecard.
       const settingsBtn = document.getElementById('btnSettings');
