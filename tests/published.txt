@@ -3,118 +3,118 @@
 2026-12-03 annulus:1|0|2 wedge:4|0,1|0,0|disk slithalf:2|false|disk
 2026-12-04 halfdisk:right|q1 lune:1|q1 halfstrip:pi|left|disk
 2026-12-05 airfoil:0|uhp disk:1|0|1|stripPi circwedge:lune60|disk
-2026-12-06 annsector:1 slitplane:1,0|disk slitdisk:disk
+2026-12-06 annsector:1 slitplane:1,0|disk slitdisk:disk parabola:1|true|disk => lens:false|disk
 2026-12-07 diskext:0,0,2|uhp parabola:1|false|uhp sector:2/3|stripPi
 2026-12-08 halfstrip:pi|left|upperHalfDisk airfoil:1|rhp lens:true|disk
 2026-12-09 wedge:4|1,4|1,0|uhp slitdisk:q1 vesica:uhp
 2026-12-10 disk:0|1|1|rhp diskext:1,0,1|stripPi slitext:-1,1,true|disk
 2026-12-11 sector:2/3|upperHalfDisk strip:1|0|false|disk crescent:0|disk
 2026-12-12 halfdisk:right|q1 circwedge:cap60|uhp eccentric:4
-2026-12-13 slitplane:0,-1|rhp halfstrip:pi|right|uhp parabola:2|true|stripPi
+2026-12-13 slitplane:0,-1|rhp halfstrip:pi|right|uhp parabola:2|true|stripPi crescent:0|disk => slitdisk:disk
 2026-12-14 strip:pi/2|1|false|uhp sector:2/3|rhp slithalf:1|true|rhp
 2026-12-15 diskext:0,0,1|rhp halfdisk:upper|uhp airfoil:-1|disk
 2026-12-16 annsector:2 lens:false|uhp quadbump:stripPi
 2026-12-17 halfstrip:pi|left|upperHalfDisk slitannulus:base halfplanedisk:2
 2026-12-18 annulus:0|1|2 wedge:4|1,2|0,1|disk circwedge:lune60|rhp
 2026-12-19 airfoil:0|uhp disk:0|0|2|stripPi lune:1|stripPi
-2026-12-20 slitplane:0,0|rhp parabola:2|true|rhp lens:true|stripPi
+2026-12-20 slitplane:0,0|rhp parabola:2|true|rhp lens:true|stripPi lune:1|disk => vesica:disk
 2026-12-21 strip:pi|1|false|rhp quadbump:rhp halfdisk:right|stripPi
 2026-12-22 disk:1|1|1|uhp diskext:0,0,2|stripPi slitext:-1,1,true|uhp
 2026-12-23 rectannulus:false slitplane:0,0|disk sector:1/3|disk
 2026-12-24 halfdisk:right|q1 circwedge:cap60|uhp slitdisk:stripPi
 2026-12-25 wedge:3|1,4|0,0|uhp halfstrip:pi/2|upper|upperHalfDisk parabola:2|false|stripPi
 2026-12-26 annsector:4 strip:1|-1|true|disk crescent:1|disk
-2026-12-27 diskext:0,0,1|uhp sector:1/2|uhp vesica:rhp
+2026-12-27 diskext:0,0,1|uhp sector:1/2|uhp vesica:rhp lens:true|disk => lune:0|disk
 2026-12-28 airfoil:0|uhp halfdisk:right|rhp eccentric:2
 2026-12-29 strip:2|1|false|uhp slitdisk:q1 circwedge:cap60|rhp
 2026-12-30 slitplane:0,1|rhp lune:1|uhp quadbump:disk
 2026-12-31 rectannulus:true airfoil:-1|stripPi halfstrip:pi|left|uhp
 2027-01-01 sector:1/2|upperHalfDisk disk:0|0|1|stripPi slithalf:2|true|disk
 2027-01-02 annsector:3 lens:true|q1 halfdisk:right|disk
-2027-01-03 annulus:0|0|2 slitannulus:base slitdisk:uhp
+2027-01-03 annulus:0|0|2 slitannulus:base slitdisk:uhp airfoil:-1|disk => lune:0|disk
 2027-01-04 diskext:0,0,2|rhp quadbump:uhp slitext:0,1,true|uhp
 2027-01-05 airfoil:0|uhp halfstrip:pi|upper|upperHalfDisk sector:1/2|disk
 2027-01-06 halfdisk:right|q1 parabola:2|false|uhp halfplanedisk:1
 2027-01-07 wedge:2|0,1|0,0|uhp strip:pi|-1|true|rhp eccentric:3
 2027-01-08 disk:0|1|1|uhp sector:1/2|rhp lens:false|rhp
 2027-01-09 rectannulus:false slitplane:0,1|uhp lune:0|disk
-2027-01-10 halfstrip:pi|left|upperHalfDisk wedge:4|1,4|-1,0|disk crescent:0|uhp
+2027-01-10 halfstrip:pi|left|upperHalfDisk wedge:4|1,4|-1,0|disk crescent:0|uhp lens:true|disk => circwedge:cap60|disk
 2027-01-11 annsector:5 diskext:0,0,1|stripPi circwedge:lune60|stripPi
 2027-01-12 slitplane:0,0|uhp slitdisk:q1 parabola:1|true|stripPi
 2027-01-13 sector:1/4|upperHalfDisk lune:0|uhp vesica:stripPi
 2027-01-14 strip:2|0|false|uhp slitannulus:base airfoil:1|disk
 2027-01-15 halfdisk:right|q1 disk:0|1|1|stripPi slithalf:2|true|rhp
 2027-01-16 wedge:4|-1,4|0,1|uhp lens:true|uhp halfstrip:pi|left|stripPi
-2027-01-17 diskext:0,1,1|disk quadbump:rhp slitdisk:rhp
+2027-01-17 diskext:0,1,1|disk quadbump:rhp slitdisk:rhp slithalf:2|true|disk => vesica:disk
 2027-01-18 disk:0|0|1|rhp strip:2|1|false|rhp slitext:-1,1,false|stripPi
 2027-01-19 annulus:0|0|3 airfoil:1|stripPi sector:1/4|stripPi
 2027-01-20 halfstrip:pi|left|upperHalfDisk halfdisk:right|uhp eccentric:0
 2027-01-21 rectannulus:true slitplane:-1,0|uhp quadbump:stripPi
 2027-01-22 sector:1/3|upperHalfDisk diskext:1,1,1|stripPi lune:0|rhp
 2027-01-23 annsector:0 circwedge:cap60|uhp lens:true|rhp
-2027-01-24 strip:pi|1|true|uhp parabola:2|false|rhp halfplanedisk:0
+2027-01-24 strip:pi|1|true|uhp parabola:2|false|rhp halfplanedisk:0 parabola:1|true|disk => lune:0|disk
 2027-01-25 slitplane:1,0|rhp wedge:3|-1,4|0,1|rhp crescent:0|rhp
 2027-01-26 diskext:0,0,1|disk lune:0|q1 slithalf:1|false|rhp
 2027-01-27 halfdisk:right|q1 slitannulus:base parabola:1|false|stripPi
 2027-01-28 annulus:1|0|2 sector:1/3|uhp airfoil:-1|disk
 2027-01-29 disk:1|0|1|rhp strip:2|1|true|disk halfstrip:2|left|uhp
 2027-01-30 annsector:1 halfdisk:upper|rhp slitext:0,1,true|rhp
-2027-01-31 slitplane:-1,0|rhp airfoil:0|stripPi vesica:disk
+2027-01-31 slitplane:-1,0|rhp airfoil:0|stripPi vesica:disk sector:2/3|disk => lens:true|disk
 2027-02-01 rectannulus:false quadbump:uhp slitdisk:disk
 2027-02-02 strip:2|0|true|uhp disk:0|1|1|q1 sector:1/3|stripPi
 2027-02-03 halfstrip:pi|left|upperHalfDisk circwedge:cap60|uhp eccentric:1
 2027-02-04 airfoil:0|uhp slitplane:0,0|q1 halfdisk:right|stripPi
 2027-02-05 annulus:0|1|2 slitdisk:q1 crescent:1|rhp
 2027-02-06 diskext:0,0,2|disk parabola:2|true|uhp quadbump:disk
-2027-02-07 disk:1|0|1|uhp halfstrip:pi/2|left|upperHalfDisk lune:0|stripPi
+2027-02-07 disk:1|0|1|uhp halfstrip:pi/2|left|upperHalfDisk lune:0|stripPi circwedge:cap120|disk => halfdisk:right|disk
 2027-02-08 wedge:3|0,1|1,0|uhp slitannulus:base lens:false|stripPi
 2027-02-09 slitplane:0,-1|rhp strip:1|1|true|disk parabola:2|false|q1
 2027-02-10 halfstrip:pi|left|upperHalfDisk halfdisk:upper|disk airfoil:1|disk
 2027-02-11 annsector:2 wedge:2|1,4|-1,0|rhp slithalf:1|false|uhp
 2027-02-12 diskext:1,1,1|uhp sector:1/3|rhp slitdisk:stripPi
 2027-02-13 annulus:0|0|2 airfoil:-1|q1 circwedge:lune90|uhp
-2027-02-14 rectannulus:true lens:false|q1 vesica:uhp
+2027-02-14 rectannulus:true lens:false|q1 vesica:uhp circwedge:cap60|disk => lune:0|disk
 2027-02-15 disk:0|0|1|uhp quadbump:rhp sector:2/3|disk
 2027-02-16 strip:1|0|true|uhp circwedge:cap60|uhp slitext:0,2,false|disk
 2027-02-17 slitplane:0,0|rhp slitdisk:q1 halfdisk:right|disk
 2027-02-18 wedge:4|1,2|-1,0|uhp diskext:0,1,1|stripPi crescent:1|uhp
 2027-02-19 airfoil:0|uhp lune:1|q1 eccentric:4
 2027-02-20 sector:2/3|upperHalfDisk slitplane:1,0|q1 lens:false|disk
-2027-02-21 annulus:0|0|3 halfstrip:2|left|upperHalfDisk halfplanedisk:3
+2027-02-21 annulus:0|0|3 halfstrip:2|left|upperHalfDisk halfplanedisk:3 halfstrip:2|right|disk => vesica:disk
 2027-02-22 annsector:4 wedge:4|1,6|1,0|disk parabola:1|true|disk
 2027-02-23 rectannulus:false halfdisk:upper|stripPi airfoil:-1|disk
 2027-02-24 disk:1|1|1|rhp lens:false|uhp halfstrip:pi|right|stripPi
 2027-02-25 wedge:3|1,2|-1,0|uhp parabola:1|true|rhp slithalf:2|false|uhp
 2027-02-26 diskext:0,1,1|rhp sector:2/3|uhp quadbump:stripPi
 2027-02-27 halfdisk:right|q1 slitannulus:base vesica:rhp
-2027-02-28 strip:pi/2|0|false|uhp disk:0|0|1|q1 lune:1|rhp
+2027-02-28 strip:pi/2|0|false|uhp disk:0|0|1|q1 lune:1|rhp lune:1|disk => vesica:disk
 2027-03-01 slitplane:0,1|rhp slitdisk:q1 sector:1/2|stripPi
 2027-03-02 annulus:1|0|2 airfoil:0|disk circwedge:cap120|uhp
 2027-03-03 halfstrip:pi|left|upperHalfDisk lune:1|uhp eccentric:2
 2027-03-04 sector:1/2|upperHalfDisk wedge:2|1,4|1,0|stripPi crescent:0|disk
 2027-03-05 airfoil:0|uhp slitplane:0,-1|disk halfplanedisk:2
 2027-03-06 annsector:3 diskext:1,0,1|stripPi halfdisk:right|stripPi
-2027-03-07 disk:0|0|2|rhp strip:pi|1|true|rhp slitext:0,2,false|stripPi
+2027-03-07 disk:0|0|2|rhp strip:pi|1|true|rhp slitext:0,2,false|stripPi sector:1/2|disk => lune:1|disk
 2027-03-08 annulus:0|1|2 halfstrip:2|upper|upperHalfDisk parabola:2|true|disk
 2027-03-09 wedge:4|1,2|0,1|uhp quadbump:uhp slitdisk:uhp
 2027-03-10 rectannulus:true circwedge:cap60|uhp slithalf:1|true|disk
 2027-03-11 strip:pi/2|0|false|rhp sector:1/4|uhp lens:true|disk
 2027-03-12 halfstrip:pi|left|upperHalfDisk slitannulus:base quadbump:disk
 2027-03-13 halfdisk:right|q1 slitdisk:q1 eccentric:3
-2027-03-14 slitplane:0,0|uhp airfoil:1|q1 lune:1|disk
+2027-03-14 slitplane:0,0|uhp airfoil:1|q1 lune:1|disk halfstrip:pi|left|disk => halfdisk:right|disk
 2027-03-15 annsector:5 parabola:1|false|rhp halfstrip:pi|right|q1
 2027-03-16 wedge:2|1,2|0,0|uhp disk:1|0|1|q1 sector:1/4|disk
 2027-03-17 airfoil:0|uhp slitplane:-1,0|disk vesica:stripPi
 2027-03-18 rectannulus:false halfdisk:upper|uhp halfplanedisk:1
 2027-03-19 sector:1/4|upperHalfDisk lens:true|q1 parabola:1|false|disk
 2027-03-20 diskext:1,1,1|rhp lune:0|uhp crescent:1|disk
-2027-03-21 strip:1|0|false|rhp halfstrip:pi|right|uhp halfdisk:right|disk
+2027-03-21 strip:1|0|false|rhp halfstrip:pi|right|uhp halfdisk:right|disk parabola:2|true|disk => circwedge:lune60|disk
 2027-03-22 disk:0|0|2|uhp circwedge:cap60|uhp slitext:0,1,false|rhp
 2027-03-23 annsector:0 slitannulus:base quadbump:stripPi
 2027-03-24 halfstrip:pi|left|upperHalfDisk diskext:0,0,2|stripPi airfoil:1|disk
 2027-03-25 halfdisk:right|q1 wedge:2|1,4|0,1|stripPi eccentric:0
 2027-03-26 annulus:0|0|2 quadbump:rhp circwedge:lune90|rhp
 2027-03-27 slitplane:1,0|rhp parabola:1|true|uhp halfstrip:2|upper|uhp
-2027-03-28 diskext:0,1,1|uhp strip:pi|0|true|disk sector:2/3|stripPi
+2027-03-28 diskext:0,1,1|uhp strip:pi|0|true|disk sector:2/3|stripPi slitdisk:disk => crescent:1|disk
 2027-03-29 wedge:3|1,4|-1,0|uhp slitdisk:q1 lens:true|stripPi
 2027-03-30 airfoil:0|uhp disk:1|1|1|q1 lune:1|stripPi

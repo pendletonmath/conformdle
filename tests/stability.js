@@ -15,7 +15,7 @@ function schedule(H, n) {
   let iso = START;
   for (let i = 0; i < n; i++) {
     const t = H.getDailyTriad(iso);
-    lines.push(iso + ' ' + ['easy', 'medium', 'hard'].map(d => t[d].variantKey).join(' '));
+    lines.push(iso + ' ' + ['easy', 'medium', 'hard', 'sunday'].filter(d => t[d]).map(d => t[d].variantKey).join(' '));
     iso = H.shiftIsoDate(iso, 1);
   }
   return lines;
