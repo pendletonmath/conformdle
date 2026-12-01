@@ -252,6 +252,9 @@
     }
 
     /* Square pixel status pips */
+    .rq-pdf { color: var(--teal); text-decoration: underline; }
+    .rq-pdf:hover { color: var(--ink); }
+
     #settingsMenu {
       position: absolute;
       right: 0;
@@ -1285,6 +1288,7 @@
       <div class="flex border-b-2 border-[#2B343B] bg-[#F5F1E8] px-4 pt-2 gap-2 shrink-0">
         <button id="tabDailyArchive" class="atlas-btn active !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">14-DAY ARCHIVE</button>
         <button id="tabClassicBacklog" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">CLASSIC BACKLOG</button>
+        <button id="tabRutgers" class="atlas-btn !border-b-0 !rounded-b-none !shadow-none !py-1.5 flex-1 sm:flex-none">RUTGERS QUALS</button>
       </div>
 
       <!-- Modal Content -->
@@ -3898,7 +3902,7 @@
           // Elementary maps
           buildWedgePuzzle('q_wedge', 'Open a 45° sector of the plane onto ℍ', 'classic', 4, 0, 1, 'uhp'),
           buildStripPuzzle('q_strip', 'A horizontal strip onto ℍ', 'classic', 0, Math.PI, 'π', 'pi', false, 'uhp'),
-          buildDiskPuzzle('q_disk', 'The unit disk onto the upper half-plane', 'classic', 0, 0, 1, '0', 'uhp'),
+          buildDiskPuzzle('q_disk_off', 'An off-centre disk onto the right half-plane', 'classic', 1, 1, 1, '1+i', 'rhp'),
           buildConcentricAnnulusPuzzle('q_annulus', 'Normalize the annulus 1 < |z| < 3', 'classic', 0, 0, 1, 3, 'annulusThird'),
           buildSlitPlanePuzzle('q_slitplane', 'The slit plane ℂ \\ (-∞, 0] onto ℍ', 'classic', 0, 0, 'uhp'),
           buildDiskExteriorPuzzle('q_diskext', 'The exterior of the unit disk onto 𝔻', 'classic', 0, 0, 1, 'disk'),
@@ -3906,9 +3910,8 @@
           buildRectToHalfAnnulusPuzzle('q_rect', 'A rectangle onto a half-annulus', 'classic', false),
           buildAirfoilPuzzle('q_airfoil', 'ℍ minus the closed unit half-disk onto ℍ', 'classic', 0, 'uhp'),
           // Compositions
-          buildWedgePuzzle('q_wedge_disk', 'The first quadrant onto the unit disk', 'classic', 2, 0, 1, 'disk'),
           buildStripPuzzle('q_strip_disk', 'The strip 0 < Im z < 1 onto 𝔻', 'classic', 0, 1, '1', '1', false, 'disk'),
-          buildHalfDiskPuzzle('q_halfdisk', 'The upper half-disk onto the unit disk', 'classic', 'upper', 'disk'),
+          buildHalfDiskPuzzle('q_halfdisk_r', 'The right half-disk onto the upper half-plane', 'classic', 'right', 'uhp'),
           buildAnnularSectorPuzzle('q_annsector', 'A quarter annulus onto a half-annulus', 'classic',
             { r0: 1, r1: Math.SQRT2, r0Label: '1', r1Label: '√2', rotNum: 0, rotDen: 1, n: 2, scaleExpr: '1/2' }),
           buildSlitAnnulusPuzzle('q_slitannulus', 'Unfold a slit annulus', 'classic'),
@@ -3919,7 +3922,7 @@
           buildSectorDiskPuzzle('q_sector_disk', 'The sector |z| < 1, 0 < Arg z < π/4 onto 𝔻', 'classic', 1, 4, 'disk'),
           buildQuadBumpPuzzle('q_quadbump', 'The first quadrant minus the unit disk onto ℍ', 'classic', 'uhp'),
           buildParabolaPuzzle('q_parabola', 'The region to the right of the parabola y² = 4(1 − x)', 'classic', 1, false, 'uhp'),
-          buildSlitDiskPuzzle('q_slitdisk', 'The slit disk 𝔻 \\ (-1, 0] onto 𝔻', 'classic', 'disk'),
+          buildSlitDiskPuzzle('q_slitdisk_q1', 'The slit disk 𝔻 \\ (-1, 0] onto the first quadrant', 'classic', 'q1'),
           buildSymmetricLensPuzzle('q_lens', 'A symmetric lens onto the unit disk', 'classic', false, 'disk'),
           // Hard classics
           buildCircularWedgePuzzle('q_cap', 'A circular segment (cap) onto ℍ', 'classic', 'cap120', 'uhp'),
@@ -3945,9 +3948,263 @@
 
       const CLASSIC_BACKLOG = buildClassicBacklog();
 
+
+      /* -------------------------------------------------------------------------
+       * RUTGERS QUALS — conformal-mapping problems from the Rutgers mathematics PhD
+       * written qualifying exams (1995–2026), as published by the department. Each
+       * puzzle asks for the map the original problem asks for; normalisations such
+       * as f(0) = i are not enforced by the game and are mentioned in the hint.
+       * ------------------------------------------------------------------------- */
+      const RQ_OLD = 'https://ow3.math.rutgers.edu/grad/phd_requirements/written/';
+      const RQ_NEW = 'https://math.sas.rutgers.edu/images/documents/graduate/exams/';
+      const CAYLEY_D = { type: 'mobius', a: '1', b: '-i', c: '1', d: 'i' };     // ℍ → 𝔻
+      const D_TO_RHP = { type: 'mobius', a: '1', b: '1', c: '-1', d: '1' };     // 𝔻 → right half-plane
+      const D_TO_UHP = { type: 'mobius', a: 'i', b: 'i', c: '-1', d: '1' };     // 𝔻 → ℍ
+
+      function regionTarget(desc, inside, dist, curves, viewport, boxes) {
+        return {
+          desc, dist, curves, viewport, evalBoxes: boxes,
+          inTarget: inside,
+          inTargetStrict: function (x, y) { return inside(x, y) && dist(x, y) > 0.045; }
+        };
+      }
+      const BOXES_PLANE = [{ cx: 0, cy: 0, halfW: 3.2, halfH: 2.6, n: 24 }, { cx: 0, cy: 0, halfW: 8, halfH: 6.5, n: 16 }];
+      const BOXES_UNIT = [{ cx: 0, cy: 0, halfW: 1.65, halfH: 1.65, n: 24 }, { cx: 0, cy: 0, halfW: 5.5, halfH: 5.5, n: 16 }];
+
+      // A start region given by a membership test and the distance to its boundary.
+      function regionPuzzle(id, title, family, startDesc, inside, dist, curves, viewport, tgt, parSteps, hint) {
+        return finishPuzzle({
+          id, title, family, diff: 'classic', startDesc, hint, parSteps,
+          inStart: inside,
+          inStartStrict: function (x, y) { return inside(x, y) && dist(x, y) > 3e-3; },
+          startCurves: curves,
+          startViewport: viewport
+        }, tgt);
+      }
+
+      // Reuse an existing family's start region with a different target and par chain.
+      function retarget(p, tgt, parSteps, fields) {
+        p.parSteps = parSteps;
+        finishPuzzle(p, tgt);
+        return Object.assign(p, fields || {});
+      }
+
+      // Two-sided slit along an arc of the circle |z - c| = R between angles a0 and a1.
+      function arcSlitCurves(cx, cy, R, a0, a1) {
+        const e = 1e-5;
+        return [makeArcCurve(cx, cy, R + e, a0, a1), makeArcCurve(cx, cy, R - e, a0, a1)].map(function (c) { c.isSlit = true; return c; });
+      }
+      function twoSidedRay(ox, oy, dx, dy) {
+        const e = 1e-5;
+        return [makeRayCurve(ox - dy * e, oy + dx * e, dx, dy, true), makeRayCurve(ox + dy * e, oy - dx * e, dx, dy, true)];
+      }
+
+      function buildRutgersQuals() {
+        const s2 = Math.SQRT2, s3 = Math.sqrt(3);
+        const T = {
+          wedge2pi5: regionTarget('{w : 0 < Arg(w) < 2π/5}',
+            function (x, y) { const a = Math.atan2(y, x); return (x * x + y * y) > 1e-14 && a > 0 && a < 2 * Math.PI / 5; },
+            function (x, y) { return Math.min(distToRay(x, y, 0, 0, 1, 0), distToRay(x, y, 0, 0, Math.cos(2 * Math.PI / 5), Math.sin(2 * Math.PI / 5))); },
+            [makeRayCurve(0, 0, 1, 0), makeRayCurve(0, 0, Math.cos(2 * Math.PI / 5), Math.sin(2 * Math.PI / 5))],
+            { cx: 0.8, cy: 0.9, scale: 85 }, [{ cx: 0.6, cy: 0.6, halfW: 3.2, halfH: 2.6, n: 24 }, { cx: 0.6, cy: 0.6, halfW: 8, halfH: 6.5, n: 16 }]),
+          slitPos: regionTarget('ℂ \\ [0, ∞)',
+            function (x, y) { return !(Math.abs(y) < 1e-9 && x >= 0); },
+            function (x, y) { return distToRay(x, y, 0, 0, 1, 0); },
+            twoSidedRay(0, 0, 1, 0), { cx: 0, cy: 0, scale: 55 }, BOXES_PLANE),
+          slitKoebe: regionTarget('ℂ \\ (-∞, -1/4]',
+            function (x, y) { return !(Math.abs(y) < 1e-9 && x <= -0.25); },
+            function (x, y) { return distToRay(x, y, -0.25, 0, -1, 0); },
+            twoSidedRay(-0.25, 0, -1, 0), { cx: 0, cy: 0, scale: 55 }, BOXES_PLANE),
+          stripHalfPi: regionTarget('{w : -π/2 < Im(w) < π/2}',
+            function (x, y) { return Math.abs(y) < Math.PI / 2; },
+            function (x, y) { return Math.min(Math.abs(y - Math.PI / 2), Math.abs(y + Math.PI / 2)); },
+            [makeLineCurve(0, Math.PI / 2, 1, 0), makeLineCurve(0, -Math.PI / 2, 1, 0)],
+            { cx: 0, cy: 0, scale: 72 }, BOXES_PLANE),
+          lensSqrt2: regionTarget('{w : |w - 1| < √2 and |w + 1| < √2}',
+            function (x, y) { return ((x - 1) * (x - 1) + y * y < 2) && ((x + 1) * (x + 1) + y * y < 2); },
+            function (x, y) { return Math.min(distToArc(x, y, -1, 0, s2, -Math.PI / 4, Math.PI / 4), distToArc(x, y, 1, 0, s2, 3 * Math.PI / 4, 5 * Math.PI / 4)); },
+            [makeArcCurve(-1, 0, s2, -Math.PI / 4, Math.PI / 4), makeArcCurve(1, 0, s2, 3 * Math.PI / 4, 5 * Math.PI / 4)],
+            { cx: 0, cy: 0, scale: 150 }, BOXES_UNIT),
+          rhp1: regionTarget('{w : Re(w) > 1}',
+            function (x) { return x > 1; }, function (x) { return Math.abs(x - 1); },
+            [makeLineCurve(1, 0, 0, 1)], { cx: 2, cy: 0, scale: 80 },
+            [{ cx: 1, cy: 0, halfW: 3.2, halfH: 2.6, n: 24 }, { cx: 1, cy: 0, halfW: 8, halfH: 6.5, n: 16 }]),
+          annulusF07: regionTarget('{w : 2 - √3 < |w| < 1}',
+            function (x, y) { const r = Math.hypot(x, y); return r > 2 - s3 && r < 1; },
+            function (x, y) { const r = Math.hypot(x, y); return Math.min(Math.abs(r - 1), Math.abs(r - (2 - s3))); },
+            [makeArcCurve(0, 0, 1, 0, 2 * Math.PI), makeArcCurve(0, 0, 2 - s3, 0, 2 * Math.PI)],
+            { cx: 0, cy: 0, scale: 145 }, [{ cx: 0, cy: 0, halfW: 1.45, halfH: 1.45, n: 28 }, { cx: 0, cy: 0, halfW: 4.5, halfH: 4.5, n: 16 }]),
+          puncturedDisk: regionTarget('𝔻* = {w : 0 < |w| < 1}',
+            function (x, y) { const r2 = x * x + y * y; return r2 < 1 && r2 > 1e-14; },
+            function (x, y) { const r = Math.hypot(x, y); return Math.min(Math.abs(r - 1), r); },
+            [makeArcCurve(0, 0, 1, 0, 2 * Math.PI)], { cx: 0, cy: 0, scale: 145 }, BOXES_UNIT)
+        };
+        const unitDisk = function (id, title, fam) {
+          const p = buildDiskPuzzle(id, title, 'classic', 0, 0, 1, '0', 'uhp');
+          p.family = fam;
+          return p;
+        };
+
+        const Q = [];
+        function add(src, p) {
+          p.source = src;
+          src.long = 'Rutgers WQ · ' + src.exam + ' · ' + src.problem;
+          src.badge = 'RUTGERS · ' + src.exam.toUpperCase();
+          Q.push(p);
+        }
+
+        add({ exam: 'Spring 2026', year: 2026.0, problem: 'Session 1, Part II, #5', url: RQ_NEW + 'wqS26.pdf', also: 'Same region as Fall 2009, Day 1, Part II, #5' },
+          buildOrthogonalLunePuzzle('r_S26_5', 'The lens D(1,1) ∩ D(i,1) onto the unit disc', 'classic', 0, 'disk'));
+        add({ exam: 'Spring 2025', year: 2025.0, problem: 'Part I, #3', url: RQ_NEW + 'wqS25.pdf', also: 'Also asked in Spring 2015, Session 2, Part I, #3' },
+          buildSectorDiskPuzzle('r_S25_3', 'The quarter disc onto the unit disc', 'classic', 1, 2, 'disk'));
+        add({ exam: 'Fall 2024', year: 2024.5, problem: 'Part II, #5', url: RQ_NEW + 'wqF24.pdf' },
+          buildSectorDiskPuzzle('r_F24_5', 'One third of the unit disc onto the upper half-plane', 'classic', 2, 3, 'uhp'));
+        add({ exam: 'Spring 2023', year: 2023.0, problem: 'Part I, #3', url: RQ_NEW + 'WQ%20Jan%202023-All%203.pdf' },
+          retarget(unitDisk('r_S23_3', 'The unit disc onto the sector 0 < arg z < 2π/5', 'wedge'), T.wedge2pi5,
+            [D_TO_UHP, { type: 'power', alpha: '2/5' }],
+            { hint: 'Send the disc to ℍ with a Möbius map, then shrink the opening angle from π to 2π/5 with a power.' }));
+        add({ exam: 'Fall 2020', year: 2020.5, problem: 'Session 2, Part I, #3', url: RQ_NEW + 'August%202020%20-ALGEBRA-COMPLEX%20ANALYSIS-REAL%20ANALYSIS.pdf' },
+          buildHalfStripPuzzle('r_F20_3', 'The half-strip Re z < 0, 0 < Im z < 1 onto ℍ', 'classic', 1, '1', '1', 'left', 'uhp'));
+        add({ exam: 'Fall 2019', year: 2019.5, problem: 'Session 2, Part I, #1', url: RQ_NEW + 'WQ-Aug2019-all.pdf' },
+          retarget(unitDisk('r_F19_1', 'The unit disc onto ℂ minus the non-negative reals', 'slitplane'), T.slitPos,
+            [D_TO_RHP, { type: 'power', alpha: '2' }, { type: 'rotscale', scale: '1', angle: 'pi' }],
+            { hint: 'Open the disc onto the right half-plane, square it to get ℂ \\ (-∞, 0], then rotate the slit round. (The exam also asks for f(0) = -1 and for all such maps; the game checks only the image.)' }));
+        add({ exam: 'Spring 2018', year: 2018.0, problem: 'Session 2, Part I, #3 (with b = 5/4)', url: RQ_NEW + 'WQs18.pdf' },
+          regionPuzzle('r_S18_3', 'ℍ minus the disc |z - 5i/4| ≤ 1 onto an annulus', 'halfplanedisk',
+            '{z : Im(z) > 0 and |z - 5i/4| > 1}',
+            function (x, y) { return y > 0 && (x * x + (y - 1.25) * (y - 1.25)) > 1; },
+            function (x, y) { return Math.min(Math.abs(y), Math.abs(Math.hypot(x, y - 1.25) - 1)); },
+            [makeLineCurve(0, 0, 1, 0), makeArcCurve(0, 1.25, 1, 0, 2 * Math.PI)], { cx: 0, cy: 1.4, scale: 36 },
+            TARGETS.annulusHalf, [{ type: 'mobius', a: '1', b: '-3*i/4', c: '1', d: '3*i/4' }],
+            'The real axis and the circle have a common pair of symmetric points ±3i/4 (the circle meets iℝ at i/4 and 9i/4). Send them to 0 and ∞. The exam asks for d(b) for every b > 1; here b = 5/4, so d = 1/2.'));
+        add({ exam: 'Fall 2017', year: 2017.5, problem: 'Session 2, #2', url: RQ_NEW + 'WQf17.pdf' },
+          regionPuzzle('r_F17_2', 'ℂ minus a semicircular arc onto the punctured disc', 'slitext',
+            'ℂ \\ γ,  γ = {|z - i/2| = 1/2, Re(z) ≤ 0}',
+            function (x, y) { return !(x <= 1e-9 && Math.abs(Math.hypot(x, y - 0.5) - 0.5) < 1e-6); },
+            function (x, y) { return distToArc(x, y, 0, 0.5, 0.5, Math.PI / 2, 3 * Math.PI / 2); },
+            arcSlitCurves(0, 0.5, 0.5, Math.PI / 2, 3 * Math.PI / 2), { cx: -0.1, cy: 0.5, scale: 90 },
+            T.puncturedDisk,
+            [{ type: 'mobius', a: '-i', b: '0', c: '1', d: '-i' }, { type: 'power', alpha: '1/2' },
+             { type: 'mobius', a: '1', b: '-(1-i)/sqrt(2)', c: '1', d: '(1+i)/sqrt(2)' }],
+            'Send the arc\'s ends 0 and i to 0 and ∞ so γ becomes the ray (-∞, 0]; a square root opens the plane to a half-plane. ∞ is not in the domain, so its image must become the puncture at 0.'));
+        add({ exam: 'Spring 2017', year: 2017.0, problem: 'Session 2, Part I, #2', url: RQ_OLD + 'WQJan2017.pdf' },
+          retarget(buildHalfDiskPuzzle('r_S17_2', 'The upper half-disc onto the first quadrant', 'classic', 'upper', 'uhp'), TARGETS.q1,
+            [{ type: 'mobius', a: '1', b: '1', c: '-1', d: '1' }],
+            { hint: 'Send the corners -1 and 1 to 0 and ∞: (1 + z)/(1 - z) does it in one step. (The exam also asks you to describe all such maps.)' }));
+        add({ exam: 'Fall 2016', year: 2016.5, problem: 'Session 2, #2', url: RQ_OLD + 'WQ_2016F.pdf' },
+          regionPuzzle('r_F16_2', 'A segment of the disc |z - 1| < 1 onto the unit disc', 'circwedge',
+            '{z : |z - 1| < 1, Im(z) > Re(z)}',
+            function (x, y) { return ((x - 1) * (x - 1) + y * y < 1) && y > x; },
+            function (x, y) { return Math.min(distToArc(x, y, 1, 0, 1, Math.PI / 2, Math.PI), distToSeg(x, y, 0, 0, 1, 1)); },
+            [makeArcCurve(1, 0, 1, Math.PI / 2, Math.PI), makeSegCurve(0, 0, 1, 1)], { cx: 0.45, cy: 0.6, scale: 120 },
+            TARGETS.disk,
+            [{ type: 'mobius', a: '-1', b: '0', c: '1', d: '-1-i' }, { type: 'power', alpha: '4' }, CAYLEY_D],
+            'The chord y = x meets the circle at 0 and 1 + i, at an angle of π/4. Send those corners to 0 and ∞ to get a π/4 wedge, open it with z⁴, then use a Cayley map.'));
+        add({ exam: 'Spring 2016', year: 2016.0, problem: 'Session 2, Part II, #5', url: RQ_OLD + 'WQJan2016.pdf' },
+          retarget(unitDisk('r_S16_5', 'The Koebe map: the disc onto ℂ \\ (-∞, -1/4]', 'slitplane'), T.slitKoebe,
+            [D_TO_RHP, { type: 'power', alpha: '2' }, { type: 'mobius', a: '1', b: '-1', c: '0', d: '4' }],
+            { hint: 'Right half-plane, square, then an affine map that moves the tip of the slit to -1/4. Getting f(0) = 0 and f′(0) = 1 (the exam\'s normalisation) gives the Koebe function z/(1 - z)².' }));
+        add({ exam: 'Spring 2015', year: 2015.0, problem: 'Session 2, Part I, #3', url: RQ_OLD + 'wqS15.pdf', also: 'Same region as Spring 2025, Part I, #3' },
+          buildSectorDiskPuzzle('r_S15_3', 'The quarter-circle onto the unit disc', 'classic', 1, 2, 'disk'));
+        add({ exam: 'Fall 2014', year: 2014.5, problem: 'Session 2, Part I, #3', url: RQ_OLD + 'wqF14.pdf' },
+          regionPuzzle('r_F14_3', 'Between two discs tangent at 2i onto the unit disc', 'crescent',
+            '{z : |z - i| < 1 and |z - 3i/2| > 1/2}',
+            function (x, y) { return (x * x + (y - 1) * (y - 1) < 1) && (x * x + (y - 1.5) * (y - 1.5) > 0.25); },
+            function (x, y) { return Math.min(Math.abs(Math.hypot(x, y - 1) - 1), Math.abs(Math.hypot(x, y - 1.5) - 0.5)); },
+            [makeArcCurve(0, 1, 1, 0, 2 * Math.PI), makeArcCurve(0, 1.5, 0.5, 0, 2 * Math.PI)], { cx: 0, cy: 1, scale: 85 },
+            TARGETS.disk,
+            [{ type: 'mobius', a: '-i/2', b: '0', c: '1', d: '-2*i' }, { type: 'exp', k: '2*pi' }, CAYLEY_D],
+            'Send the tangency point 2i to ∞: both circles become horizontal lines, giving a strip of height 1/2. Then e^(2πw) and a Cayley map.'));
+        add({ exam: 'Fall 2013', year: 2013.5, problem: 'Day 2, Part II, #9', url: RQ_OLD + 'wqs2013.pdf', also: 'Also the sample problem in the department\'s new-format sample exam' },
+          buildSectorDiskPuzzle('r_F13_9', 'The sector 0 < arg z < π/3 of the disc onto the unit disc', 'classic', 1, 3, 'disk'));
+        add({ exam: 'Spring 2013', year: 2013.0, problem: 'Day 1, Part II, #7', url: RQ_OLD + 'wqw13.pdf' },
+          buildHalfStripPuzzle('r_S13_7', 'The half-strip 0 < Re z < 1, Im z > 0 onto the unit disc', 'classic', 1, '1', '1', 'upper', 'disk'));
+        add({ exam: 'Spring 2012', year: 2012.0, problem: 'Day 1, Part II, #8', url: RQ_OLD + 'wqw2012_fin.pdf' },
+          buildHalfDiskPuzzle('r_S12_8', 'The upper half-disc onto the unit disc', 'classic', 'upper', 'disk'));
+        add({ exam: 'Fall 2011', year: 2011.5, problem: 'Day 2, Part I, #2', url: RQ_OLD + 'wqf11_0815.pdf' },
+          buildStripPuzzle('r_F11_2', 'The strip 0 < Re z < 1 onto the unit disc', 'classic', 0, 1, '1', '1', true, 'disk'));
+        add({ exam: 'Spring 2011', year: 2011.0, problem: 'Day 2, Part II, #9', url: RQ_OLD + 'wqw11_0111.pdf', also: 'Also asked in Spring 2009, Day 1, Part II, #5' },
+          buildHalfDiskPuzzle('r_S11_9', 'The right half-disc onto the unit disc', 'classic', 'right', 'disk'));
+        add({ exam: 'Spring 2010', year: 2010.0, problem: 'Day 2, Part II, #4', url: RQ_OLD + 'wqw10-0112.pdf' },
+          buildSlitDiskPuzzle('r_S10_4', 'The slit disc 𝔻 \\ [-1, 0] onto the unit disc', 'classic', 'disk'));
+        add({ exam: 'Fall 2009', year: 2009.5, problem: 'Day 1, Part II, #5', url: RQ_OLD + 'wqF09.pdf', also: 'Asked again in Spring 2026, Session 1, Part II, #5' },
+          buildOrthogonalLunePuzzle('r_F09_5', 'The lens |z - 1| < 1, |z - i| < 1 onto the unit disc', 'classic', 0, 'disk'));
+        add({ exam: 'Spring 2009', year: 2009.0, problem: 'Day 1, Part II, #5', url: RQ_OLD + 'wqS09.pdf', also: 'Asked again in Spring 2011, Day 2, Part II, #9' },
+          buildHalfDiskPuzzle('r_S09_5', 'The right half-disc onto the unit disc', 'classic', 'right', 'disk'));
+        add({ exam: 'Fall 2007', year: 2007.5, problem: 'Day 1, Part II, #6(a)', url: RQ_OLD + 'wqF07.pdf' },
+          regionPuzzle('r_F07_6', 'The right half-plane outside |z - 2| = 1 onto an annulus', 'halfplanedisk',
+            '{z : Re(z) > 0 and |z - 2| > 1}',
+            function (x, y) { return x > 0 && ((x - 2) * (x - 2) + y * y) > 1; },
+            function (x, y) { return Math.min(Math.abs(x), Math.abs(Math.hypot(x - 2, y) - 1)); },
+            [makeLineCurve(0, 0, 0, 1), makeArcCurve(2, 0, 1, 0, 2 * Math.PI)], { cx: 1.6, cy: 0, scale: 34 },
+            T.annulusF07, [{ type: 'mobius', a: '1', b: '-sqrt(3)', c: '1', d: 'sqrt(3)' }],
+            'iℝ and the circle share the symmetric points ±√3 (since 1 · 3 = 3). Sending them to 0 and ∞ makes both boundaries concentric circles; the inner radius comes out as 2 - √3.'));
+        add({ exam: 'Fall 2006', year: 2006.5, problem: 'Day 2, Part II, #4', url: RQ_OLD + 'wqF06.pdf' },
+          regionPuzzle('r_F06_4', 'The plane minus a quarter of the unit circle onto the unit disc', 'slitext',
+            'Ĉ \\ {|z| = 1, Re(z) ≥ 0, Im(z) ≥ 0}',
+            function (x, y) { return !(x >= -1e-9 && y >= -1e-9 && Math.abs(Math.hypot(x, y) - 1) < 1e-6); },
+            function (x, y) { return distToArc(x, y, 0, 0, 1, 0, Math.PI / 2); },
+            arcSlitCurves(0, 0, 1, 0, Math.PI / 2), { cx: 0.4, cy: 0.4, scale: 60 },
+            TARGETS.disk,
+            [{ type: 'mobius', a: '(1+i)/sqrt(2)', b: '-(1+i)/sqrt(2)', c: '1', d: '-i' }, { type: 'power', alpha: '1/2' },
+             { type: 'mobius', a: '1', b: '-1', c: '1', d: '1' }],
+            'Send the arc\'s ends 1 and i to 0 and ∞; the arc becomes a ray, which a rotation puts on (-∞, 0]. Then a square root and a Cayley map.'));
+        add({ exam: 'Fall 2005', year: 2005.5, problem: 'Day 2, Part II, #9', url: RQ_OLD + 'wqF05.pdf' },
+          regionPuzzle('r_F05_9', 'Between |z| = 1 and |z - 1/2| = 1/2 onto the unit disc', 'crescent',
+            '{z : |z| < 1 and |z - 1/2| > 1/2}',
+            function (x, y) { return (x * x + y * y < 1) && ((x - 0.5) * (x - 0.5) + y * y > 0.25); },
+            function (x, y) { return Math.min(Math.abs(Math.hypot(x, y) - 1), Math.abs(Math.hypot(x - 0.5, y) - 0.5)); },
+            [makeArcCurve(0, 0, 1, 0, 2 * Math.PI), makeArcCurve(0.5, 0, 0.5, 0, 2 * Math.PI)], { cx: 0, cy: 0, scale: 120 },
+            TARGETS.disk,
+            [{ type: 'mobius', a: '1', b: '0', c: '1', d: '-1' }, { type: 'exp', k: '2*pi*i' }, CAYLEY_D],
+            'The circles are tangent at 1. Send 1 to ∞ with z/(z - 1): the region becomes the vertical strip 0 < Re w < 1/2. Then e^(2πiw) and a Cayley map.'));
+        add({ exam: 'Spring 2006', year: 2006.0, problem: 'Day 2, Part I, #2', url: RQ_OLD + 'wqS06.pdf' },
+          regionPuzzle('r_S06_2', 'The lens |z + 1| < 2, |z - 1| < 2 onto the unit disc', 'vesica',
+            '{z : |z + 1| < 2 and |z - 1| < 2}',
+            function (x, y) { return ((x + 1) * (x + 1) + y * y < 4) && ((x - 1) * (x - 1) + y * y < 4); },
+            function (x, y) { return Math.min(distToArc(x, y, -1, 0, 2, -Math.PI / 3, Math.PI / 3), distToArc(x, y, 1, 0, 2, 2 * Math.PI / 3, 4 * Math.PI / 3)); },
+            [makeArcCurve(-1, 0, 2, -Math.PI / 3, Math.PI / 3), makeArcCurve(1, 0, 2, 2 * Math.PI / 3, 4 * Math.PI / 3)], { cx: 0, cy: 0, scale: 55 },
+            TARGETS.disk,
+            [{ type: 'mobius', a: '-(1+i*sqrt(3))/2', b: '(-3+i*sqrt(3))/2', c: '1', d: 'i*sqrt(3)' }, { type: 'power', alpha: '3/2' }, CAYLEY_D],
+            'The circles meet at ±i√3 with interior angle 2π/3. Send the corners to 0 and ∞ (rotating so the wedge starts on the positive real axis), open it with z^(3/2), then use a Cayley map.'));
+        add({ exam: 'Spring 2001', year: 2001.0, problem: 'Day 1, Part II, #4', url: RQ_OLD + 'wqS01.pdf' },
+          retarget(unitDisk('r_S01_4', 'The unit disc onto the lens |z ± 1| < √2', 'lens'), T.lensSqrt2,
+            [D_TO_UHP, { type: 'power', alpha: '1/2' }, { type: 'mobius', a: 'i', b: '1-i', c: '1', d: '1+i' }],
+            { hint: 'The circles meet at ±i at right angles, so the lens is a quadrant in disguise. Go disc → ℍ → first quadrant, then a Möbius map sending 0 and ∞ to the corners.' }));
+        add({ exam: 'Fall 2000', year: 2000.5, problem: 'Day 2, Part II, #6(a)', url: RQ_OLD + 'wqF00.pdf' },
+          unitDisk('r_F00_6a', 'The unit disc onto the upper half-plane', 'disk'));
+        add({ exam: 'Fall 2000', year: 2000.49, problem: 'Day 2, Part II, #6(b)', url: RQ_OLD + 'wqF00.pdf' },
+          retarget(unitDisk('r_F00_6b', 'The unit disc onto the strip |Im z| < π/2', 'strip'), T.stripHalfPi,
+            [D_TO_RHP, { type: 'log' }],
+            { hint: 'Map the disc to the right half-plane, then take the principal logarithm. (The exam also asks for g(0) = 0, which this choice gives.)' }));
+        add({ exam: 'Fall 1997', year: 1997.5, problem: 'Day 2, #2-5', url: RQ_OLD + 'wqF97.pdf' },
+          buildWedgePuzzle('r_F97_5', 'The sector π/6 < arg z < π/3 onto the unit disc', 'classic', 6, 1, 6, 'disk'));
+        add({ exam: 'Fall 1996', year: 1996.5, problem: 'Day 1, Part I, #2', url: RQ_OLD + 'wqF96.pdf' },
+          retarget(buildDiskPuzzle('r_F96_2', 'The disc |z| < 1/2 onto the half-plane Re z > 1', 'classic', 0, 0, 0.5, '0', 'uhp'), T.rhp1,
+            [{ type: 'mobius', a: '0', b: '1', c: '-1', d: '1/2' }],
+            { startDesc: '{z : |z| < 1/2}', hint: 'One Möbius map does it: send 1/2 to ∞ and -1/2 to 1. Try 1/(1/2 - z).' }));
+        add({ exam: 'Fall 1995', year: 1995.5, problem: 'Day 2, Part II, #6', url: RQ_OLD + 'wqF95.pdf' },
+          buildWedgePuzzle('r_F95_6', 'The first quadrant onto the unit disc', 'classic', 2, 0, 1, 'disk'));
+
+        Q.forEach(function (p) {
+          if (p.source.also) p.hint += ' (' + p.source.also + '.)';
+          p.rating = difficultyScore(p);
+          p.section = p.source.year >= 2014.5 ? 'rq2015' : (p.source.year >= 2005 ? 'rq2005' : 'rq1995');
+        });
+        return Q.sort(function (a, b) { return b.source.year - a.source.year; });
+      }
+
+      const RUTGERS_SECTIONS = [
+        { key: 'rq2015', label: '2015–2026 · CURRENT FORMAT', blurb: 'Three two-hour exams, one of them on complex variables and advanced calculus.' },
+        { key: 'rq2005', label: '2005–2014', blurb: 'The older two-day format.' },
+        { key: 'rq1995', label: '1995–2004', blurb: 'The oldest exams in the department\'s archive.' }
+      ];
+      const RUTGERS_QUALS = buildRutgersQuals();
+
       // Problem collections playable outside the daily triad (the archive's backlog tabs).
       const COLLECTIONS = {
-        classic: { list: CLASSIC_BACKLOG, name: 'Classic Backlog', short: 'C' }
+        classic: { list: CLASSIC_BACKLOG, name: 'Classic Backlog', short: 'C', sections: CLASSIC_SECTIONS },
+        rutgers: { list: RUTGERS_QUALS, name: 'Rutgers Quals', short: 'R', sections: RUTGERS_SECTIONS }
       };
 
       /* =========================================================================
@@ -5683,7 +5940,9 @@
 
         document.getElementById('tabDailyArchive').classList.toggle('active', state.archiveTab === 'daily');
         document.getElementById('tabClassicBacklog').classList.toggle('active', state.archiveTab === 'classic');
-        document.getElementById('tabClassicBacklog').textContent = 'CLASSIC BACKLOG (' + CLASSIC_BACKLOG.length + ')';
+        document.getElementById('tabRutgers').classList.toggle('active', state.archiveTab === 'rutgers');
+        document.getElementById('tabClassicBacklog').textContent = 'CLASSIC (' + CLASSIC_BACKLOG.length + ')';
+        document.getElementById('tabRutgers').textContent = 'RUTGERS QUALS (' + RUTGERS_QUALS.length + ')';
 
         if (state.archiveTab === 'daily') {
           for (let offset = 0; offset < 14; offset++) {
@@ -5719,44 +5978,58 @@
             body.appendChild(card);
           }
         } else {
+          const collKey = state.archiveTab;
+          const coll = COLLECTIONS[collKey];
+          const tierName = function (q) { return q.rating < TIER_BANDS.easy[1] ? 'EASY' : (q.rating < TIER_BANDS.medium[1] ? 'MEDIUM' : 'HARD'); };
+          if (collKey === 'rutgers') {
+            const intro = document.createElement('div');
+            intro.className = 'font-retro text-[12px] text-[#626C73] leading-snug';
+            intro.innerHTML = 'Conformal-mapping problems from the Rutgers mathematics PhD written qualifying exams, as posted by the department. Each links to its exam PDF.';
+            body.appendChild(intro);
+          }
           let lastSection = null;
-          CLASSIC_BACKLOG.forEach(function (p, idx) {
+          coll.list.forEach(function (p, idx) {
             if (p.section !== lastSection) {
               lastSection = p.section;
-              const sec = CLASSIC_SECTIONS.find(function (x) { return x.key === p.section; });
-              const solvedInSec = CLASSIC_BACKLOG.filter(function (q) {
-                const r = q.section === p.section ? getClassicRecord(q.id) : null;
+              const sec = coll.sections.find(function (x) { return x.key === p.section; });
+              const inSec = coll.list.filter(function (q) { return q.section === p.section; });
+              const solvedInSec = inSec.filter(function (q) {
+                const r = getClassicRecord(q.id);
                 return r && r.status === 'solved';
               }).length;
-              const totalInSec = CLASSIC_BACKLOG.filter(function (q) { return q.section === p.section; }).length;
               const head = document.createElement('div');
               head.className = 'pt-2 first:pt-0';
               head.innerHTML =
                 '<div class="flex items-baseline justify-between gap-2">' +
                   '<div class="font-pixel text-[10px] text-[#2B343B]">' + sec.label + '</div>' +
-                  '<div class="font-pixel text-[9px] text-[#626C73] shrink-0">' + solvedInSec + ' / ' + totalInSec + '</div>' +
+                  '<div class="font-pixel text-[9px] text-[#626C73] shrink-0">' + solvedInSec + ' / ' + inSec.length + '</div>' +
                 '</div>' +
                 '<div class="font-retro text-[11px] text-[#626C73] leading-tight">' + sec.blurb + '</div>';
               body.appendChild(head);
             }
             const rec = getClassicRecord(p.id);
             const cls = rec ? (rec.status === 'solved' ? 'ok' : 'skip') : '';
+            const sub = p.source
+              ? p.source.exam + ' · ' + p.source.problem + ' · ' + tierName(p) +
+                ' · <a href="' + p.source.url + '" target="_blank" rel="noopener" class="rq-pdf">PDF ↗</a>'
+              : p.startDesc + ' → ' + p.targetDesc;
             const row = document.createElement('div');
             row.className = 'border-2 border-[#2B343B] bg-[#F5F1E8] p-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-[#FFFDF8]';
             row.innerHTML =
               '<div class="flex items-center gap-2.5 min-w-0">' +
                 '<span class="pip ' + cls + '"></span>' +
                 '<div class="min-w-0">' +
-                  '<div class="font-retro font-bold text-[14px] text-[#2B343B] truncate">' + (idx + 1) + '. ' + p.title + '</div>' +
-                  '<div class="font-math text-[10px] text-[#626C73] truncate">' + p.startDesc + ' → ' + p.targetDesc + '</div>' +
+                  '<div class="font-retro font-bold text-[14px] text-[#2B343B] truncate">' + (p.source ? '' : (idx + 1) + '. ') + p.title + '</div>' +
+                  '<div class="' + (p.source ? 'font-retro text-[11px]' : 'font-math text-[10px]') + ' text-[#626C73] truncate">' + sub + '</div>' +
                 '</div>' +
               '</div>' +
               '<span class="font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#EAE3D2] shrink-0">PAR ' + p.par + '</span>';
-            row.addEventListener('click', function () {
+            row.addEventListener('click', function (ev) {
+              if (ev.target.closest('a')) return; // the PDF link opens the exam instead
               closeModal('archiveModal');
-              loadClassic(idx);
+              loadClassic(idx, collKey);
             });
-            makeRowActivatable(row, 'Open classic puzzle ' + (idx + 1) + ': ' + p.title);
+            makeRowActivatable(row, 'Open ' + coll.name + ' puzzle: ' + p.title);
             body.appendChild(row);
           });
         }
@@ -6133,6 +6406,7 @@
           btn.classList.contains('triad-tab') ||
           btn.id === 'tabDailyArchive' ||
           btn.id === 'tabClassicBacklog' ||
+          btn.id === 'tabRutgers' ||
           btn.id === 'btnTargetToggle' ||
           btn.id === 'btnMobileTarget' ||
           btn.id === 'btnMobileInset' ||
@@ -6217,6 +6491,10 @@
       });
       document.getElementById('tabClassicBacklog').addEventListener('click', function () {
         state.archiveTab = 'classic';
+        renderArchiveModal();
+      });
+      document.getElementById('tabRutgers').addEventListener('click', function () {
+        state.archiveTab = 'rutgers';
         renderArchiveModal();
       });
 
