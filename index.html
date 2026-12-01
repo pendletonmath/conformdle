@@ -3945,6 +3945,11 @@
 
       const CLASSIC_BACKLOG = buildClassicBacklog();
 
+      // Problem collections playable outside the daily triad (the archive's backlog tabs).
+      const COLLECTIONS = {
+        classic: { list: CLASSIC_BACKLOG, name: 'Classic Backlog', short: 'C' }
+      };
+
       /* =========================================================================
        * 7. STORAGE & STATE MANAGEMENT
        * ========================================================================= */
@@ -4153,6 +4158,7 @@
         activeIso: getTodayIso(),
         activeDiff: 'easy', // 'easy' | 'medium' | 'hard'
         activeClassicIdx: 0,
+        activeCollection: 'classic', // key into COLLECTIONS (classic backlog or Rutgers quals)
         triad: null,
         puzzle: null,
         steps: [],
@@ -5041,18 +5047,18 @@
         const ed = getEditionNumber(state.activeIso);
         document.getElementById('editionMeta').textContent = state.mode === 'daily'
           ? 'Daily Atlas #' + ed + ' · ' + state.activeIso
-          : 'Classic Backlog · #' + (state.activeClassicIdx + 1) + ' of ' + CLASSIC_BACKLOG.length;
+          : (p.source ? p.source.long : COLLECTIONS[state.activeCollection].name + ' · #' + (state.activeClassicIdx + 1) + ' of ' + COLLECTIONS[state.activeCollection].list.length);
         const shortMeta = document.getElementById('editionMetaShort');
         if (shortMeta) {
           shortMeta.textContent = state.mode === 'daily'
             ? '#' + ed
-            : 'C#' + (state.activeClassicIdx + 1);
+            : COLLECTIONS[state.activeCollection].short + '#' + (state.activeClassicIdx + 1);
         }
 
         const briefBadge = document.getElementById('briefBadge');
         briefBadge.textContent = state.mode === 'daily'
           ? 'DAILY · ' + state.activeDiff.toUpperCase()
-          : 'CLASSIC #' + (state.activeClassicIdx + 1);
+          : (p.source ? p.source.badge : 'CLASSIC #' + (state.activeClassicIdx + 1));
         // In daily mode the highlighted EASY/MED/HARD tab already says this
         briefBadge.classList.toggle('hidden', state.mode === 'daily');
         document.getElementById('briefPar').textContent = 'PAR ' + p.par;
@@ -5478,10 +5484,11 @@
         runVerifyNow();
       }
 
-      function loadClassic(idx) {
+      function loadClassic(idx, collection) {
         state.mode = 'classic';
+        state.activeCollection = collection || 'classic';
         state.activeClassicIdx = idx;
-        state.puzzle = CLASSIC_BACKLOG[idx];
+        state.puzzle = COLLECTIONS[state.activeCollection].list[idx];
         state.steps = [];
         state.inspectStage = null;
         state.hoverWorld = null;
@@ -6159,7 +6166,8 @@
           const nextIdx = (order.indexOf(state.activeDiff) + 1) % 3;
           loadDaily(state.activeIso, order[nextIdx]);
         } else {
-          loadClassic((state.activeClassicIdx + 1) % CLASSIC_BACKLOG.length);
+          const list = COLLECTIONS[state.activeCollection].list;
+          loadClassic((state.activeClassicIdx + 1) % list.length, state.activeCollection);
         }
       });
 
