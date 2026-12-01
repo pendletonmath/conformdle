@@ -439,6 +439,11 @@
      * Desktop (> 900px) remains completely untouched.
      * ===================================================================== */
     @media (max-width: 900px) {
+      /* Phones: the three check pips are enough; drop MATCH % to save space. */
+      #verifyPill .match-group {
+        display: none !important;
+      }
+
       html, body {
         height: 100dvh;
         overflow: hidden;
@@ -776,7 +781,7 @@
         min-width: 0;
       }
 
-      /* Horizontal 2-pane swipe track: Left = Stack, Right = Square Map Grid */
+      /* Horizontal 2-pane swipe track: Left = Composition, Right = Square Map Grid */
       #dockPanes {
         flex: 1 1 auto;
         min-height: 0;
@@ -1223,8 +1228,8 @@
           <span id="pipOnto" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">ONTO</span>
         </div>
-        <div class="h-3 w-[2px] bg-[#E4DDD0]"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="match-group h-3 w-[2px] bg-[#E4DDD0]"></div>
+        <div class="match-group flex items-center gap-1.5">
           <span class="font-pixel text-[9px] text-[#626C73]">MATCH</span>
           <span id="matchPctText" class="font-math font-bold text-[12px] text-[#2B343B]">0%</span>
         </div>
@@ -1239,11 +1244,11 @@
     <!-- Dock Header -->
     <div id="dockHeader" class="px-3 py-2 border-b-2 border-[#2B343B] bg-[#EAE3D2] flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <span class="desktop-only font-pixel text-[10px] text-[#2B343B]">MAP PIPELINE</span>
+        <span class="desktop-only font-pixel text-[10px] text-[#2B343B]">COMPOSITION</span>
         <span id="stepCountBadge" class="desktop-only font-math text-[11px] font-bold px-1.5 py-0.2 border border-[#2B343B] bg-[#FAF7F0]">0 steps</span>
-        <!-- Mobile 2-Pane Switcher (Swipe right from + MAPS to view STACK) -->
+        <!-- Mobile 2-Pane Switcher (Swipe right from + MAPS to view the composition) -->
         <div id="mobilePaneTabs" class="mobile-only">
-          <button id="btnMobilePaneStack" class="atlas-btn !py-1 !px-2 !text-[9px]">◀ STACK (0)</button>
+          <button id="btnMobilePaneStack" class="atlas-btn !py-1 !px-2 !text-[9px]">◀ COMPOSITION (0)</button>
           <button id="btnMobilePaneMaps" class="atlas-btn active !py-1 !px-2 !text-[9px]">+ MAPS</button>
         </div>
       </div>
@@ -1267,7 +1272,7 @@
           <span class="desktop-only font-pixel text-[9px] text-[#626C73]">APPEND CONFORMAL MAP</span>
           <span id="inspectHint" class="desktop-only font-retro text-[11px] text-[#626C73]">Click step to inspect</span>
           <span class="mobile-only font-pixel text-[9px] text-[#626C73]">TAP TO ADD MAP</span>
-          <span class="mobile-only font-retro text-[11px] text-[#165E70]">Swipe right → Stack</span>
+          <span class="mobile-only font-retro text-[11px] text-[#165E70]">Swipe right → Composition</span>
         </div>
         <div id="mapPaletteGrid" class="grid grid-cols-2 gap-1.5">
           <button data-add="mobius" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
@@ -5612,7 +5617,7 @@
         const isCollapsed = dock && dock.classList.contains('mobile-collapsed');
 
         if (stackBtn) {
-          stackBtn.textContent = '◀ STACK (' + state.steps.length + ')';
+          stackBtn.textContent = '◀ COMPOSITION (' + state.steps.length + ')';
           stackBtn.classList.toggle('active', !isCollapsed && state.mobileDockPane === 'stack');
         }
         if (mapsBtn) {
