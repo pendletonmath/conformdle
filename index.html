@@ -997,6 +997,11 @@
             <span class="triad-full">HARD</span>
             <span class="triad-short">H</span>
           </button>
+          <button data-diff="sunday" class="triad-tab atlas-btn !py-1 !px-2 !text-[9px]" title="Super-hard Sunday" hidden>
+            <span class="pip" id="pip-sunday"></span>
+            <span class="triad-full">★ SUN</span>
+            <span class="triad-short">★</span>
+          </button>
         </div>
       </div>
 
@@ -1015,6 +1020,8 @@
           <div id="settingsMenu" class="atlas-card" hidden>
             <button id="btnScorecard" class="atlas-btn settings-item">SCORECARD</button>
             <button id="btnSoundToggle" class="atlas-btn settings-item" aria-pressed="true"><span>SOUND EFFECTS</span><span id="pipSound" class="pip ok"></span></button>
+            <button id="btnChallenge" class="atlas-btn settings-item" aria-pressed="false" aria-describedby="challengeHelp"><span>CHALLENGE MODE</span><span id="pipChallenge" class="pip"></span></button>
+            <p id="challengeHelp" class="font-retro text-[11px] leading-snug text-[#626C73] px-1">The plane stays hidden until you submit. A wrong submission counts as giving up.</p>
           </div>
         </div>
         <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
@@ -1129,7 +1136,16 @@
 
     <!-- Floating Bottom-Center Live Verification Pill (Floats Gently Over Canvas Bottom on Mobile) -->
     <section id="verifyPill" aria-label="Live verification" class="atlas-card fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 pointer-events-auto flex flex-col items-center gap-1 max-w-[460px]">
-      <div class="verify-gap flex items-center gap-3 flex-wrap justify-center">
+      <div id="challengeRow" class="hidden flex items-center gap-2 flex-wrap justify-center">
+        <span class="font-pixel text-[9px] text-[#626C73]">🔒 CHALLENGE</span>
+        <button id="btnSubmit" class="atlas-btn primary !py-1 !px-2.5 !text-[9px]">SUBMIT</button>
+        <span id="submitConfirm" class="hidden flex items-center gap-1">
+          <span class="font-pixel text-[8px] text-[#C85A3A]">FINAL ANSWER?</span>
+          <button id="btnSubmitYes" class="atlas-btn terracotta !py-1 !px-2 !text-[9px]">YES</button>
+          <button id="btnSubmitNo" class="atlas-btn !py-1 !px-2 !text-[9px]">NO</button>
+        </span>
+      </div>
+      <div id="verifyRow" class="verify-gap flex items-center gap-3 flex-wrap justify-center">
         <div class="flex items-center gap-1.5" title="No poles or branch cuts inside D₀">
           <span id="pipHolo" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">HOLO</span>
@@ -3731,6 +3747,8 @@
           cat[i].score = difficultyScore(probe);
           cat[i].par = probe.par;
           cat[i].tier = tierForScore(cat[i].score);
+          cat[i].toDisk = probe.targetDesc === TARGETS.disk.desc;
+          cat[i].invertible = probe.parSteps.every(function (st) { return st.type !== 'joukowsky'; });
         }
         scoredCatalogCache = cat;
         return cat;
@@ -3844,6 +3862,129 @@
         return out;
       }
 
+      /* -------------------------------------------------------------------------
+       * SUPER-HARD SUNDAY — a fourth daily puzzle on Sundays, crossword-style.
+       * Neither region is standard: map one hard catalog region straight onto
+       * another catalog region. The par chain is "start → 𝔻" followed by the
+       * inverse of "target → 𝔻", so it is long and has to be planned from both
+       * ends. Pairs are picked by rendezvous hashing on the date among entries
+       * active that day, so catalog edits never change a published Sunday.
+       * ------------------------------------------------------------------------- */
+      const SUNDAY_START_ISO = '2026-11-22';
+
+      function isSundayIso(iso) {
+        const p = iso.split('-').map(Number);
+        return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() === 0;
+      }
+
+      function dailyTiers(iso) {
+        return isSundayIso(iso) && iso >= SUNDAY_START_ISO ? ['easy', 'medium', 'hard', 'sunday'] : ['easy', 'medium', 'hard'];
+      }
+
+      // Expression helpers that keep generated parameters readable ("i", not "-(-i)").
+      function isSimpleExpr(x) { return !/[+\-]/.test(String(x).slice(1)); }
+      function negExpr(x) {
+        x = String(x);
+        if (x === '0') return '0';
+        if (isSimpleExpr(x)) return x.charAt(0) === '-' ? x.slice(1) : '-' + x;
+        return '-(' + x + ')';
+      }
+      function recipExpr(x) {
+        x = String(x);
+        let m = x.match(/^(-?)(\d+)$/);
+        if (m) return m[2] === '1' ? x : m[1] + '1/' + m[2];
+        m = x.match(/^(-?)(\d+)\/(\d+)$/);
+        if (m) return m[1] + (m[2] === '1' ? m[3] : m[3] + '/' + m[2]);
+        m = x.match(/^(-?)([A-Za-z0-9_.]+(?:\([^()]*\))?)$/); // a single token such as pi or sqrt(3)
+        if (m) return m[1] + '1/' + m[2];
+        return '1/(' + x + ')';
+      }
+
+      // Inverse of one par step, as one or more steps the player can enter.
+      function invertStep(st) {
+        if (st.type === 'mobius') return [{ type: 'mobius', a: st.d, b: negExpr(st.b), c: negExpr(st.c), d: st.a }];
+        if (st.type === 'rotscale') return [{ type: 'rotscale', scale: recipExpr(st.scale), angle: negExpr(st.angle) }];
+        if (st.type === 'translate') return [{ type: 'translate', b: negExpr(st.b) }];
+        if (st.type === 'power') return [{ type: 'power', alpha: recipExpr(st.alpha) }];
+        if (st.type === 'log') return [{ type: 'exp', k: '1' }];
+        if (st.type === 'exp') return [{ type: 'log' }, { type: 'mobius', a: '1', b: '0', c: '0', d: st.k }];
+        return null;
+      }
+
+      // Distance to a region's boundary, from its drawn boundary curves (as fine polylines).
+      function curvesDist(curves) {
+        const segs = [];
+        curves.forEach(function (c) {
+          let prev = null;
+          for (let i = 0; i <= 600; i++) {
+            const pt = c.fn(c.tMin + (c.tMax - c.tMin) * i / 600);
+            if (!Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) { prev = null; continue; }
+            if (prev) segs.push([prev[0], prev[1], pt[0], pt[1]]);
+            prev = pt;
+          }
+        });
+        return function (x, y) {
+          let best = Infinity;
+          for (let i = 0; i < segs.length; i++) {
+            const d = distToSeg(x, y, segs[i][0], segs[i][1], segs[i][2], segs[i][3]);
+            if (d < best) best = d;
+          }
+          return best;
+        };
+      }
+
+      // Use a puzzle's start region as a target region.
+      function targetFromStart(p) {
+        const dist = curvesDist(p.startCurves);
+        const vp = p.startViewport;
+        const w = 520 / vp.scale, h = 420 / vp.scale;
+        return {
+          desc: p.startDesc, dist, curves: p.startCurves, viewport: vp,
+          inTarget: p.inStart,
+          inTargetStrict: function (x, y) { return p.inStart(x, y) && dist(x, y) > 0.03; },
+          evalBoxes: [{ cx: vp.cx, cy: vp.cy, halfW: w, halfH: h, n: 24 }, { cx: vp.cx, cy: vp.cy, halfW: 3 * w, halfH: 3 * h, n: 16 }]
+        };
+      }
+
+      function shortTitle(t) { return t.replace(/ → .*$/, ''); }
+
+      function buildSundayPuzzle(iso) {
+        // Sundays before the current generator launched use its launch-day catalog.
+        const asOf = iso < V3_START_ISO ? V3_START_ISO : iso;
+        const cat = getScoredCatalog().filter(function (c) { return c.toDisk && activeOn(c, asOf); });
+        // Targets should be curved or bounded shapes, not plain wedges and strips.
+        const plain = { wedge: 1, strip: 1, disk: 1, slitplane: 1 };
+        const rank = function (tag) {
+          return function (a, b) { return rendezvousRank(tag + iso + '|' + b.key) - rendezvousRank(tag + iso + '|' + a.key); };
+        };
+        const starts = cat.filter(function (c) { return c.tier === 'hard'; }).sort(rank('SX|'));
+        const ends = cat.filter(function (c) { return c.tier !== 'easy' && c.invertible && !plain[c.family]; }).sort(rank('SY|'));
+        for (let i = 0; i < Math.min(8, starts.length); i++) {
+          for (let j = 0, tried = 0; j < ends.length && tried < 10; j++) {
+            const X = starts[i], Y = ends[j];
+            if (X.family === Y.family) continue;
+            tried++;
+            const p = X.make('d_' + iso + '_s', 'sunday');
+            const y = Y.make('sunday-target', 'sunday');
+            const back = [];
+            y.parSteps.slice().reverse().forEach(function (st) { back.push.apply(back, invertStep(st)); });
+            p.parSteps = p.parSteps.concat(back);
+            finishPuzzle(p, targetFromStart(y));
+            if (!verifySolution(p, p.parSteps).solved) continue;
+            p.title = shortTitle(p.title) + ' → ' + shortTitle(y.title);
+            p.hint = 'Both regions can be sent onto the unit disc. Map the start region onto 𝔻, then undo the map that would send the target onto 𝔻, so plan from both ends.';
+            p.rating = X.score + Y.score;
+            p.variantKey = X.key + ' => ' + Y.key;
+            return p;
+          }
+        }
+        return null;
+      }
+
+      function rendezvousRank(seed) {
+        return mulberry32(hashStr(seed))();
+      }
+
       // Editions #1–#16 were made by an earlier generator; every one of those puzzles is also a
       // catalog entry, so they are pinned here by key (easy, medium, hard).
       const LEGACY_DAILIES = {
@@ -3880,6 +4021,10 @@
           });
         } else {
           triad = buildDailyTriadV3(iso < V3_START_ISO ? V3_START_ISO : iso);
+        }
+        if (dailyTiers(iso).indexOf('sunday') >= 0) {
+          const sun = buildSundayPuzzle(iso);
+          if (sun) triad.sunday = sun;
         }
         dailyTriadCache[iso] = triad;
         return triad;
@@ -4746,7 +4891,14 @@
       let insetRasterDirty = true;
       let rafPending = false;
 
+      // Challenge mode: until a puzzle has been submitted (or given up), the plane and the
+      // live checks show nothing of the pipeline's effect, so it can't be guessed and checked.
+      function isConcealed() {
+        return !!store.challenge && !!state.puzzle && !getCurrentRecord();
+      }
+
       function getRenderedSteps() {
+        if (isConcealed()) return [];
         if (state.inspectStage === null) return state.steps;
         return state.steps.slice(0, state.inspectStage + 1);
       }
@@ -5026,7 +5178,12 @@
         if (!compiled.every(function (c) { return c.valid; })) return;
         const curves = puzzle.startCurves || [];
         for (let i = 0; i < curves.length; i++) {
-          const c = curves[i];
+          const c0 = curves[i];
+          // Draw each boundary point as a limit from inside D₀, so a boundary that lands exactly
+          // on a branch cut part-way through the chain doesn't flip sides and draw spikes.
+          const c = activeSteps.length ? Object.assign({}, c0, {
+            fn: function (t) { return nudgeIntoStart(puzzle, c0.fn(t)); }
+          }) : c0;
           drawAdaptiveParamCurve(ctx, tf, c, compiled, cssW, cssH, {
             color: c.isSlit ? '#124B5A' : '#165E70',
             lineWidth: compact ? 1.8 : (c.isSlit ? 2.6 : 2.3),
@@ -5277,7 +5434,8 @@
       }
 
       function updateTriadPips() {
-        const diffs = ['easy', 'medium', 'hard'];
+        const diffs = dailyTiers(state.activeIso);
+        document.querySelector('.triad-tab[data-diff="sunday"]').hidden = diffs.indexOf('sunday') < 0;
         for (let i = 0; i < diffs.length; i++) {
           const d = diffs[i];
           const rec = getDailyRecord(state.activeIso, d);
@@ -5286,7 +5444,7 @@
           if (el) el.className = 'pip ' + cls;
           const tab = document.querySelector('.triad-tab[data-diff="' + d + '"]');
           if (tab) {
-            const label = d.charAt(0).toUpperCase() + d.slice(1);
+            const label = d === 'sunday' ? 'Super-hard Sunday' : d.charAt(0).toUpperCase() + d.slice(1);
             const status = rec ? (rec.status === 'solved' ? 'solved' : 'gave up') : 'not yet mapped';
             tab.title = label + ' — ' + status;
             tab.setAttribute('aria-label', label + ' puzzle, ' + status);
@@ -5314,7 +5472,7 @@
 
         const briefBadge = document.getElementById('briefBadge');
         briefBadge.textContent = state.mode === 'daily'
-          ? 'DAILY · ' + state.activeDiff.toUpperCase()
+          ? 'DAILY · ' + (state.activeDiff === 'sunday' ? '★ SUPER-HARD SUNDAY' : state.activeDiff.toUpperCase())
           : (p.source ? p.source.badge : 'CLASSIC #' + (state.activeClassicIdx + 1));
         // In daily mode the highlighted EASY/MED/HARD tab already says this
         briefBadge.classList.toggle('hidden', state.mode === 'daily');
@@ -5591,6 +5749,18 @@
 
       function runVerifyNow() {
         if (!state.puzzle) return;
+        const concealed = isConcealed();
+        document.getElementById('verifyRow').classList.toggle('hidden', concealed);
+        document.getElementById('challengeRow').classList.toggle('hidden', !concealed);
+        document.getElementById('submitConfirm').classList.add('hidden');
+        document.getElementById('btnSubmit').classList.remove('hidden');
+        if (concealed) {
+          state.lastVerify = null;
+          document.getElementById('verifyNote').classList.add('hidden');
+          document.getElementById('verifyStatusSr').textContent = 'Challenge mode: submit to check your map.';
+          scheduleRender(true, false);
+          return;
+        }
         const res = verifySolution(state.puzzle, state.steps);
         state.lastVerify = res;
 
@@ -5645,6 +5815,7 @@
             // Keep the date of the first solve so improving an old score never changes the streak
             solvedOn: existing && existing.solvedOn ? existing.solvedOn : getTodayIso()
           };
+          if (state.challengeSubmit || (existing && existing.challenge)) rec.challenge = true;
           if (state.mode === 'daily') {
             setDailyRecord(state.activeIso, state.activeDiff, rec);
           } else {
@@ -5678,9 +5849,12 @@
       // (solved or given up), whichever way the last one ended.
       function maybeAutoOpenScorecard(delayMs) {
         const iso = state.activeIso;
-        const allDone = ['easy', 'medium', 'hard'].every(function (d) { return !!getDailyRecord(iso, d); });
-        if (!allDone || store.daily[iso]._scorecardShown) return;
-        store.daily[iso]._scorecardShown = true;
+        const done = function (d) { return !!getDailyRecord(iso, d); };
+        if (!['easy', 'medium', 'hard'].every(done)) return;
+        // Once for the regular three, and once more when a Sunday puzzle is finished too.
+        const flag = dailyTiers(iso).every(done) && dailyTiers(iso).length > 3 ? '_scorecardShownSun' : '_scorecardShown';
+        if (store.daily[iso][flag] || (flag === '_scorecardShown' && store.daily[iso]._scorecardShownSun)) return;
+        store.daily[iso][flag] = true;
         saveStorage(store);
         setTimeout(function () {
           if (state.mode === 'daily' && state.activeIso === iso && !getOpenModalId()) openScorecard();
@@ -5723,6 +5897,7 @@
         state.activeIso = iso;
         state.activeDiff = diff;
         state.triad = getDailyTriad(iso);
+        if (!state.triad[diff]) diff = state.activeDiff = 'easy';
         state.puzzle = state.triad[diff];
         state.steps = [];
         state.inspectStage = null;
@@ -5837,20 +6012,22 @@
         let totalPar = 0;
         let solvedAll = true;
 
-        const labels = { easy: 'Easy', medium: 'Med ', hard: 'Hard' };
-        ['easy', 'medium', 'hard'].forEach(function (d) {
+        const labels = { easy: 'Easy', medium: 'Med ', hard: 'Hard', sunday: 'Sun★' };
+        dailyTiers(iso).forEach(function (d) {
           const p = triad[d];
+          if (!p) return;
           const rec = getDailyRecord(iso, d);
+          const lock = rec && rec.challenge ? ' 🔒' : '';
           if (rec && rec.status === 'solved') {
             totalSteps += rec.stepsCount;
             totalPar += p.par;
             const delta = rec.stepsCount - p.par;
             const tag = delta < 0 ? String(delta) : (delta === 0 ? 'E' : '+' + delta);
             const g = golfScore(rec.stepsCount, p.par);
-            lines.push(labels[d] + ' ' + g.emoji + ' ' + g.name + ' · ' + rec.stepsCount + '/' + p.par + ' (' + tag + ')');
+            lines.push(labels[d] + ' ' + g.emoji + ' ' + g.name + ' · ' + rec.stepsCount + '/' + p.par + ' (' + tag + ')' + lock);
           } else if (rec && rec.status === 'skipped') {
             solvedAll = false;
-            lines.push(labels[d] + ' 🏳️ Gave up (Par ' + p.par + ')');
+            lines.push(labels[d] + ' 🏳️ Gave up (Par ' + p.par + ')' + lock);
           } else {
             solvedAll = false;
             lines.push(labels[d] + ' ⬜ Unmapped');
@@ -5879,7 +6056,8 @@
         let stepSum = 0;
         let parSum = 0;
 
-        ['easy', 'medium', 'hard'].forEach(function (d) {
+        const tiers = dailyTiers(iso).filter(function (d) { return !!triad[d]; });
+        tiers.forEach(function (d) {
           const p = triad[d];
           const rec = getDailyRecord(iso, d);
           const row = document.createElement('div');
@@ -5903,7 +6081,7 @@
             '<div class="flex items-center gap-2 min-w-0">' +
               '<span class="pip ' + pipCls + '"></span>' +
               '<div class="min-w-0">' +
-                '<div class="font-pixel text-[9px] text-[#626C73]">' + d.toUpperCase() + ' · PAR ' + p.par + '</div>' +
+                '<div class="font-pixel text-[9px] text-[#626C73]">' + (d === 'sunday' ? '★ SUNDAY' : d.toUpperCase()) + ' · PAR ' + p.par + '</div>' +
                 '<div class="font-retro font-bold text-[14px] text-[#2B343B] truncate">' + p.title + '</div>' +
               '</div>' +
             '</div>' +
@@ -5926,7 +6104,7 @@
           scoreEl.textContent = '—';
         }
         document.getElementById('scStreak').textContent = String(computeStreak());
-        document.getElementById('scSolvedCount').textContent = solvedCount + '/3';
+        document.getElementById('scSolvedCount').textContent = solvedCount + '/' + tiers.length;
         document.getElementById('sharePreview').textContent = buildShareText();
         openModal('scorecardModal');
       }
@@ -5959,12 +6137,13 @@
 
             const right = document.createElement('div');
             right.className = 'flex items-center gap-1.5';
-            ['easy', 'medium', 'hard'].forEach(function (d) {
+            dailyTiers(iso).forEach(function (d) {
+              if (!triad[d]) return;
               const rec = getDailyRecord(iso, d);
               const cls = rec ? (rec.status === 'solved' ? 'ok' : 'skip') : '';
               const btn = document.createElement('button');
               btn.className = 'atlas-btn !py-1 !px-2 !text-[9px]';
-              btn.innerHTML = '<span class="pip ' + cls + '"></span><span>' + d.slice(0, 3).toUpperCase() + '</span>';
+              btn.innerHTML = '<span class="pip ' + cls + '"></span><span>' + (d === 'sunday' ? '★SUN' : d.slice(0, 3).toUpperCase()) + '</span>';
               btn.title = triad[d].title + ' (Par ' + triad[d].par + ')';
               btn.addEventListener('click', function () {
                 closeModal('archiveModal');
@@ -6377,6 +6556,53 @@
 
       document.getElementById('btnSoundToggle').addEventListener('click', toggleSound);
 
+      function syncChallengeUI() {
+        const on = !!store.challenge;
+        document.getElementById('pipChallenge').className = 'pip ' + (on ? 'ok' : '');
+        document.getElementById('btnChallenge').setAttribute('aria-pressed', String(on));
+      }
+      syncChallengeUI();
+      document.getElementById('btnChallenge').addEventListener('click', function () {
+        store.challenge = !store.challenge;
+        saveStorage(store);
+        syncChallengeUI();
+        scheduleRender(true, true);
+        runVerifyNow();
+      });
+
+      document.getElementById('btnSubmit').addEventListener('click', function () {
+        const compiled = compilePipeline(state.steps);
+        if (!state.steps.length || !compiled.every(function (c) { return c.valid; })) {
+          showToast('ADD A VALID MAP FIRST');
+          return;
+        }
+        document.getElementById('btnSubmit').classList.add('hidden');
+        document.getElementById('submitConfirm').classList.remove('hidden');
+      });
+      document.getElementById('btnSubmitNo').addEventListener('click', function () {
+        document.getElementById('submitConfirm').classList.add('hidden');
+        document.getElementById('btnSubmit').classList.remove('hidden');
+      });
+      document.getElementById('btnSubmitYes').addEventListener('click', function () {
+        if (!isConcealed()) return;
+        const res = verifySolution(state.puzzle, state.steps);
+        state.challengeSubmit = true;
+        if (res.solved) {
+          recordWin();
+        } else {
+          const rec = { status: 'skipped', par: state.puzzle.par, challenge: true };
+          if (state.mode === 'daily') setDailyRecord(state.activeIso, state.activeDiff, rec);
+          else setClassicRecord(state.puzzle.id, rec);
+          updateBriefUI();
+          SoundFX.playReveal();
+          showToast('NOT A MATCH · COUNTED AS GAVE UP');
+          if (state.mode === 'daily') maybeAutoOpenScorecard(1600);
+        }
+        state.challengeSubmit = false;
+        scheduleRender(true, true);
+        runVerifyNow(); // the plane goes live now, showing what the submitted map does
+      });
+
       // Settings menu: opens under its button; closes on outside click, Escape, or opening the scorecard.
       const settingsBtn = document.getElementById('btnSettings');
       const settingsMenu = document.getElementById('settingsMenu');
@@ -6436,8 +6662,8 @@
 
       document.getElementById('btnNextPuzzle').addEventListener('click', function () {
         if (state.mode === 'daily') {
-          const order = ['easy', 'medium', 'hard'];
-          const nextIdx = (order.indexOf(state.activeDiff) + 1) % 3;
+          const order = dailyTiers(state.activeIso);
+          const nextIdx = (order.indexOf(state.activeDiff) + 1) % order.length;
           loadDaily(state.activeIso, order[nextIdx]);
         } else {
           const list = COLLECTIONS[state.activeCollection].list;
