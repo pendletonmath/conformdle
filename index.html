@@ -794,7 +794,7 @@
         min-width: 0;
       }
 
-      /* Horizontal 2-pane swipe track: Left = Composition, Right = Square Map Grid */
+      /* Horizontal 2-pane swipe track: Left = Square Map Grid, Right = Composition */
       #dockPanes {
         flex: 1 1 auto;
         min-height: 0;
@@ -854,6 +854,7 @@
 
       /* Right Pane: Medium-large square conformal map tiles, vertically scrollable */
       #mapPalette {
+        order: -1; /* maps pane on the left, composition on the right */
         flex: 0 0 100% !important;
         width: 100%;
         height: 100%;
@@ -1278,10 +1279,10 @@
       <div class="flex items-center gap-2 min-w-0">
         <span class="desktop-only font-pixel text-[10px] text-[#2B343B]">COMPOSITION</span>
         <span id="stepCountBadge" class="desktop-only font-math text-[11px] font-bold px-1.5 py-0.2 border border-[#2B343B] bg-[#FAF7F0]">0 steps</span>
-        <!-- Mobile 2-Pane Switcher (Swipe right from + MAPS to view the composition) -->
+        <!-- Mobile 2-Pane Switcher (Swipe left from + MAPS to view the composition) -->
         <div id="mobilePaneTabs" class="mobile-only">
-          <button id="btnMobilePaneStack" class="atlas-btn !py-1 !px-2 !text-[9px]">◀ COMPOSITION (0)</button>
           <button id="btnMobilePaneMaps" class="atlas-btn active !py-1 !px-2 !text-[9px]">+ MAPS</button>
+          <button id="btnMobilePaneStack" class="atlas-btn !py-1 !px-2 !text-[9px]">COMPOSITION (0) ▶</button>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -1293,18 +1294,18 @@
 
     <!-- Desktop: transparent flex wrapper; Mobile: 2-pane horizontal swipe track -->
     <div id="dockPanes">
-      <!-- Active Pipeline List (Left swipe pane on mobile) -->
+      <!-- Active Pipeline List (Right swipe pane on mobile) -->
       <div id="pipelineList" class="flex-1 overflow-y-auto atlas-scroll p-2.5 space-y-2 bg-[#F5F1E8]">
         <!-- Rendered dynamically -->
       </div>
 
-      <!-- Elementary Map Palette (Right default pane on mobile: scrollable square tiles) -->
+      <!-- Elementary Map Palette (Left default pane on mobile: scrollable square tiles) -->
       <div id="mapPalette" class="p-2.5 border-t-2 border-[#2B343B] bg-[#FAF7F0]">
         <div id="mapPaletteHeader" class="flex items-center justify-between mb-1.5">
           <span class="desktop-only font-pixel text-[9px] text-[#626C73]">APPEND CONFORMAL MAP</span>
           <span id="inspectHint" class="desktop-only font-retro text-[11px] text-[#626C73]">Click step to inspect</span>
           <span class="mobile-only font-pixel text-[9px] text-[#626C73]">TAP TO ADD MAP</span>
-          <span class="mobile-only font-retro text-[11px] text-[#165E70]">Swipe right → Composition</span>
+          <span class="mobile-only font-retro text-[11px] text-[#165E70]">Swipe left → Composition</span>
         </div>
         <div id="mapPaletteGrid" class="grid grid-cols-2 gap-1.5">
           <button data-add="mobius" class="add-map-btn atlas-btn !justify-start !px-2 !py-1.5">
@@ -4919,7 +4920,7 @@
         hoverWorld: null,
         lastVerify: null,
         archiveTab: 'daily',
-        mobileDockPane: 'maps' // 'maps' (right pane) | 'stack' (left pane)
+        mobileDockPane: 'maps' // 'maps' (left pane) | 'stack' (right pane)
       };
 
       function getDailyRecord(iso, diff) {
@@ -5936,7 +5937,7 @@
         const isCollapsed = dock && dock.classList.contains('mobile-collapsed');
 
         if (stackBtn) {
-          stackBtn.textContent = '◀ COMPOSITION (' + state.steps.length + ')';
+          stackBtn.textContent = 'COMPOSITION (' + state.steps.length + ') ▶';
           stackBtn.classList.toggle('active', !isCollapsed && state.mobileDockPane === 'stack');
         }
         if (mapsBtn) {
@@ -5973,7 +5974,7 @@
         if (window.innerWidth > 900) return;
         const panes = document.getElementById('dockPanes');
         if (!panes || panes.clientWidth < 10) return;
-        const targetX = state.mobileDockPane === 'maps' ? panes.clientWidth : 0;
+        const targetX = state.mobileDockPane === 'stack' ? panes.clientWidth : 0;
         if (smooth && panes.scrollTo) {
           panes.scrollTo({ left: targetX, behavior: 'smooth' });
         } else {
@@ -6009,7 +6010,7 @@
             '<div class="border-2 border-dashed border-[#626C73] p-4 text-center space-y-1 bg-[#FAF7F0]">' +
               '<div class="font-pixel text-[10px] text-[#2B343B]">IDENTITY MAP (w = z)</div>' +
               '<div class="desktop-only font-retro text-[12px] text-[#626C73]">Choose an elementary conformal map below to start deforming D₀ into the terracotta target.</div>' +
-              '<div class="mobile-only-block hidden font-retro text-[12px] text-[#626C73]">Swipe left or tap + MAPS to add your first conformal map.</div>' +
+              '<div class="mobile-only-block hidden font-retro text-[12px] text-[#626C73]">Swipe right or tap + MAPS to add your first conformal map.</div>' +
             '</div>';
           return;
         }
@@ -6974,7 +6975,7 @@
               stackBtn.classList.add('tab-pulse');
             }
             const meta = MAP_META[type];
-            showToast('ADDED ' + (meta ? meta.name.toUpperCase() : type.toUpperCase()) + ' · SWIPE RIGHT TO EDIT');
+            showToast('ADDED ' + (meta ? meta.name.toUpperCase() : type.toUpperCase()) + ' · SWIPE LEFT TO EDIT');
           }
         });
       });
@@ -6997,7 +6998,7 @@
             dockScrollRaf = null;
             const w = dockPanesEl.clientWidth;
             if (w < 10) return;
-            const nextPane = dockPanesEl.scrollLeft < w * 0.5 ? 'stack' : 'maps';
+            const nextPane = dockPanesEl.scrollLeft < w * 0.5 ? 'maps' : 'stack';
             if (nextPane !== state.mobileDockPane) {
               state.mobileDockPane = nextPane;
               updateMobileDockHeaderUI();
