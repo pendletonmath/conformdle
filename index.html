@@ -1220,7 +1220,7 @@
           <span id="pipHolo" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">HOLO</span>
         </div>
-        <div class="flex items-center gap-1.5" title="One-to-one (no folds or overlaps)">
+        <div id="injGroup" class="flex items-center gap-1.5" title="One-to-one (no folds or overlaps)">
           <span id="pipInj" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">1-TO-1</span>
         </div>
@@ -4272,6 +4272,15 @@
           buildOrthogonalLunePuzzle('r_S26_5', 'The lens D(1,1) ∩ D(i,1) onto the unit disc', 'classic', 0, 'disk'));
         add({ exam: 'Spring 2025', year: 2025.0, problem: 'Part I, #3', url: RQ_NEW + 'wqS25.pdf', also: 'Also asked in Spring 2015, Session 2, Part I, #3' },
           buildSectorDiskPuzzle('r_S25_3', 'The quarter disc onto the unit disc', 'classic', 1, 2, 'disk'));
+        add({ exam: 'Fall 2023', year: 2023.5, problem: 'Part I, #3', url: RQ_NEW + 'Written%20Exams%20Aug23.pdf' },
+          Object.assign(regionPuzzle('r_F23_3', 'A holomorphic surjection of the unit disc onto ℂ', 'surjection', '𝔻 = {z : |z| < 1}',
+            function (x, y) { return x * x + y * y < 1; }, function (x, y) { return Math.abs(Math.hypot(x, y) - 1); },
+            [makeArcCurve(0, 0, 1, 0, 2 * Math.PI)], { cx: 0, cy: 0, scale: 52 },
+            regionTarget('ℂ, onto (need not be one-to-one)', function () { return true; }, function () { return Infinity; }, [],
+              { cx: 0, cy: 0, scale: 40 }, [{ cx: 0, cy: 0, halfW: 3.2, halfH: 2.6, n: 24 }, { cx: 0, cy: 0, halfW: 9, halfH: 7, n: 18 }, { cx: 0, cy: 0, halfW: 30, halfH: 24, n: 14 }]),
+            [{ type: 'mobius', a: '2', b: '0', c: '-1', d: '1' }, { type: 'power', alpha: '2' }],
+            'No one-to-one map can do it: its inverse would be a bounded entire function. So let the map fold. Which half-plane does a simple polynomial send onto all of ℂ?'),
+            { onto: true }));
         add({ exam: 'Fall 2024', year: 2024.5, problem: 'Part II, #5', url: RQ_NEW + 'wqF24.pdf' },
           buildSectorDiskPuzzle('r_F24_5', 'One third of the unit disc onto the upper half-plane', 'classic', 2, 3, 'uhp'));
         add({ exam: 'Spring 2023', year: 2023.0, problem: 'Part I, #3', url: RQ_NEW + 'WQ%20Jan%202023-All%203.pdf' },
@@ -4789,6 +4798,42 @@
         return finite > 0 ? worst : Infinity;
       }
 
+      function verifyOnto(puzzle, compiled, steps, holomorphicOk, holoReason, covered, total) {
+        const reached = function (w) { return hasStrictStartPreimage(puzzle, compiled, w[0], w[1]); };
+        const finite = function (w) { return Number.isFinite(w[0]) && Number.isFinite(w[1]) && Math.hypot(w[0], w[1]) < 40; };
+        const omittedCurves = [];
+        let missed = 0;
+        (puzzle.startCurves || []).forEach(function (curve) {
+          let run = [];
+          for (let i = 1; i < 96; i++) {
+            const z = curve.fn(curve.tMin + (curve.tMax - curve.tMin) * i / 96);
+            const w = applyPipelineForward(compiled, z[0], z[1]);
+            if (finite(w) && !reached(w)) { run.push(w); missed++; } else { if (run.length >= 2) omittedCurves.push(run); run = []; }
+          }
+          if (run.length >= 2) omittedCurves.push(run);
+        });
+        let point = null;
+        for (let k = 0; k <= compiled.length && !point; k++) {
+          const seeds = [[0, 0]];
+          const cs = compiled[k - 1];
+          if (cs && cs.type === 'mobius' && (cs.cr || cs.ci)) seeds.push(cDiv(cs.ar, cs.ai, cs.cr, cs.ci));
+          for (let j = 0; j < seeds.length && !point; j++) {
+            const w = applyPipelineForward(compiled.slice(k), seeds[j][0], seeds[j][1]);
+            if (finite(w) && !reached(w)) point = w;
+          }
+        }
+        const gridOk = covered === total;
+        const surjectiveOk = gridOk && missed < 2 && !point;
+        let note = '';
+        if (!holomorphicOk) note = holoReason || 'Map is not holomorphic on D₀.';
+        else if (!gridOk) note = 'Part of the plane is never reached — not onto.';
+        else if (missed >= 2) note = 'The highlighted curve is never reached — not onto.';
+        else if (point) note = 'The point w = ' + fmtComplex(point[0], point[1]).replace(/\.00(?!\d)/g, '') + ' is never reached — not onto.';
+        const solved = steps.length > 0 && holomorphicOk && surjectiveOk;
+        return { holomorphicOk, injectiveOk: true, surjectiveOk, boundaryOk: true, boundaryErr: 0,
+          iou: total ? covered / total : 0, solved, omittedCurves, note };
+      }
+
       function verifySolution(puzzle, steps) {
         const compiled = compilePipeline(steps);
         const allValid = compiled.every(function (c) { return c.valid; });
@@ -4922,6 +4967,11 @@
         }
 
         const surjectiveOk = omittedSamples < 3;
+
+        // Onto-ℂ puzzles (folding allowed): every point must be reached. Missed sets can have zero
+        // area, so besides the grid check the images of ∂D₀ and the points a chain can omit
+        // (where 0 and ∞ land after each step) must each have a preimage strictly inside D₀.
+        if (puzzle.onto) return verifyOnto(puzzle, compiled, steps, holomorphicOk, holoReason, inter, union);
 
         // 4. Exact Boundary Correspondence: every sampled point of ∂D₀ must land ON ∂D₁
         //    (to within a tight, scale-relative tolerance). The coarse IoU grid alone
@@ -5124,7 +5174,7 @@
             let r = 0, g = 0, b = 0, a = 0;
 
             let c = null;
-            if (pre === 1) {
+            if (pre === 1 || (pre >= 2 && puzzle.onto)) {
               c = PAL.domainRgb; a = inT ? PAL.washDomain + 16 : PAL.washDomain;
             } else if (pre >= 2) {
               const stripe = ((px + py) % 7 < 3);
@@ -5855,6 +5905,8 @@
         }
         const res = verifySolution(state.puzzle, state.steps);
         state.lastVerify = res;
+        // Onto-ℂ puzzles allow folding, so one-to-one isn't checked there
+        document.getElementById('injGroup').classList.toggle('hidden', !!state.puzzle.onto);
 
         const pipHolo = document.getElementById('pipHolo');
         const pipInj = document.getElementById('pipInj');
