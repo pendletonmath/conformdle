@@ -817,12 +817,6 @@
         font-size: 10px !important;
       }
 
-      .step-card .power-preset-btn {
-        min-height: 34px;
-        min-width: 40px;
-        padding: 4px 8px !important;
-        font-size: 12px !important;
-      }
 
       /* Prevent iOS Safari auto-zoom on focus while keeping cards crisp and compact */
       .atlas-input {
@@ -6174,19 +6168,6 @@
             body.appendChild(grid);
           } else if (step.type === 'power') {
             body.appendChild(makeField('α=', 'alpha', 'e.g. 2, 1/2, 3/2'));
-            const quickRow = document.createElement('div');
-            quickRow.className = 'flex flex-wrap gap-1.5 pt-0.5';
-            ['1/2', '2/3', '3/2', '2', '3', '4', '-1'].forEach(function (val) {
-              const b = document.createElement('button');
-              b.className = 'power-preset-btn atlas-btn !py-0.5 !px-1.5 !text-[9px] font-math';
-              b.textContent = val;
-              b.addEventListener('click', function () {
-                step.alpha = val;
-                onPipelineChanged(true);
-              });
-              quickRow.appendChild(b);
-            });
-            body.appendChild(quickRow);
           } else if (step.type === 'rotscale') {
             const grid = document.createElement('div');
             grid.className = 'grid grid-cols-2 gap-1.5';
