@@ -4278,6 +4278,35 @@
           retarget(unitDisk('r_S23_3', 'The unit disc onto the sector 0 < arg z < 2π/5', 'wedge'), T.wedge2pi5,
             [D_TO_UHP, { type: 'power', alpha: '2/5' }],
             { hint: 'Send the disc to ℍ with a Möbius map, then shrink the opening angle from π to 2π/5 with a power.' }));
+        add({ exam: 'Spring 2024', year: 2024.0, problem: 'Part II, #4', url: RQ_NEW + 'Jan%202024%20Written%20Exams-3.pdf' },
+          regionPuzzle('r_S24_4', 'The crescent |z| > 1, |z - 1| < 1 onto a π/3 wedge', 'lune', '{z : |z| > 1 and |z - 1| < 1}',
+            function (x, y) { return x * x + y * y > 1 && (x - 1) * (x - 1) + y * y < 1; },
+            function (x, y) { return Math.min(distToArc(x, y, 0, 0, 1, -Math.PI / 3, Math.PI / 3), distToArc(x, y, 1, 0, 1, -2 * Math.PI / 3, 2 * Math.PI / 3)); },
+            [makeArcCurve(0, 0, 1, -Math.PI / 3, Math.PI / 3), makeArcCurve(1, 0, 1, -2 * Math.PI / 3, 2 * Math.PI / 3)],
+            { cx: 1.15, cy: 0, scale: 105 },
+            regionTarget('{w : π/3 < Arg(w) < 2π/3}',
+              function (x, y) { const a = Math.atan2(y, x); return x * x + y * y > 1e-14 && a > Math.PI / 3 && a < 2 * Math.PI / 3; },
+              function (x, y) { return Math.min(distToRay(x, y, 0, 0, 0.5, Math.sqrt(3) / 2), distToRay(x, y, 0, 0, -0.5, Math.sqrt(3) / 2)); },
+              [makeRayCurve(0, 0, 0.5, Math.sqrt(3) / 2), makeRayCurve(0, 0, -0.5, Math.sqrt(3) / 2)],
+              { cx: 0, cy: 1.3, scale: 80 }, [{ cx: 0, cy: 1, halfW: 3.2, halfH: 2.6, n: 24 }, { cx: 0, cy: 1, halfW: 8, halfH: 6.5, n: 16 }]),
+            [{ type: 'mobius', a: '1', b: '-1/2+(sqrt(3)/2)*i', c: '1', d: '-1/2-(sqrt(3)/2)*i' }],
+            'The circles meet at e^(±iπ/3) at an angle of π/3. A Möbius map sending the lower corner to 0 and the upper one to ∞ straightens both arcs into rays. (The exam leaves the second centre c free and asks which c gives the π/3 corner; it is c = 1.)'));
+        add({ exam: 'Fall 2024', year: 2024.5, problem: 'Part II, #2', url: RQ_NEW + 'wqF24.pdf' },
+          regionPuzzle('r_F24_2', 'ℂ minus the ray below i onto the strip -π < Im w < 3π', 'slitplane', 'ℂ \\ {iy : y ≤ 1}',
+            function (x, y) { return !(x === 0 && y <= 1); },
+            function (x, y) { return distToRay(x, y, 0, 1, 0, -1); },
+            // Both sides of the slit, with a gap proportional to the distance from the tip at i
+            // (a fixed gap would bend arg(z - i) noticeably right next to the tip).
+            [-1, 1].map(function (side) {
+              return { tMin: 0, tMax: 1, isSlit: true, fn: function (t) { const d = rayDist(t); return [side * 1e-6 * d, 1 - d]; } };
+            }), { cx: 0, cy: 0.6, scale: 40 },
+            regionTarget('{w : -π < Im(w) < 3π}',
+              function (x, y) { return y > -Math.PI && y < 3 * Math.PI; },
+              function (x, y) { return Math.min(Math.abs(y + Math.PI), Math.abs(y - 3 * Math.PI)); },
+              [makeLineCurve(0, -Math.PI, 1, 0), makeLineCurve(0, 3 * Math.PI, 1, 0)],
+              { cx: 0, cy: Math.PI, scale: 26 }, [{ cx: 0, cy: Math.PI, halfW: 10, halfH: 8, n: 24 }, { cx: 0, cy: Math.PI, halfW: 26, halfH: 16, n: 16 }]),
+            [{ type: 'mobius', a: '-i', b: '-1', c: '0', d: '1' }, { type: 'log' }, { type: 'mobius', a: '2', b: 'pi*i', c: '0', d: '1' }],
+            'The exam gives u = log(x² + (1 - y)²) = 2 log|z - i| and asks for v and the image. So f = 2 log(z - i), with the branch cut running down the slit and v = 2 arg(z - i), arg ∈ (-π/2, 3π/2). Turn the slit onto (-∞, 0], take Log, then scale and shift.'));
         add({ exam: 'Fall 2020', year: 2020.5, problem: 'Session 2, Part I, #3', url: RQ_NEW + 'August%202020%20-ALGEBRA-COMPLEX%20ANALYSIS-REAL%20ANALYSIS.pdf' },
           buildHalfStripPuzzle('r_F20_3', 'The half-strip Re z < 0, 0 < Im z < 1 onto ℍ', 'classic', 1, '1', '1', 'left', 'uhp'));
         add({ exam: 'Fall 2019', year: 2019.5, problem: 'Session 2, Part I, #1', url: RQ_NEW + 'WQ-Aug2019-all.pdf' },
@@ -4354,7 +4383,7 @@
             [makeLineCurve(0, 0, 0, 1), makeArcCurve(2, 0, 1, 0, 2 * Math.PI)], { cx: 1.6, cy: 0, scale: 34 },
             T.annulusF07, [{ type: 'mobius', a: '1', b: '-sqrt(3)', c: '1', d: 'sqrt(3)' }],
             'iℝ and the circle share the symmetric points ±√3 (since 1 · 3 = 3). Sending them to 0 and ∞ makes both boundaries concentric circles; the inner radius comes out as 2 - √3.'));
-        add({ exam: 'Fall 2006', year: 2006.5, problem: 'Day 2, Part II, #4', url: RQ_OLD + 'wqF06.pdf' },
+        add({ exam: 'Fall 2006', year: 2006.5, problem: 'Day 2, Part II, #5', url: RQ_OLD + 'wqF06.pdf' },
           regionPuzzle('r_F06_4', 'The plane minus a quarter of the unit circle onto the unit disc', 'slitext',
             'Ĉ \\ {|z| = 1, Re(z) ≥ 0, Im(z) ≥ 0}',
             function (x, y) { return !(x >= -1e-9 && y >= -1e-9 && Math.abs(Math.hypot(x, y) - 1) < 1e-6); },
