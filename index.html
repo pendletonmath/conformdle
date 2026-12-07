@@ -672,7 +672,7 @@
         left: max(8px, env(safe-area-inset-left));
         bottom: auto;
         z-index: 15;
-        max-width: calc(100% - 102px);
+        max-width: calc(100% - 60px);
         align-items: center;
         gap: 6px;
         padding: 4px 7px;
@@ -682,32 +682,9 @@
         display: flex !important;
       }
 
-      /* Collapsible D0 inset cartouche inside canvas on mobile */
+      /* The D₀ inset is desktop-only; on phones the plane gets the whole stage */
       #insetCard {
         display: none !important;
-        position: absolute !important;
-        top: 8px !important;
-        left: max(8px, env(safe-area-inset-left)) !important;
-        bottom: auto !important;
-        width: 154px !important;
-        padding: 5px !important;
-        z-index: 18;
-      }
-
-      #insetCard.mobile-open {
-        display: block !important;
-      }
-
-      #insetCanvasBox {
-        height: 104px !important;
-      }
-
-      #btnMobileInsetClose {
-        display: inline-flex !important;
-        width: 24px;
-        height: 24px;
-        padding: 0 !important;
-        font-size: 10px !important;
       }
 
       /* Verification pill floats softly over bottom of canvas (no extra stacked row!) */
@@ -1176,9 +1153,8 @@
     <div id="canvasFrame">
       <canvas id="mainCanvas"></canvas>
 
-      <!-- Minimal 2-Button Mobile Corner Tools (Hidden on desktop; pinch/pan handles zoom) -->
+      <!-- Mobile corner tool (hidden on desktop; pinch/pan handles zoom) -->
       <div id="mobileCanvasTools" class="hidden">
-        <button id="btnMobileInset" class="atlas-btn font-math font-bold" title="Toggle start domain inset" aria-label="Toggle start domain inset">D₀</button>
         <button id="btnMobileResetView" class="atlas-btn font-math font-bold" title="Reset view" aria-label="Reset view">⌖</button>
       </div>
 
@@ -1194,7 +1170,6 @@
           <span class="font-pixel text-[8px] text-[#165E70] shrink-0">START DOMAIN D₀</span>
           <div class="flex items-center gap-1 min-w-0">
             <span id="hoverCoordReadout" class="desktop-only font-math text-[10px] text-[#626C73] truncate">w = —</span>
-            <button id="btnMobileInsetClose" class="mobile-only atlas-btn !px-1 !py-0 !text-[9px]" aria-label="Close inset">✕</button>
           </div>
         </div>
         <div id="insetCanvasBox" class="w-full h-[132px] border border-[#2B343B] bg-[#F5F1E8] overflow-hidden">
@@ -6566,21 +6541,6 @@
       document.getElementById('btnZoomIn').addEventListener('click', function () { zoomCenter(1.25); });
       document.getElementById('btnZoomOut').addEventListener('click', function () { zoomCenter(0.8); });
 
-      document.getElementById('btnMobileInset').addEventListener('click', function (e) {
-        const inset = document.getElementById('insetCard');
-        const open = inset.classList.toggle('mobile-open');
-        e.currentTarget.classList.toggle('active', open);
-        if (open) {
-          insetRasterDirty = true;
-          scheduleRender(false, true);
-        }
-      });
-
-      document.getElementById('btnMobileInsetClose').addEventListener('click', function () {
-        document.getElementById('insetCard').classList.remove('mobile-open');
-        document.getElementById('btnMobileInset').classList.remove('active');
-      });
-
       document.getElementById('btnMobileInspectClear').addEventListener('click', function () {
         state.hoverWorld = null;
         document.getElementById('hoverCoordReadout').textContent = 'w = —';
@@ -6746,7 +6706,6 @@
           btn.id === 'tabRutgers' ||
           btn.id === 'btnTargetToggle' ||
           btn.id === 'btnMobileTarget' ||
-          btn.id === 'btnMobileInset' ||
           btn.id === 'btnMobileBriefToggle' ||
           btn.id === 'btnMobileDockExpand' ||
           btn.id === 'btnMobilePaneStack' ||
