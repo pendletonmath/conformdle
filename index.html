@@ -326,6 +326,19 @@
     }
     #settingsMenu .settings-item { justify-content: space-between; width: 100%; padding: 8px 10px; }
 
+    /* Sandbox mode (html.sandbox-mode): domain picker in the brief, no target or scoring */
+    html.sandbox-mode .puzzle-only, html:not(.sandbox-mode) .sandbox-only { display: none !important; }
+    #sandboxKindRow { display: flex; flex-direction: column; gap: 3px; }
+    #sandboxKind, .sb-param select {
+      width: 100%; font-family: var(--font-text); font-size: 14px; padding: 4px 6px;
+      border: 2px solid var(--ink); border-radius: 3px; background: var(--field); color: var(--ink);
+    }
+    .sb-param { display: grid; grid-template-columns: 84px minmax(0, 1fr) 62px; align-items: center; gap: 6px; }
+    .sb-param.sb-choice { grid-template-columns: 84px minmax(0, 1fr); }
+    .sb-param .sb-label { font-family: var(--font-text); font-size: 12px; line-height: 1.1; color: var(--ink); }
+    .sb-param input[type=range] { width: 100%; min-width: 0; accent-color: var(--teal); }
+    .sb-param .atlas-input { padding: 2px 5px; }
+
     .pip {
       display: inline-block;
       width: 8px;
@@ -1069,7 +1082,7 @@
 
       <!-- Right Header Actions -->
       <div id="headerActions" class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnTargetToggle" class="desktop-only atlas-btn active !px-2.5 !py-1.5" title="Toggle target domain overlay">
+        <button id="btnTargetToggle" class="puzzle-only desktop-only atlas-btn active !px-2.5 !py-1.5" title="Toggle target domain overlay">
           <span class="pip terracotta" style="background:var(--terracotta)"></span>
           <span class="hidden md:inline">TARGET</span>
         </button>
@@ -1094,6 +1107,10 @@
             </label>
           </div>
         </div>
+        <button id="btnSandbox" class="atlas-btn !px-2.5 !py-1.5" title="Sandbox: pick a domain and experiment" aria-label="Sandbox" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 20c4-1 5-6 9-8s5-6 9-8"></path><path d="M3 4v16h18"></path></svg>
+          <span class="hidden sm:inline">SANDBOX</span>
+        </button>
         <button id="btnArchive" class="atlas-btn !px-2.5 !py-1.5">ARCHIVE</button>
       </div>
     </div>
@@ -1105,7 +1122,7 @@
       <div id="briefTitleWrap" class="min-w-0">
         <div id="briefBadgeRow" class="flex items-center gap-1.5 mb-1">
           <span id="briefBadge" class="font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#EAE3D2] text-[#2B343B]">DAILY · EASY</span>
-          <span id="briefPar" class="font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#165E70] text-[#FAF7F0]">PAR 2</span>
+          <span id="briefPar" class="puzzle-only font-pixel text-[9px] px-1.5 py-0.5 border border-[#2B343B] bg-[#165E70] text-[#FAF7F0]">PAR 2</span>
         </div>
         <h1 id="briefTitle" class="font-retro font-bold text-[18px] leading-tight text-[#2B343B]">First Quadrant</h1>
       </div>
@@ -1120,14 +1137,14 @@
           <span class="font-pixel text-[9px] text-[#165E70] shrink-0">FROM</span>
           <span id="briefStartDesc" class="font-math text-[11px] text-[#2B343B] break-words"></span>
         </div>
-        <div class="flex items-baseline gap-1.5 text-[11px]">
+        <div class="puzzle-only flex items-baseline gap-1.5 text-[11px]">
           <span class="font-pixel text-[9px] text-[#C85A3A] shrink-0">TO  </span>
           <span id="briefTargetDesc" class="font-math text-[11px] text-[#2B343B] break-words"></span>
         </div>
       </div>
 
       <!-- Solved Celebration Banner (Always visible immediately when solved) -->
-      <div id="solvedBanner" class="hidden bg-[#EDF7F0] border-2 border-[#387D55] p-2 flex items-center justify-between gap-2">
+      <div id="solvedBanner" class="puzzle-only hidden bg-[#EDF7F0] border-2 border-[#387D55] p-2 flex items-center justify-between gap-2">
         <div>
           <div id="solvedTitle" class="font-pixel text-[10px] text-[#387D55]">DOMAIN MAPPED!</div>
           <div id="solvedSub" class="font-retro text-[12px] text-[#2B343B]">2 steps · Even Par</div>
@@ -1137,11 +1154,26 @@
 
       <!-- Expandable Info/Hint/Give-Up Section (Always visible on desktop, toggled via HINT/? on mobile) -->
       <div id="briefExtra" class="space-y-2">
+        <!-- Sandbox controls: choose a start domain and its parameters -->
+        <div id="sandboxPanel" class="sandbox-only space-y-1.5">
+          <label id="sandboxKindRow" for="sandboxKind">
+            <span class="font-pixel text-[9px] text-[#165E70]">DOMAIN</span>
+            <select id="sandboxKind"></select>
+          </label>
+          <p id="sandboxNote" class="font-retro text-[11px] leading-snug text-[#626C73]"></p>
+          <div id="sandboxParams" class="space-y-1"></div>
+          <p id="sandboxErr" class="hidden font-retro text-[11px] leading-snug text-[#B83535]"></p>
+          <div class="flex items-center justify-between gap-1.5 pt-0.5">
+            <button id="btnSandboxReset" class="atlas-btn !py-1 !px-2 !text-[9px]">DEFAULTS</button>
+            <button id="btnSandboxExit" class="atlas-btn primary !py-1 !px-2 !text-[9px]">TODAY'S PUZZLES →</button>
+          </div>
+        </div>
+
         <!-- Hint Box -->
-        <div id="hintBox" class="hidden bg-[#FDF8EC] border border-dashed border-[#C98A2C] p-2 text-[12px] leading-snug text-[#2B343B]"></div>
+        <div id="hintBox" class="puzzle-only hidden bg-[#FDF8EC] border border-dashed border-[#C98A2C] p-2 text-[12px] leading-snug text-[#2B343B]"></div>
 
         <!-- Revealed Par Solution Box -->
-        <div id="revealBox" class="hidden bg-[#FDF3EE] border-2 border-[#C85A3A] p-2 space-y-1.5">
+        <div id="revealBox" class="puzzle-only hidden bg-[#FDF3EE] border-2 border-[#C85A3A] p-2 space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="font-pixel text-[9px] text-[#C85A3A]">PAR SOLUTION</span>
             <button id="btnLoadPar" class="atlas-btn terracotta !py-0.5 !px-2 !text-[9px]">LOAD</button>
@@ -1150,7 +1182,7 @@
         </div>
 
         <!-- Brief Action Row -->
-        <div class="flex items-center justify-between gap-1.5 pt-0.5 flex-wrap">
+        <div class="puzzle-only flex items-center justify-between gap-1.5 pt-0.5 flex-wrap">
           <div class="flex items-center gap-1.5">
             <button id="btnHint" class="atlas-btn !py-1 !px-2 !text-[9px]">HINT</button>
             <button id="btnMobileTarget" class="mobile-only atlas-btn active !py-1 !px-2 !text-[9px]" title="Toggle target overlay">
@@ -1224,12 +1256,12 @@
           <span id="pipInj" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">1-TO-1</span>
         </div>
-        <div class="flex items-center gap-1.5" title="Surjective onto target (no omitted slits)">
+        <div class="puzzle-only flex items-center gap-1.5" title="Surjective onto target (no omitted slits)">
           <span id="pipOnto" class="pip glyph" aria-hidden="true"></span>
           <span class="font-pixel text-[9px]">ONTO</span>
         </div>
-        <div class="match-group h-3 w-[2px] bg-[#E4DDD0]"></div>
-        <div class="match-group flex items-center gap-1.5">
+        <div class="puzzle-only match-group h-3 w-[2px] bg-[#E4DDD0]"></div>
+        <div class="puzzle-only match-group flex items-center gap-1.5">
           <span class="font-pixel text-[9px] text-[#626C73]">MATCH</span>
           <span id="matchPctText" class="font-math font-bold text-[12px] text-[#2B343B]">0%</span>
         </div>
@@ -4460,6 +4492,213 @@
         rutgers: { list: RUTGERS_QUALS, name: 'Rutgers Quals', short: 'R', sections: RUTGERS_SECTIONS }
       };
 
+      /* Sandbox: free-play start domains with adjustable parameters (no target, no scoring).
+       * A number param is [key, label, min, max, step, default, 'π' if in units of π];
+       * a choice param is [key, label, [[value, text], ...]]. make(p) returns
+       * { desc, inside, curves, view: {cx, cy, r} } or { error } for an impossible combination. */
+      function fracLabel(v, maxDen) {
+        for (let d = 1; d <= maxDen; d++) {
+          const n = Math.round(v * d);
+          if (Math.abs(v - n / d) < 1e-9) return d === 1 ? String(n) : n + '/' + d;
+        }
+        return null;
+      }
+      // Lengths: short decimals as typed (0.25), else small fractions (1/3), else 3 decimals.
+      function niceNum(v) {
+        if (Math.abs(v * 100 - Math.round(v * 100)) < 1e-9) return String(Number(v.toFixed(2)));
+        return fracLabel(v, 12) || String(Number(v.toFixed(3)));
+      }
+      // v·π, e.g. 1/2 → "π/2", -7/24 → "-7π/24".
+      function piLabel(v) {
+        const f = fracLabel(v, 24);
+        if (!f) return String(Number(v.toFixed(3))) + 'π';
+        const m = f.match(/^(-?)(\d+)(?:\/(\d+))?$/);
+        if (m[2] === '0') return '0';
+        return m[1] + (m[2] === '1' ? '' : m[2]) + 'π' + (m[3] ? '/' + m[3] : '');
+      }
+      function zMinus(a, b) {
+        if (a === 0 && b === 0) return 'z';
+        if (b === 0) return a > 0 ? 'z - ' + niceNum(a) : 'z + ' + niceNum(-a);
+        const im = Math.abs(b) === 1 ? 'i' : niceNum(Math.abs(b)) + 'i';
+        if (a === 0) return b > 0 ? 'z - ' + im : 'z + ' + im;
+        return 'z - (' + niceNum(a) + (b < 0 ? ' - ' : ' + ') + im + ')';
+      }
+      function arcPM1(theta) {   // arcThroughPlusMinusOne for θ in [-π, π]
+        if (theta >= 0 || theta <= -Math.PI + 1e-12) return arcThroughPlusMinusOne(Math.abs(theta));
+        return arcThroughPlusMinusOne(-theta).map(function (c) {
+          return Object.assign({}, c, { fn: function (t) { const p = c.fn(t); return [p[0], -p[1]]; } });
+        });
+      }
+      function twoSidedSeg(x0, y0, x1, y1) {
+        const e = 1e-5, L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L * e, ny = (x1 - x0) / L * e;
+        return [makeSegCurve(x0 + nx, y0 + ny, x1 + nx, y1 + ny, true), makeSegCurve(x0 - nx, y0 - ny, x1 - nx, y1 - ny, true)];
+      }
+      const XY = [['a', 'Re centre', -3, 3, 0.05, 0], ['b', 'Im centre', -3, 3, 0.05, 0]];
+      const SANDBOX_DOMAINS = [
+        { key: 'disk', name: 'Disk', params: XY.concat([['r', 'radius', 0.1, 4, 0.05, 1]]),
+          make: function (p) {
+            return { desc: '{z : |' + zMinus(p.a, p.b) + '| < ' + niceNum(p.r) + '}',
+              inside: function (x, y) { return (x - p.a) * (x - p.a) + (y - p.b) * (y - p.b) < p.r * p.r; },
+              curves: [makeArcCurve(p.a, p.b, p.r, 0, 2 * Math.PI)], view: { cx: p.a, cy: p.b, r: p.r } };
+          } },
+        { key: 'halfplane', name: 'Half-plane', params: [['side', 'side', [['up', 'Im z > c'], ['down', 'Im z < c'], ['right', 'Re z > c'], ['left', 'Re z < c']]], ['c', 'c', -3, 3, 0.05, 0]],
+          make: function (p) {
+            const vert = p.side === 'up' || p.side === 'down', sg = p.side === 'up' || p.side === 'right' ? 1 : -1;
+            return { desc: '{z : ' + (vert ? 'Im' : 'Re') + ' z ' + (sg > 0 ? '>' : '<') + ' ' + niceNum(p.c) + '}',
+              inside: function (x, y) { return sg * ((vert ? y : x) - p.c) > 0; },
+              curves: [vert ? makeLineCurve(0, p.c, 1, 0) : makeLineCurve(p.c, 0, 0, 1)],
+              view: vert ? { cx: 0, cy: p.c + sg, r: 1.6 } : { cx: p.c + sg, cy: 0, r: 1.6 } };
+          } },
+        { key: 'wedge', name: 'Wedge (sector)', note: 'An opening of 2π is the plane slit along a ray.',
+          params: [['a', 'Re apex', -3, 3, 0.05, 0], ['b', 'Im apex', -3, 3, 0.05, 0], ['t', 'start angle', -1, 1, 1 / 24, 0, 'π'], ['s', 'opening', 1 / 24, 2, 1 / 24, 1 / 2, 'π']],
+          make: function (p) {
+            const a0 = p.t * Math.PI, span = p.s * Math.PI, mid = a0 + span / 2;
+            return { desc: '{z : ' + piLabel(p.t) + ' < arg(' + zMinus(p.a, p.b) + ') < ' + piLabel(p.t + p.s) + '}',
+              inside: function (x, y) {
+                if (x === p.a && y === p.b) return false;
+                const d = normalizeAngle(Math.atan2(y - p.b, x - p.a) - a0);
+                return d > 0 && d < span;
+              },
+              curves: p.s >= 2 - 1e-9 ? twoSidedRay(p.a, p.b, Math.cos(a0), Math.sin(a0))
+                : [makeRayCurve(p.a, p.b, Math.cos(a0), Math.sin(a0)), makeRayCurve(p.a, p.b, Math.cos(a0 + span), Math.sin(a0 + span))],
+              view: { cx: p.a + Math.cos(mid), cy: p.b + Math.sin(mid), r: 1.6 } };
+          } },
+        { key: 'strip', name: 'Strip', params: [['dir', 'direction', [['h', 'horizontal'], ['v', 'vertical']]], ['c', 'lower edge', -3, 3, 0.05, 0], ['w', 'width', 0.1, 7, 0.05, Math.PI]],
+          make: function (p) {
+            const v = p.dir === 'v', hi = p.c + p.w;
+            const wl = numLabel(p.w);
+            return { desc: '{z : ' + niceNum(p.c) + ' < ' + (v ? 'Re' : 'Im') + ' z < ' +
+                (p.c === 0 ? wl : (wl.indexOf('π') >= 0 ? niceNum(p.c) + ' + ' + wl : niceNum(hi))) + '}',
+              inside: function (x, y) { const u = v ? x : y; return u > p.c && u < hi; },
+              curves: v ? [makeLineCurve(p.c, 0, 0, 1), makeLineCurve(hi, 0, 0, 1)] : [makeLineCurve(0, p.c, 1, 0), makeLineCurve(0, hi, 1, 0)],
+              view: v ? { cx: p.c + p.w / 2, cy: 0, r: p.w } : { cx: 0, cy: p.c + p.w / 2, r: p.w } };
+          } },
+        { key: 'halfstrip', name: 'Half-strip', params: [['w', 'width', 0.1, 7, 0.05, Math.PI], ['c', 'left end', -3, 3, 0.05, 0]],
+          make: function (p) {
+            return { desc: '{z : 0 < Im z < ' + numLabel(p.w) + ', Re z > ' + niceNum(p.c) + '}',
+              inside: function (x, y) { return y > 0 && y < p.w && x > p.c; },
+              curves: [makeRayCurve(p.c, 0, 1, 0), makeRayCurve(p.c, p.w, 1, 0), makeSegCurve(p.c, 0, p.c, p.w)],
+              view: { cx: p.c + p.w * 0.6, cy: p.w / 2, r: p.w * 0.8 } };
+          } },
+        { key: 'rect', name: 'Rectangle', params: [['w', 'half-width', 0.1, 4, 0.05, 1], ['h', 'half-height', 0.1, 4, 0.05, 1]],
+          make: function (p) {
+            const w = p.w, h = p.h;
+            return { desc: '{z : |Re z| < ' + niceNum(w) + ', |Im z| < ' + niceNum(h) + '}',
+              inside: function (x, y) { return Math.abs(x) < w && Math.abs(y) < h; },
+              curves: [makeSegCurve(-w, -h, w, -h), makeSegCurve(w, -h, w, h), makeSegCurve(w, h, -w, h), makeSegCurve(-w, h, -w, -h)],
+              view: { cx: 0, cy: 0, r: Math.max(w, h) } };
+          } },
+        { key: 'annulus', name: 'Annulus', note: 'Move the inner circle off-centre for an eccentric annulus.',
+          params: [['r', 'inner radius', 0.05, 3, 0.05, 1 / 2], ['R', 'outer radius', 0.1, 4, 0.05, 1], ['c', 'inner centre', -3, 3, 0.05, 0]],
+          make: function (p) {
+            if (Math.abs(p.c) + p.r >= p.R) return { error: 'The inner circle has to sit inside the outer one.' };
+            return { desc: p.c === 0 ? '{z : ' + niceNum(p.r) + ' < |z| < ' + niceNum(p.R) + '}'
+                : '{z : |z| < ' + niceNum(p.R) + ', |' + zMinus(p.c, 0) + '| > ' + niceNum(p.r) + '}',
+              inside: function (x, y) { const r2 = x * x + y * y; return r2 < p.R * p.R && (x - p.c) * (x - p.c) + y * y > p.r * p.r; },
+              curves: [makeArcCurve(0, 0, p.R, 0, 2 * Math.PI), makeArcCurve(p.c, 0, p.r, 0, 2 * Math.PI)],
+              view: { cx: 0, cy: 0, r: p.R } };
+          } },
+        { key: 'annsector', name: 'Annular sector', params: [['r', 'inner radius', 0.05, 3, 0.05, 1 / 2], ['R', 'outer radius', 0.1, 4, 0.05, 1], ['t', 'start angle', -1, 1, 1 / 24, 0, 'π'], ['s', 'opening', 1 / 24, 2, 1 / 24, 1 / 2, 'π']],
+          make: function (p) {
+            if (p.r >= p.R) return { error: 'The inner radius has to be smaller than the outer one.' };
+            const a0 = p.t * Math.PI, span = p.s * Math.PI, full = p.s >= 2 - 1e-9;
+            const ray = function (a) { return makeSegCurve(p.r * Math.cos(a), p.r * Math.sin(a), p.R * Math.cos(a), p.R * Math.sin(a), full); };
+            return { desc: '{z : ' + niceNum(p.r) + ' < |z| < ' + niceNum(p.R) + ', ' + piLabel(p.t) + ' < arg z < ' + piLabel(p.t + p.s) + '}',
+              inside: function (x, y) {
+                const r2 = x * x + y * y, d = normalizeAngle(Math.atan2(y, x) - a0);
+                return r2 > p.r * p.r && r2 < p.R * p.R && d > 0 && d < span;
+              },
+              curves: [makeArcCurve(0, 0, p.R, a0, a0 + span), makeArcCurve(0, 0, p.r, a0, a0 + span)]
+                .concat(full ? twoSidedSeg(p.r * Math.cos(a0), p.r * Math.sin(a0), p.R * Math.cos(a0), p.R * Math.sin(a0)) : [ray(a0), ray(a0 + span)]),
+              view: { cx: 0, cy: 0, r: p.R } };
+          } },
+        { key: 'diskext', name: 'Disk exterior', params: XY.concat([['r', 'radius', 0.1, 4, 0.05, 1]]),
+          make: function (p) {
+            return { desc: '{z : |' + zMinus(p.a, p.b) + '| > ' + niceNum(p.r) + '}',
+              inside: function (x, y) { return (x - p.a) * (x - p.a) + (y - p.b) * (y - p.b) > p.r * p.r; },
+              curves: [makeArcCurve(p.a, p.b, p.r, 0, 2 * Math.PI)], view: { cx: p.a, cy: p.b, r: 2 * p.r } };
+          } },
+        { key: 'lens', name: 'Circular wedge (corners ±1)',
+          note: 'Two circular arcs from −1 to 1. Try (−π/2, π/2) for the unit disk, (0, π/2) for the upper half-disk, (π/4, 3π/4) for a lune.',
+          params: [['t1', 'lower angle', -1, 1, 1 / 24, -1 / 4, 'π'], ['t2', 'upper angle', -1, 1, 1 / 24, 1 / 4, 'π']],
+          make: function (p) {
+            if (p.t1 >= p.t2) return { error: 'The lower angle has to be smaller than the upper one.' };
+            const a = p.t1 * Math.PI, b = p.t2 * Math.PI;
+            return { desc: '{z : ' + piLabel(p.t1) + ' < Arg((1 + z)/(1 - z)) < ' + piLabel(p.t2) + '}',
+              inside: function (x, y) {
+                const w = cDiv(1 + x, y, 1 - x, -y);
+                if (!Number.isFinite(w[0]) || !Number.isFinite(w[1]) || (w[0] === 0 && w[1] === 0)) return false;
+                const t = Math.atan2(w[1], w[0]);
+                return t > a && t < b;
+              },
+              curves: p.t1 <= -1 + 1e-9 && p.t2 >= 1 - 1e-9
+                ? twoSidedRay(-1, 0, -1, 0).concat(twoSidedRay(1, 0, 1, 0))
+                : arcPM1(a).concat(arcPM1(b)),
+              view: { cx: 0, cy: 0, r: 1.3 } };
+          } },
+        { key: 'parabola', name: 'Parabola region', params: [['side', 'side', [['out', 'outside (no focus)'], ['in', 'inside (with focus)']]], ['q', 'vertex', 0.1, 3, 0.05, 1]],
+          make: function (p) {
+            const q = p.q, s = Math.sqrt(q), out = p.side === 'out';
+            return { desc: '{x + iy : y² ' + (out ? '>' : '<') + ' ' + niceNum(4 * q) + '(' + niceNum(q) + ' - x)}',
+              inside: function (x, y) { return out === (y * y > 4 * q * (q - x)); },
+              curves: [{ tMin: -1, tMax: 1, fn: function (t) {
+                const u = (t < 0 ? -1 : 1) * rayDist(Math.abs(t)) * 0.6;
+                return [q - u * u, 2 * s * u];
+              } }],
+              view: { cx: out ? q + 1 : 0, cy: 0, r: 1.5 * Math.max(1, q) } };
+          } },
+        { key: 'slitseg', name: 'Plane minus a segment', params: [['a', 'half-length', 0.1, 4, 0.05, 1]],
+          make: function (p) {
+            return { desc: 'ℂ ∖ [' + niceNum(-p.a) + ', ' + niceNum(p.a) + ']',
+              inside: function (x, y) { return !(y === 0 && Math.abs(x) <= p.a); },
+              curves: twoSidedSeg(-p.a, 0, p.a, 0), view: { cx: 0, cy: 0, r: 1.5 * p.a } };
+          } },
+        { key: 'slitdisk', name: 'Slit disk', params: [['s', 'slit tip', -0.95, 0.95, 0.05, 0]],
+          make: function (p) {
+            return { desc: '{z : |z| < 1} ∖ [-1, ' + niceNum(p.s) + ']',
+              inside: function (x, y) { return x * x + y * y < 1 && !(y === 0 && x <= p.s); },
+              curves: [makeArcCurve(0, 0, 1, -Math.PI + 1e-4, Math.PI - 1e-4)].concat(twoSidedSeg(-1, 0, p.s, 0)),
+              view: { cx: 0, cy: 0, r: 1 } };
+          } },
+        { key: 'slithalf', name: 'Slit half-plane', params: [['h', 'slit height', 0.1, 4, 0.05, 1]],
+          make: function (p) {
+            return { desc: 'ℍ ∖ [0, ' + (p.h === 1 ? 'i' : niceNum(p.h) + 'i') + ']',
+              inside: function (x, y) { return y > 0 && !(x === 0 && y <= p.h); },
+              curves: [makeLineCurve(0, 0, 1, 0)].concat(twoSidedSeg(0, 0, 0, p.h)),
+              view: { cx: 0, cy: p.h / 2, r: 1.2 * p.h } };
+          } }
+      ];
+      function numLabel(v) {   // 3.14159… → "π", 1.5707… → "π/2", else niceNum
+        return fracLabel(v / Math.PI, 8) && Math.abs(v - Math.round(v * 100) / 100) > 1e-9 ? piLabel(v / Math.PI) : niceNum(v);
+      }
+
+      // Builds a target-free puzzle from a sandbox domain, or returns { error }.
+      function buildSandboxPuzzle(kind, params) {
+        const dom = SANDBOX_DOMAINS.find(function (d) { return d.key === kind; }) || SANDBOX_DOMAINS[0];
+        const p = {};
+        dom.params.forEach(function (d) {
+          const v = params && params[d[0]];
+          if (Array.isArray(d[2])) p[d[0]] = d[2].some(function (o) { return o[0] === v; }) ? v : d[2][0][0];
+          else p[d[0]] = Number.isFinite(v) ? Math.min(d[3], Math.max(d[2], v)) : d[5];
+        });
+        const r = dom.make(p);
+        if (r.error) return { error: r.error, kind: dom.key, params: p };
+        const vr = Math.max(0.6, r.view.r * 1.35), dist = curvesDist(r.curves);
+        return {
+          id: 'sandbox', family: 'sandbox', title: dom.name, diff: 'sandbox', par: 0, parSteps: [], hint: '',
+          kind: dom.key, params: p,
+          startDesc: r.desc, targetDesc: '',
+          inStart: r.inside, startCurves: r.curves,
+          inStartStrict: function (x, y) { return r.inside(x, y) && dist(x, y) > 3e-3; },
+          startViewport: { cx: r.view.cx, cy: r.view.cy, scale: 62 / vr },
+          // No target: the verifier still reports holomorphy and folds over a wide window.
+          inTarget: function () { return false; }, inTargetStrict: function () { return false; },
+          targetCurves: [], targetDist: function () { return 0; },
+          targetEvalBoxes: [{ cx: 0, cy: 0, halfW: 3, halfH: 3, n: 24 }, { cx: 0, cy: 0, halfW: 12, halfH: 12, n: 20 }],
+          targetViewport: { cx: r.view.cx, cy: r.view.cy, scale: 150 / vr }
+        };
+      }
+
       /* =========================================================================
        * 7. STORAGE & STATE MANAGEMENT
        * ========================================================================= */
@@ -5067,7 +5306,7 @@
       // Challenge mode: until a puzzle has been submitted (or given up), the plane and the
       // live checks show nothing of the pipeline's effect, so it can't be guessed and checked.
       function isConcealed() {
-        return !!store.challenge && !!state.puzzle && !getCurrentRecord();
+        return !!store.challenge && !!state.puzzle && state.mode !== 'sandbox' && !getCurrentRecord();
       }
 
       function getRenderedSteps() {
@@ -5587,7 +5826,7 @@
       }
 
       function getCurrentRecord() {
-        if (!state.puzzle) return null;
+        if (!state.puzzle || state.mode === 'sandbox') return null;
         return state.mode === 'daily'
           ? getDailyRecord(state.activeIso, state.activeDiff)
           : getClassicRecord(state.puzzle.id);
@@ -5631,18 +5870,19 @@
         const p = state.puzzle;
         if (!p) return;
         const ed = getEditionNumber(state.activeIso);
-        document.getElementById('editionMeta').textContent = state.mode === 'daily'
+        const sandbox = state.mode === 'sandbox';
+        document.getElementById('editionMeta').textContent = sandbox ? 'Sandbox · free play' : state.mode === 'daily'
           ? 'Daily Atlas #' + ed + ' · ' + state.activeIso
           : (p.source ? p.source.long : COLLECTIONS[state.activeCollection].name + ' · #' + (state.activeClassicIdx + 1) + ' of ' + COLLECTIONS[state.activeCollection].list.length);
         const shortMeta = document.getElementById('editionMetaShort');
         if (shortMeta) {
-          shortMeta.textContent = state.mode === 'daily'
+          shortMeta.textContent = sandbox ? 'SBX' : state.mode === 'daily'
             ? '#' + ed
             : COLLECTIONS[state.activeCollection].short + '#' + (state.activeClassicIdx + 1);
         }
 
         const briefBadge = document.getElementById('briefBadge');
-        briefBadge.textContent = state.mode === 'daily'
+        briefBadge.textContent = sandbox ? 'SANDBOX' : state.mode === 'daily'
           ? 'DAILY · ' + (state.activeDiff === 'sunday' ? '★ SUPER-HARD SUNDAY' : state.activeDiff.toUpperCase())
           : (p.source ? p.source.badge : 'CLASSIC #' + (state.activeClassicIdx + 1));
         // In daily mode the highlighted EASY/MED/HARD tab already says this
@@ -6035,6 +6275,7 @@
       }
 
       function onPipelineChanged(rebuildDom) {
+        if (state.mode === 'sandbox') { sandboxStore().steps = state.steps; saveStorage(store); }
         if (rebuildDom) renderPipelineUI();
         scheduleRender(true, false);
         scheduleVerify();
@@ -6061,11 +6302,12 @@
         if (!card || !btn) return;
         card.classList.toggle('mobile-expanded', expanded);
         btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        btn.textContent = expanded ? 'HIDE ▲' : 'HINT / ?';
+        btn.textContent = expanded ? 'HIDE ▲' : (state.mode === 'sandbox' ? 'DOMAIN ▼' : 'HINT / ?');
         scheduleRender(true, false);
       }
 
       function loadDaily(iso, diff) {
+        leaveSandbox();
         state.mode = 'daily';
         state.activeIso = iso;
         state.activeDiff = diff;
@@ -6090,6 +6332,7 @@
       }
 
       function loadClassic(idx, collection) {
+        leaveSandbox();
         state.mode = 'classic';
         state.activeCollection = collection || 'classic';
         state.activeClassicIdx = idx;
@@ -6109,6 +6352,121 @@
         }
         scheduleRender(true, true);
         runVerifyNow();
+      }
+
+      /* Sandbox: any start domain, adjustable parameters, no target. Domain and maps are remembered. */
+      function sandboxStore() {
+        if (!store.sandbox) store.sandbox = { kind: SANDBOX_DOMAINS[0].key, params: {}, steps: [] };
+        return store.sandbox;
+      }
+
+      function leaveSandbox() {
+        document.documentElement.classList.remove('sandbox-mode');
+        document.getElementById('btnSandbox').classList.remove('active');
+        document.getElementById('btnSandbox').setAttribute('aria-pressed', 'false');
+      }
+
+      function enterSandbox() {
+        const sb = sandboxStore();
+        state.mode = 'sandbox';
+        document.documentElement.classList.add('sandbox-mode');
+        document.getElementById('btnSandbox').classList.add('active');
+        document.getElementById('btnSandbox').setAttribute('aria-pressed', 'true');
+        state.steps = (sb.steps || []).map(function (st) { return Object.assign({}, st); });
+        state.inspectStage = null;
+        state.hoverWorld = null;
+        state.lastVerify = null;
+        setMobileBriefExpanded(false);
+        renderSandboxControls();
+        applySandboxDomain(true);
+        renderPipelineUI();
+        if (window.innerWidth <= 900) {
+          state.mobileDockPane = 'maps';
+          updateMobileDockHeaderUI();
+          requestAnimationFrame(function () { syncMobileDockScroll(false); });
+        }
+      }
+
+      // Rebuilds the start domain from the stored parameters; an impossible combination
+      // shows a note and leaves the last valid domain on the plane.
+      function applySandboxDomain(resetView) {
+        const sb = sandboxStore();
+        const p = buildSandboxPuzzle(sb.kind, sb.params);
+        const err = document.getElementById('sandboxErr');
+        err.textContent = p.error || '';
+        err.classList.toggle('hidden', !p.error);
+        if (p.error && state.puzzle && state.puzzle.family === 'sandbox') return;
+        if (p.error) { sb.params = {}; return applySandboxDomain(resetView); }
+        state.puzzle = p;
+        sb.kind = p.kind;
+        sb.params = p.params;
+        saveStorage(store);
+        if (resetView) resetViewportToPuzzle();
+        updateBriefUI();
+        scheduleRender(true, true);
+        scheduleVerify();
+      }
+
+      function sbFieldText(def, v) {
+        return def[6] ? (fracLabel(v, 24) || String(Number(v.toFixed(4)))) : numLabel(v);
+      }
+
+      function renderSandboxControls() {
+        const sb = sandboxStore();
+        const dom = SANDBOX_DOMAINS.find(function (d) { return d.key === sb.kind; }) || SANDBOX_DOMAINS[0];
+        const p = buildSandboxPuzzle(dom.key, sb.params).params;
+        document.getElementById('sandboxKind').value = dom.key;
+        document.getElementById('sandboxNote').textContent = dom.note || '';
+        document.getElementById('sandboxNote').classList.toggle('hidden', !dom.note);
+        const box = document.getElementById('sandboxParams');
+        box.innerHTML = '';
+        dom.params.forEach(function (def) {
+          const row = document.createElement('div');
+          const label = def[1] + (def[6] ? ' (×π)' : '');
+          row.className = 'sb-param' + (Array.isArray(def[2]) ? ' sb-choice' : '');
+          const lab = document.createElement('span');
+          lab.className = 'sb-label';
+          lab.textContent = label;
+          row.appendChild(lab);
+          if (Array.isArray(def[2])) {
+            const sel = document.createElement('select');
+            sel.setAttribute('aria-label', def[1]);
+            def[2].forEach(function (o) { sel.add(new Option(o[1], o[0])); });
+            sel.value = p[def[0]];
+            sel.addEventListener('change', function () { sb.params[def[0]] = sel.value; applySandboxDomain(false); });
+            row.appendChild(sel);
+          } else {
+            const range = document.createElement('input');
+            range.type = 'range';
+            range.min = def[2]; range.max = def[3]; range.step = def[4]; range.value = p[def[0]];
+            range.setAttribute('aria-label', label);
+            const field = document.createElement('input');
+            field.className = 'atlas-input font-math';
+            field.value = sbFieldText(def, p[def[0]]);
+            field.setAttribute('aria-label', label + ', exact value');
+            field.spellcheck = false;
+            range.addEventListener('input', function () {
+              const v = Number(range.value);
+              sb.params[def[0]] = v;
+              field.value = sbFieldText(def, v);
+              field.classList.remove('invalid');
+              applySandboxDomain(false);
+            });
+            // Exact values can be typed, e.g. 1/3 or sqrt(2) or pi/2 (outside the slider range they are clamped).
+            field.addEventListener('input', function () {
+              const v = parseRealExpr(field.value);
+              const ok = v !== null && v >= def[2] && v <= def[3];
+              field.classList.toggle('invalid', !ok);
+              if (!ok) return;
+              sb.params[def[0]] = v;
+              range.value = v;
+              applySandboxDomain(false);
+            });
+            row.appendChild(range);
+            row.appendChild(field);
+          }
+          box.appendChild(row);
+        });
       }
 
       /* Accessible modal helpers: focus moves into the dialog, Escape closes, focus returns */
@@ -6549,6 +6907,30 @@
           loadDaily(state.activeIso, btn.dataset.diff);
         });
       });
+
+      (function () {
+        const kindSel = document.getElementById('sandboxKind');
+        SANDBOX_DOMAINS.forEach(function (d) { kindSel.add(new Option(d.name, d.key)); });
+        kindSel.addEventListener('change', function () {
+          const sb = sandboxStore();
+          sb.kind = kindSel.value;
+          sb.params = {};
+          renderSandboxControls();
+          applySandboxDomain(true);
+        });
+        document.getElementById('btnSandbox').addEventListener('click', function () {
+          if (state.mode === 'sandbox') loadDaily(state.activeIso || state.todayIso, state.activeDiff || 'easy');
+          else enterSandbox();
+        });
+        document.getElementById('btnSandboxExit').addEventListener('click', function () {
+          loadDaily(state.activeIso || state.todayIso, state.activeDiff || 'easy');
+        });
+        document.getElementById('btnSandboxReset').addEventListener('click', function () {
+          sandboxStore().params = {};
+          renderSandboxControls();
+          applySandboxDomain(true);
+        });
+      })();
 
       document.getElementById('btnClearSteps').addEventListener('click', function () {
         if (state.steps.length === 0) return;
@@ -7016,6 +7398,7 @@
         syncSoundToggleUI();
         syncTargetToggleUI();
         loadDaily(state.todayIso, 'easy');
+        if (location.hash === '#sandbox') enterSandbox();
       });
     })();
   </script>
