@@ -416,6 +416,12 @@
     .step-card.dimmed {
       opacity: 0.52;
     }
+    /* Drag-to-reorder: the grip lifts its card, the others slide aside to make room */
+    .step-drag { cursor: grab; touch-action: none; color: var(--ink-muted); }
+    .step-drag:hover, .step-drag:focus-visible { color: var(--ink); }
+    .step-card.dragging { position: relative; z-index: 5; cursor: grabbing; box-shadow: 4px 6px 0px var(--ink); }
+    .step-card.drag-shift { transition: transform 0.15s ease; }
+    @media (prefers-reduced-motion: reduce) { .step-card.drag-shift { transition: none; } }
 
     /* Toast notification */
     #toast {
@@ -5676,6 +5682,87 @@
         syncMobileDockScroll(!!smooth);
       }
 
+      const GRIP_SVG = '<svg viewBox="0 0 10 14" width="10" height="14" fill="currentColor" aria-hidden="true">' +
+        '<circle cx="2.5" cy="2.5" r="1.5"/><circle cx="7.5" cy="2.5" r="1.5"/><circle cx="2.5" cy="7" r="1.5"/>' +
+        '<circle cx="7.5" cy="7" r="1.5"/><circle cx="2.5" cy="11.5" r="1.5"/><circle cx="7.5" cy="11.5" r="1.5"/></svg>';
+
+      // Moves a step and keeps the inspected stage pointing at the same map.
+      function moveStep(from, to) {
+        if (from === to) return;
+        const st = state.steps.splice(from, 1)[0];
+        state.steps.splice(to, 0, st);
+        const k = state.inspectStage;
+        if (k !== null) {
+          state.inspectStage = k === from ? to : (from < k && to >= k ? k - 1 : (from > k && to <= k ? k + 1 : k));
+        }
+        onPipelineChanged(true);
+      }
+
+      // Pointer drag (touch or mouse) from a step's grip. The card follows the pointer, the
+      // others slide to show where it will land, and the list scrolls near its edges.
+      function startStepDrag(ev, from, card, list) {
+        if (ev.button > 0) return;
+        ev.preventDefault();
+        const grip = ev.currentTarget;
+        try { grip.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        const cards = Array.prototype.slice.call(list.querySelectorAll('.step-card'));
+        const tops = cards.map(function (c) { return c.offsetTop; });
+        const mids = cards.map(function (c, j) { return tops[j] + c.offsetHeight / 2; });
+        const gap = cards.length > 1 ? tops[1] - tops[0] - cards[0].offsetHeight : 8;
+        const shift = card.offsetHeight + gap;
+        const contentY = function (clientY) { return clientY - list.getBoundingClientRect().top + list.scrollTop; };
+        const startY = contentY(ev.clientY);
+        // Keep the card inside the list and the scrolling inside the original content, or the
+        // moved card would stretch the scroll area and auto-scroll would chase it forever.
+        const last = cards[cards.length - 1];
+        const minDy = -tops[from], maxDy = last.offsetTop + last.offsetHeight - tops[from] - card.offsetHeight;
+        const maxScroll = list.scrollHeight - list.clientHeight;
+        let lastClientY = ev.clientY, to = from, raf = null;
+        card.classList.add('dragging');
+        cards.forEach(function (c) { if (c !== card) c.classList.add('drag-shift'); });
+
+        function layout() {
+          const raw = contentY(lastClientY) - startY;
+          card.style.transform = 'translateY(' + Math.min(maxDy, Math.max(minDy, raw)) + 'px)';
+          const mid = mids[from] + raw;
+          to = 0;
+          for (let j = 0; j < cards.length; j++) if (j !== from && mids[j] < mid) to++;
+          cards.forEach(function (c, j) {
+            if (c === card) return;
+            const off = from < to && j > from && j <= to ? -shift : (to < from && j >= to && j < from ? shift : 0);
+            c.style.transform = off ? 'translateY(' + off + 'px)' : '';
+          });
+        }
+        function autoScroll() {
+          raf = null;
+          const r = list.getBoundingClientRect(), edge = 44;
+          const v = lastClientY < r.top + edge ? -(r.top + edge - lastClientY) / 4
+            : (lastClientY > r.bottom - edge ? (lastClientY - r.bottom + edge) / 4 : 0);
+          const next = Math.min(maxScroll, Math.max(0, list.scrollTop + v));
+          if (Math.abs(next - list.scrollTop) >= 0.5) {
+            list.scrollTop = next;
+            layout();
+            raf = requestAnimationFrame(autoScroll);
+          }
+        }
+        function onMove(e) {
+          lastClientY = e.clientY;
+          layout();
+          if (!raf) raf = requestAnimationFrame(autoScroll);
+        }
+        function onEnd(e) {
+          grip.removeEventListener('pointermove', onMove);
+          grip.removeEventListener('pointerup', onEnd);
+          grip.removeEventListener('pointercancel', onEnd);
+          if (raf) cancelAnimationFrame(raf);
+          cards.forEach(function (c) { c.style.transform = ''; c.classList.remove('dragging', 'drag-shift'); });
+          if (e.type === 'pointerup' && to !== from) moveStep(from, to);
+        }
+        grip.addEventListener('pointermove', onMove);
+        grip.addEventListener('pointerup', onEnd);
+        grip.addEventListener('pointercancel', onEnd);
+      }
+
       function renderPipelineUI() {
         const list = document.getElementById('pipelineList');
         const countBadge = document.getElementById('stepCountBadge');
@@ -5710,13 +5797,15 @@
           head.className = 'flex items-center justify-between gap-1 cursor-pointer select-none';
           head.innerHTML =
             '<div class="flex items-center gap-1.5 min-w-0">' +
+              (state.steps.length > 1
+                ? '<button data-act="drag" class="step-act-btn step-drag atlas-btn !px-1 !py-0.5" aria-label="Reorder step ' + (i + 1) +
+                  ' of ' + state.steps.length + ': drag, or use the arrow keys" title="Drag to reorder">' + GRIP_SVG + '</button>'
+                : '') +
               '<span class="font-pixel text-[9px] px-1 py-0.5 bg-[#2B343B] text-[#FAF7F0]">' + (i + 1) + '</span>' +
               '<span class="font-pixel text-[10px] text-[#2B343B] truncate">' + meta.name.toUpperCase() + '</span>' +
               '<span class="font-math text-[10px] text-[#626C73]">' + meta.formula + '</span>' +
             '</div>' +
             '<div class="flex items-center gap-1 shrink-0">' +
-              (i > 0 ? '<button data-act="up" class="step-act-btn atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move up">↑</button>' : '') +
-              (i < state.steps.length - 1 ? '<button data-act="down" class="step-act-btn atlas-btn !px-1 !py-0.5 !text-[8px]" title="Move down">↓</button>' : '') +
               '<button data-act="del" class="step-act-btn atlas-btn !px-1.5 !py-0.5 !text-[8px]" title="Remove step">✕</button>' +
             '</div>';
 
@@ -5728,16 +5817,6 @@
                 state.steps.splice(i, 1);
                 if (state.inspectStage !== null && state.inspectStage >= state.steps.length) state.inspectStage = null;
                 onPipelineChanged(true);
-              } else if (act === 'up' && i > 0) {
-                const tmp = state.steps[i - 1];
-                state.steps[i - 1] = state.steps[i];
-                state.steps[i] = tmp;
-                onPipelineChanged(true);
-              } else if (act === 'down' && i < state.steps.length - 1) {
-                const tmp = state.steps[i + 1];
-                state.steps[i + 1] = state.steps[i];
-                state.steps[i] = tmp;
-                onPipelineChanged(true);
               }
               return;
             }
@@ -5745,6 +5824,18 @@
             renderPipelineUI();
             scheduleRender(true, false);
           });
+          const grip = head.querySelector('.step-drag');
+          if (grip) {
+            grip.addEventListener('pointerdown', function (ev) { startStepDrag(ev, i, card, list); });
+            grip.addEventListener('keydown', function (ev) {
+              const to = ev.key === 'ArrowUp' ? i - 1 : (ev.key === 'ArrowDown' ? i + 1 : -1);
+              if (to < 0 || to >= state.steps.length) return;
+              ev.preventDefault();
+              moveStep(i, to);
+              const g = list.querySelectorAll('.step-drag')[to];
+              if (g) g.focus();
+            });
+          }
           card.appendChild(head);
 
           const body = document.createElement('div');
